@@ -5,6 +5,29 @@
 
 ---
 
+### Rave web: volumlinja var ukontrollert og viste ikke faktisk volum
+**Dato:** 2026-11-29
+**Kategori:** React / Other
+**Berørte filer:** `web/src/ui/Controls.tsx` (volum-slider), `web/src/sdk.ts` (leser volum), `web/src/nowPlaying.ts` (viser og lagrer volum)
+
+**Problem:** Musikken ble av og til lavere uten at volumlinja på Rave-nettsiden (rave-espen.vercel.app) viste det. Et trykk på linja «der den var» ga lyden tilbake.
+
+**Årsak:** Slideren var `<input type="range" defaultValue={device.volume} key=...>`, altså ukontrollert. Den leste volumet én gang og fulgte aldri etter. For «Rave PC» (Web Playback SDK) var verdien `settings.volume`, ikke spillerens faktiske volum. Spotify kan endre volumet selv (volumknapper på en annen enhet, overføring av avspilling). Et trykk sendte den gamle verdien tilbake. Rave PC husket i tillegg bare volum satt med linja, så spilleren kunne starte på et gammelt volum etter reload.
+
+**Løsning:**
+- `sdk.ts` leser `player.getVolume()` hvert sekund (`actualVolume`).
+- `nowPlaying.ts` viser det faktiske volumet og lagrer det i settings.
+- `Controls.tsx` er kontrollert: `value = dratt verdi ?? device.volume`. Dratt verdi holdes til Spotify melder sendt verdi (±1), med 8 s sikkerhetsnett.
+- Party-visningen følger faktisk volum.
+
+**Forebygging:**
+- En slider som viser ekstern tilstand må være kontrollert (`value`, ikke `defaultValue`) og følge den faktiske verdien.
+- Diagnose på Android: `adb shell dumpsys audio` viser hvem som endret STREAM_MUSIC. Her var det bare volumknapper, så Android-appen var frikjent.
+- Hvis Spotify selv senker volumet, skjer det fortsatt, men nå synlig og husket.
+- Avklar prosjekt før feilsøking. Første forsøk ble gjort i timetracker fordi «musikken» og «baren» ble tolket som iPhone-ducking. Når brukeren beskriver noe som kan gjelde flere apper, spør hvilken app og hvilken del det gjelder.
+
+**🟢 Enkelt forklart:** Volumlinja viste en gammel verdi og ikke det som faktisk spilte. Når Spotify endret volumet selv, husket ikke linja det. Nå leser siden det faktiske volumet hvert sekund og viser det.
+
 ### Innstillinger i bil-appen: fire store ikon-fliser i appens egne farger
 **Dato:** 2026-11-26
 **Kategori:** UI
