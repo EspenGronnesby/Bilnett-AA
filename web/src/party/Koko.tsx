@@ -79,7 +79,9 @@ export function Koko({ party, playing, volume, dp, quick = false }: { party: Par
       const dt = d.last === 0 ? 0 : Math.min((now - d.last) / 1000, 0.5)
       d.last = now
       const visible = director.update(now, l.playing, engine.heavy)
-      if (director.phase !== 'hidden' && l.playing) {
+      // Hard drop: hakken (KokoHakken.kt in rave-core) instead of the glide, which waits where it was.
+      const hakken = engine.hakkenOn
+      if (director.phase !== 'hidden' && l.playing && !hakken) {
         d.position = (d.position + dt * FPS) % FRAMES
         d.sway += dt
       }
@@ -91,21 +93,26 @@ export function Koko({ party, playing, volume, dp, quick = false }: { party: Par
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.clearRect(0, 0, c.width, c.height)
       if (visible <= 0) return
-      const img = imgs[Math.floor(position)]
+      const img = imgs[hakken ? engine.hakkenFrame : Math.floor(position)]
       if (!img.complete || !img.naturalWidth) return
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       const figureHeight = Math.min(h * 0.34, w * 0.38)
       const figureWidth = (figureHeight * img.naturalWidth) / img.naturalHeight
       const margin = 16 * l.dp + figureWidth * 0.35
-      const glide = Math.sin(sway * 2.4) * figureWidth * 0.05
+      // The glide's drift and lean; while stomping he stands still and lands on the kick instead.
+      const glide = hakken ? 0 : Math.sin(sway * 2.4) * figureWidth * 0.05
+      const stomp = hakken ? engine.hakkenStomp : 0
       const feetX = (director.side > 0 ? w - margin : margin) + glide
-      const feetY = h - 8 * l.dp + (1 - visible) * figureHeight * 1.15
-      const tilt = (Math.sin(sway * 2.4 + 0.6) * 1.5 * Math.PI) / 180
+      const feetY = h - 8 * l.dp + (1 - visible) * figureHeight * 1.15 + stomp * engine.hakkenSink * figureHeight
+      const tilt = hakken ? 0 : (Math.sin(sway * 2.4 + 0.6) * 1.5 * Math.PI) / 180
       ctx.globalAlpha = Math.min(Math.max(0.75 + 0.25 * volumeGain(l.volume), 0), 1)
       ctx.translate(feetX, feetY)
       ctx.rotate(tilt)
-      // Mirrored on the left side, so the dance mostly moves toward the middle.
-      ctx.scale(director.side > 0 ? 1 : -1, 1)
+      // Mirrored on the left side, so the dance mostly moves toward the middle; hakken also
+      // mirrors every other step (the other foot).
+      const flip = (director.side > 0 ? 1 : -1) * (hakken && engine.hakkenMirrored ? -1 : 1)
+      const squash = stomp * engine.hakkenSquash
+      ctx.scale(flip * (1 + squash * 0.6), 1 - squash)
       ctx.drawImage(img, -figureWidth / 2, -figureHeight, figureWidth, figureHeight)
       ctx.globalAlpha = 1
     })

@@ -400,6 +400,8 @@ class RaveActivity : ComponentActivity() {
         if (genreDetector.provenHardstyle) 1f else genreDetector.genre.vibeTarget()
     private var volume by mutableFloatStateOf(1f)
     private var volumeReadAt = 0L
+    /** The show's drop is on (set in the Party loop); Koko stomps hakken in hard drops. */
+    @Volatile private var partyDropOn = false
     private var hardstyleFrame by mutableStateOf(HardstyleFrame())
     private val hardstyleAudio = HardstyleAudio()
     private var hardstyleAudioAt = 0L
@@ -1129,6 +1131,7 @@ class RaveActivity : ComponentActivity() {
         val shakeDirection = remember { FloatArray(2) } // [angle, armed]
         val density = androidx.compose.ui.platform.LocalDensity.current
         LaunchedEffect(hardstyleOn, foreground, playing) {
+            partyDropOn = false
             if (!hardstyleOn || !foreground) { shakeX = 0f; shakeY = 0f; shakeRotation = 0f; dip = 0f; dropHit = 0f; breath = 0f; grade = 0f; orbCoverScale = 1f; partyLight.reset(); orb.reset(); return@LaunchedEffect }
             var previous = 0L
             while (true) {
@@ -1371,6 +1374,7 @@ class RaveActivity : ComponentActivity() {
                     // the drop, only driven by heavy, no fast tremble. Each heavy kick gives one soft push in a new random
                     // direction that settles with the kick; a screech adds a little to that push (no tremble of its own).
                     val dropOn = playing && effectsOn && pi >= SHOW_DROP_FROM
+                    partyDropOn = dropOn
                     with(density) {
                         val f = displayedFrame
                         val ramp = loudRamp(volume)
@@ -1680,8 +1684,8 @@ class RaveActivity : ComponentActivity() {
                         { displayedFrame }, partyLight, showPalette, showVideo,
                         center, { orbSidePx }, { orbRadiusPx }, volume, profile = { partyProfile }, fx = partyFx)
                 }
-                // Koko the ghost drops by now and then and does his St. James Infirmary glide.
-                if (showKoko) RaveDancer(Modifier.fillMaxSize(), { displayedFrame }, volume, playing)
+                // Koko the ghost drops by now and then and does his St. James Infirmary glide (hakken in hard drops).
+                if (showKoko) RaveDancer(Modifier.fillMaxSize(), { displayedFrame }, { partyDropOn }, volume, playing)
                 // Film grain: a tiled noise texture over the scene (under cover, text and buttons),
                 // moved ~15x a second by its own small clock, barely visible.
                 val grain = remember { androidx.compose.ui.graphics.ShaderBrush(androidx.compose.ui.graphics.ImageShader(grainTexture,

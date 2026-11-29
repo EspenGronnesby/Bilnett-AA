@@ -96,9 +96,12 @@ internal class DancerDirector {
  *
  * Memory: all frames decoded would be ~60 MB, so only a small window ahead of the playhead is
  * kept decoded (in the background); the compressed webp files are read from assets as needed.
+ *
+ * In a hard drop he stomps hakken instead ([KokoHakken] in rave-core, same as the website): three of
+ * his own frames on the kick, the other foot every other step. The glide waits where it was.
  */
 @Composable
-internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, volume: Float, playing: Boolean) {
+internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropOf: () -> Boolean, volume: Float, playing: Boolean) {
     val context = LocalContext.current
     val names = remember {
         runCatching { context.assets.list(KOKO_DIR)?.filter { it.endsWith(".webp") }?.sorted() }
@@ -110,7 +113,10 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, volum
     var visible by remember { mutableFloatStateOf(0f) }
     var tick by remember { mutableLongStateOf(0L) }
     val dance = remember { DanceClip() }
+    val hakken = remember { KokoHakken() }
     val decoded = remember { ConcurrentHashMap<Int, ImageBitmap>() }
+    /** The hakken frames are few (~1 MB) and come on a kick, so they stay decoded. */
+    val hakkenFrames = remember(names) { HAKKEN_FRAMES.filter { it in names.indices }.toSet() }
 
     // Background decoder: keeps the next few frames ready and forgets the ones behind.
     LaunchedEffect(names) {
@@ -121,7 +127,7 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, volum
                 // Nothing moved since last round: the window is already decoded, just wait.
                 if (at == lastAt) { delay(if (director.phase == DancerDirector.Phase.HIDDEN) 300L else 25L); continue }
                 lastAt = at
-                val wanted = (0 until DECODE_AHEAD).map { (at + it) % names.size }.toSet()
+                val wanted = (0 until DECODE_AHEAD).map { (at + it) % names.size }.toSet() + hakkenFrames
                 decoded.keys.filter { it !in wanted && it != dance.shown }.forEach { decoded.remove(it) }
                 for (i in wanted) {
                     if (decoded.containsKey(i)) continue
@@ -142,10 +148,11 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, volum
             val now = SystemClock.uptimeMillis()
             val f = frameOf()
             visible = director.update(now, currentPlaying, f.heavy)
+            hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm)
             val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceAtMost(.5f)
             last = now
             // The film's own timing: 12.5 frames per second, never sped up by the beat.
-            if (director.phase != DancerDirector.Phase.HIDDEN && currentPlaying) {
+            if (director.phase != DancerDirector.Phase.HIDDEN && currentPlaying && !hakken.active) {
                 dance.position = (dance.position + dt * KOKO_FPS) % names.size
                 dance.sway += dt
             }
@@ -155,25 +162,30 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, volum
     Canvas(modifier) {
         @Suppress("UNUSED_VARIABLE") val redraw = tick
         if (visible <= 0f) return@Canvas
-        val index = dance.position.toInt().coerceIn(0, names.size - 1)
+        val stomping = hakken.active
+        val index = (if (stomping) hakken.frame else dance.position.toInt()).coerceIn(0, names.size - 1)
         // If a frame isn't decoded yet, keep showing the previous one rather than blinking.
         val image = decoded[index]?.also { dance.shown = index } ?: decoded[dance.shown] ?: return@Canvas
 
         val figureHeight = min(size.height * .34f, size.width * .38f)
         val figureWidth = figureHeight * image.width / image.height
         val margin = 16.dp.toPx() + figureWidth * .35f
-        // Gentle drift and lean on top of the dance (no hops, no kick-squash).
-        val glide = sin(dance.sway * 2.4f) * figureWidth * .05f
+        // Gentle drift and lean on top of the glide; while stomping he stands still and lands on the kick instead.
+        val glide = if (stomping) 0f else sin(dance.sway * 2.4f) * figureWidth * .05f
+        val stomp = if (stomping) hakken.stomp else 0f
         val feetX = (if (director.side > 0) size.width - margin else margin) + glide
-        val feetY = size.height - 8.dp.toPx() + (1f - visible) * figureHeight * 1.15f
+        val feetY = size.height - 8.dp.toPx() + (1f - visible) * figureHeight * 1.15f + stomp * HAKKEN_SINK * figureHeight
         val feet = Offset(feetX, feetY)
-        val tilt = sin(dance.sway * 2.4f + .6f) * 1.5f
+        val tilt = if (stomping) 0f else sin(dance.sway * 2.4f + .6f) * 1.5f
         // Brighter at high volume, a bit dimmer when quiet.
         val alpha = (.75f + .25f * volumeGain(volume)).coerceIn(0f, 1f)
+        val squash = stomp * HAKKEN_SQUASH
+        // Mirror on the left side so the dance mostly moves toward the middle; hakken also mirrors
+        // every other step (the other foot).
+        val flip = (if (director.side > 0) 1f else -1f) * (if (stomping && hakken.mirrored) -1f else 1f)
 
         rotate(tilt, pivot = feet) {
-            // Mirror on the left side so the dance mostly moves toward the middle.
-            scale(scaleX = if (director.side > 0) 1f else -1f, scaleY = 1f, pivot = feet) {
+            scale(scaleX = flip * (1f + squash * .6f), scaleY = 1f - squash, pivot = feet) {
                 val dst = IntOffset((feet.x - figureWidth / 2f).toInt(), (feet.y - figureHeight).toInt())
                 val dstSize = IntSize(figureWidth.toInt(), figureHeight.toInt())
                 drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), dst, dstSize, alpha = alpha)
