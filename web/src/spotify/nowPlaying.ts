@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import * as api from './api'
 import { usePlayback, type Device, type Status, type Track } from './playback'
 import { playHere, useRavePlayer, type PlayerProblem } from './sdk'
@@ -59,6 +59,17 @@ const settle = (refresh: () => void) => setTimeout(refresh, 400)
 
 export function useNowPlaying(enabled: boolean, playerOn: boolean, volume: number, onVolume: (p: number) => void): NowPlaying {
   const rave = useRavePlayer(enabled && playerOn, volume / 100)
+  // Remember the volume Spotify really uses on Rave PC. Otherwise a change made elsewhere is
+  // forgotten, and the next time the player starts (reload, another tab) it goes back to the old one.
+  const onVolumeRef = useRef(onVolume)
+  onVolumeRef.current = onVolume
+  const storedVolume = useRef(volume)
+  storedVolume.current = volume
+  useEffect(() => {
+    if (rave.actualVolume === null) return
+    const actual = Math.round(rave.actualVolume * 100)
+    if (actual !== storedVolume.current) onVolumeRef.current(actual)
+  }, [rave.actualVolume])
   const local = rave.state !== null
   const remote = usePlayback(enabled && !local)
   // During an ad on Rave PC the SDK shows the ad, not the song: keep the last song on screen.
@@ -74,7 +85,11 @@ export function useNowPlaying(enabled: boolean, playerOn: boolean, volume: numbe
       source: 'local',
       status: isAd ? 'ad' : s.paused ? 'paused' : 'playing',
       track: isAd ? lastLocalTrack.current : trackFromSdk(s),
-      device: { id: rave.deviceId, name: 'Rave PC', type: 'Computer', volume, supportsVolume: true },
+      // The player's real volume, not the stored one: Spotify can change it without the slider.
+      device: {
+        id: rave.deviceId, name: 'Rave PC', type: 'Computer', supportsVolume: true,
+        volume: rave.actualVolume === null ? volume : Math.round(rave.actualVolume * 100),
+      },
       positionMs: () => (s.paused ? s.position : s.position + (performance.now() - at)),
       controls: {
         toggle: () => { player?.togglePlay() },

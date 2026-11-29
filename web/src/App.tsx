@@ -135,7 +135,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const videos = useVideos(track, status === 'playing', settings.videoOn)
   const showVideo = settings.videoOn && videos.current !== null && videos.shown
   // Party: the volume that drives it (Rave PC's own, or the playing device's), as the phone volume in the app.
-  const partyVolume = now.source === 'local' ? settings.volume / 100 : (now.device?.volume ?? 100) / 100
+  const partyVolume = (now.device?.volume ?? (now.source === 'local' ? settings.volume : 100)) / 100
   const reduceMotion = useReducedMotion()
   const party = useParty({
     enabled: settings.party, source: settings.partySource, playing: status === 'playing', track,

@@ -39,13 +39,22 @@ export interface RavePlayer {
   /** Another Rave tab already is «Rave PC». */
   otherTab: boolean
   player: Spotify.Player | null
+  /**
+   * The volume the player really uses (0–1), or null before it is known. Spotify can change it
+   * without us (another device's volume buttons, moving the music here), so it is read again.
+   */
+  actualVolume: number | null
 }
+
+/** How often «Rave PC»'s real volume is read (local call, no network). */
+const VOLUME_READ_MS = 1_000
 
 export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
   const [deviceId, setDeviceId] = useState<string | null>(null)
   const [state, setState] = useState<Spotify.WebPlaybackState | null>(null)
   const [problem, setProblem] = useState<PlayerProblem>(null)
   const [otherTab, setOtherTab] = useState(false)
+  const [actualVolume, setActualVolume] = useState<number | null>(null)
   const playerRef = useRef<Spotify.Player | null>(null)
   const stateAt = useRef(performance.now())
   const volumeRef = useRef(volume)
@@ -58,6 +67,7 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
     const held = new Promise<void>(r => { release = r })
     let timeout = 0
     let drift = 0
+    let volumeRead = 0
 
     const start = async () => {
       try { await loadSdk() } catch { if (!cancelled) setProblem('offline'); return }
@@ -100,6 +110,12 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
         stateAt.current = performance.now()
         setState(s)
       }, 5_000)
+      volumeRead = window.setInterval(async () => {
+        try {
+          const v = await player.getVolume()
+          if (!cancelled && Number.isFinite(v)) setActualVolume(v)
+        } catch { /* not ready yet: try again next time */ }
+      }, VOLUME_READ_MS)
     }
 
     // One «Rave PC» per browser: wait for the lock (another tab may hold it). If it isn't ours
@@ -126,6 +142,8 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
       setOtherTab(false)
       clearTimeout(timeout)
       clearInterval(drift)
+      clearInterval(volumeRead)
+      setActualVolume(null)
       playerRef.current?.disconnect()
       playerRef.current = null
       setDeviceId(null)
@@ -134,7 +152,7 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
     }
   }, [enabled])
 
-  return { deviceId, state, stateAt: stateAt.current, problem, otherTab, player: playerRef.current }
+  return { deviceId, state, stateAt: stateAt.current, problem, otherTab, player: playerRef.current, actualVolume }
 }
 
 /**

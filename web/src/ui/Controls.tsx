@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { NowPlaying } from '../spotify/nowPlaying'
 
 // Previous / play-pause / next, volume, where it plays, and «Spill her».
@@ -10,6 +10,12 @@ const Icon = {
   play: <path d="M7 4.5v15L20 12z" />,
   pause: <path d="M6 5h4v14H6zM14 5h4v14h-4z" />,
 }
+
+/**
+ * Safety net: if Spotify never reports the sent volume, the slider follows the device again
+ * after this long. Another device is polled every 3 s (and again just after a change).
+ */
+const VOLUME_SETTLE_MS = 8_000
 
 function IconButton({ label, icon, onClick, big = false }: { label: string; icon: JSX.Element; onClick: () => void; big?: boolean }) {
   return (
@@ -25,9 +31,27 @@ export function Controls({ now }: { now: NowPlaying }) {
   const canPlayHere = source === 'remote' && now.playerReady
   // Dragging the slider fires many changes: send only the last one (Spotify rate-limits).
   const volumeTimer = useRef(0)
+  // The slider shows the device's real volume, so a change made elsewhere is visible. While
+  // dragging, and until Spotify reports the value that was sent, it shows the dragged one.
+  const [dragged, setDragged] = useState<number | null>(null)
+  const sent = useRef<number | null>(null)
+  const releaseTimer = useRef(0)
+  useEffect(() => () => { clearTimeout(volumeTimer.current); clearTimeout(releaseTimer.current) }, [])
+  const actual = device?.volume ?? null
+  useEffect(() => {
+    // ±1: some devices round the volume.
+    if (dragged !== null && sent.current === dragged && actual !== null && Math.abs(actual - dragged) <= 1) {
+      clearTimeout(releaseTimer.current)
+      setDragged(null)
+    }
+  }, [actual, dragged])
   const onVolume = (p: number) => {
+    setDragged(p)
+    sent.current = null
     clearTimeout(volumeTimer.current)
-    volumeTimer.current = window.setTimeout(() => controls.setVolume(p), source === 'local' ? 0 : 200)
+    volumeTimer.current = window.setTimeout(() => { sent.current = p; controls.setVolume(p) }, source === 'local' ? 0 : 200)
+    clearTimeout(releaseTimer.current)
+    releaseTimer.current = window.setTimeout(() => setDragged(null), VOLUME_SETTLE_MS)
   }
 
   return (
@@ -42,8 +66,7 @@ export function Controls({ now }: { now: NowPlaying }) {
           className="volume"
           type="range" min={0} max={100} step={1}
           aria-label="Volum"
-          defaultValue={device.volume}
-          key={`${device.id}-${source}`}
+          value={dragged ?? device.volume}
           onChange={e => onVolume(Number(e.currentTarget.value))}
         />
       )}
