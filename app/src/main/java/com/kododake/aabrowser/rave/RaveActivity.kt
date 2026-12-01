@@ -100,6 +100,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shadow
@@ -2083,11 +2084,13 @@ class RaveActivity : ComponentActivity() {
                 }
             }
         }
+        val cardShape = RoundedCornerShape(14.u)
         Column(
             modifier.widthIn(max = 156.u)
-                .clip(RoundedCornerShape(14.u))
-                .background(Color(0xE619191D))
-                .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(14.u))
+                .shadow(12.u, cardShape, ambientColor = Color(0x334E8DFF), spotColor = Color(0x664E8DFF))
+                .clip(cardShape)
+                .background(Brush.verticalGradient(listOf(Color(0xE0474D5E), Color(0xE6191B26))))
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0x73FFFFFF), Color(0x22FFFFFF))), cardShape)
                 .padding(horizontal = 10.u, vertical = 8.u),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -2105,6 +2108,10 @@ class RaveActivity : ComponentActivity() {
                 Text(it.toString(), fontSize = 10.us, color = Color(0xB3F5F2EC),
                     textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            Spacer(Modifier.height(6.u))
+            Box(Modifier.width(72.u).height(3.u).clip(RoundedCornerShape(100))
+                .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF79DCFF),
+                    Color(0xFF9B7CFF), Color.Transparent))))
         }
     }
 
