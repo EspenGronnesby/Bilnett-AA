@@ -45,7 +45,7 @@ function unique(name,id) {
 function begin(p,id=null){
   draft=structuredClone(p);editId=id;side=config.side||'landscape';part='cover';note=''
   for(const s of ['portrait','landscape']) if(!layouts(s).includes(draft[s].base)){
-    note=names[draft[s].base]+' vises som Tidligere original på Android.';draft[s].base='original'
+    note=names[draft[s].base]+' vises som Tidligere original på Android. Valget beholdes for nettsiden.'
   }
   editor()
 }
@@ -97,7 +97,9 @@ function editor(){
   const v=draft[side], tall=side==='portrait', cinema=v.base==='cinema'
   const label=el('label','Navn'),name=el('input',null,label);name.type='text';name.maxLength=80;name.value=draft.name;name.oninput=()=>draft.name=name.value
   const tabs=row();for(const [id,text] of [['landscape','Liggende'],['portrait','Stående']])btn(text,()=>{side=id;editor()},tabs).setAttribute('aria-pressed',String(side===id))
-  select('Grunnoppsett',Object.fromEntries(layouts(side).map(k=>[k,names[k]])),v.base,k=>{v.base=k;editor()})
+  const baseOptions=Object.fromEntries(layouts(side).map(k=>[k,names[k]]))
+  if(!(v.base in baseOptions))baseOptions[v.base]=names[v.base]+' (på nett)'
+  select('Grunnoppsett',baseOptions,v.base,k=>{v.base=k;editor()})
   const preview=el('div',null);preview.className='preview'+(tall?' tall':'')
   const hero=el('div',null,preview);hero.className='hero'
   const choose=k=>{part=k;editor()}

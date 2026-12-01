@@ -30,9 +30,13 @@ internal object LayoutPresets {
     /** Portrait on the phone: the app has one portrait layout («Tidligere original»), plus Filmvisning without cover.
      *  (The editor offers only those two in the app; lyrics/party from the website count as «original».) */
     val PORTRAIT_IDS = mapOf("original" to RaveMode.STANDARD, "lyrics" to RaveMode.LYRICS, "party" to RaveMode.PARTY, "cinema" to RaveMode.CINEMA)
+    private val PORTRAIT_FILE_IDS = PORTRAIT_IDS.keys + "poster"
     private val CORNERS = setOf("tl", "tr", "bl", "br")
 
     fun idOf(mode: RaveMode): String = LANDSCAPE_IDS.entries.first { it.value == mode }.key
+    fun modeFor(base: String, portrait: Boolean): RaveMode =
+        if (portrait) PORTRAIT_IDS[base] ?: RaveMode.STANDARD
+        else LANDSCAPE_IDS[base] ?: RaveMode.STANDARD
 
     /** Same rules as the editor's import and the website (web/src/ui/useLayoutPreset.ts); anything else = no preset. */
     private fun variant(o: JSONObject?, bases: Set<String>): PresetVariant? {
@@ -55,7 +59,7 @@ internal object LayoutPresets {
             if (item.optString("id") != active) continue
             val p = item.optJSONObject("preset") ?: break
             val name = p.optString("name").takeIf { it.isNotBlank() } ?: break
-            val portrait = variant(p.optJSONObject("portrait"), PORTRAIT_IDS.keys) ?: break
+            val portrait = variant(p.optJSONObject("portrait"), PORTRAIT_FILE_IDS) ?: break
             val landscape = variant(p.optJSONObject("landscape"), LANDSCAPE_IDS.keys) ?: break
             found = LayoutPreset(active, name, portrait, landscape); break
         }

@@ -469,6 +469,10 @@ class RaveActivity : ComponentActivity() {
 
     /** «Mine oppsett»: the active layout of your own (null = the normal layout). See LayoutPresets.kt. */
     private var layoutPreset by mutableStateOf<LayoutPreset?>(null)
+    private var modeBeforePreset: RaveMode? = null
+    private fun portraitNow() = resources.configuration.screenWidthDp < resources.configuration.screenHeightDp
+    private fun selectedPresetMode(preset: LayoutPreset) =
+        LayoutPresets.modeFor(if (portraitNow()) preset.portrait.base else preset.landscape.base, portraitNow())
     /** The editor page while it is open (to hand it an imported file). */
     private var presetWebView: android.webkit.WebView? = null
     /** What the editor starts a new layout from; set on the main thread when the page opens. */
@@ -494,11 +498,16 @@ class RaveActivity : ComponentActivity() {
     /** The editor saved its library: keep it, and switch to the layout's «Modus» when a layout is (re)chosen. */
     private fun savePresetLibrary(json: String) {
         try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.PREF_KEY, json).apply() } catch (_: Exception) { }
-        val was = layoutPreset
         val now = LayoutPresets.parseActive(json)
+        val wasPresetActive = layoutPreset != null
+        if (layoutPreset == null && now != null) {
+            modeBeforePreset = raveMode
+            getSharedPreferences("rave", MODE_PRIVATE).edit().putString("modeBeforePreset", raveMode.name).apply()
+        }
         layoutPreset = now
-        if (now != null && (was == null || was.id != now.id || was.landscape.base != now.landscape.base))
-            LayoutPresets.LANDSCAPE_IDS[now.landscape.base]?.let { if (it != raveMode) selectMode(it) }
+        val target = now?.let(::selectedPresetMode) ?: if (layoutPreset == null && wasPresetActive) modeBeforePreset ?: RaveMode.STANDARD else null
+        if (target != null && target != raveMode) selectMode(target)
+        if (now == null) modeBeforePreset = null
     }
     private fun sharePreset(json: String) {
         try {
@@ -697,6 +706,12 @@ class RaveActivity : ComponentActivity() {
             showLyrics = prefs.getBoolean("showLyrics", showLyrics)
             videoOn = prefs.getBoolean("videoOn", videoOn)
             layoutPreset = LayoutPresets.parseActive(prefs.getString(LayoutPresets.PREF_KEY, null))
+            modeBeforePreset = RaveMode.entries.firstOrNull { it.name == prefs.getString("modeBeforePreset", null) }
+                ?: if (layoutPreset != null) RaveMode.STANDARD else null
+            layoutPreset?.let { active ->
+                raveMode = selectedPresetMode(active)
+                hardstyleOn = raveMode == RaveMode.PARTY
+            }
         } catch (_: Exception) { }
         try {
             val prefs = getSharedPreferences("rave", MODE_PRIVATE)
@@ -1783,6 +1798,12 @@ class RaveActivity : ComponentActivity() {
             ) {
                 val wide = maxWidth > maxHeight
                 val presetV = layoutPreset?.let { if (wide) it.landscape else it.portrait }
+                LaunchedEffect(wide, layoutPreset?.id, presetV?.base) {
+                    layoutPreset?.let { active ->
+                        val selected = LayoutPresets.modeFor(presetV!!.base, !wide)
+                        if (selected != raveMode) selectMode(selected)
+                    }
+                }
                 androidx.compose.runtime.CompositionLocalProvider(LocalPresetVariant provides presetV) {
                 // On wide screens (the car): cover with title and buttons underneath. Centered
                 // without lyrics; slides smoothly to the left when lyrics come in on the right.
@@ -2030,18 +2051,51 @@ class RaveActivity : ComponentActivity() {
         var nearEnd by remember(trackIdentity) { mutableStateOf(false) }
         LaunchedEffect(trackIdentity) {
             while (true) {
-                nearEnd = songDurationMs - positionMs() in 1L..8000L
+                nearEnd = songDurationMs > 0L && songDurationMs - positionMs() in 1L..8000L
                 kotlinx.coroutines.delay(200)
             }
         }
         if (!nearEnd) return
-        Row(modifier.widthIn(max = 240.u).background(Color.Black.copy(alpha = .82f), RoundedCornerShape(10.u))
-            .padding(8.u), verticalAlignment = Alignment.CenterVertically) {
-            next.iconBitmap?.let { Image(it.asImageBitmap(), null, Modifier.size(36.u).padding(end = 5.u)) }
-            Column {
-                Text("Neste", fontSize = 11.us, color = Color.LightGray)
-                Text(next.title.toString(), fontSize = 16.us, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                next.subtitle?.let { Text(it.toString(), fontSize = 12.us, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        var cover by remember(next.mediaId, next.iconUri) { mutableStateOf(next.iconBitmap) }
+        LaunchedEffect(next.mediaId, next.iconUri) {
+            cover = next.iconBitmap
+            if (cover == null && next.iconUri != null) {
+                cover = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        val stream = when (next.iconUri?.scheme) {
+                            "https" -> java.net.URL(next.iconUri.toString()).openConnection().apply {
+                                connectTimeout = 1800
+                                readTimeout = 1800
+                            }.getInputStream()
+                            "content", "android.resource" -> contentResolver.openInputStream(next.iconUri!!)
+                            else -> null
+                        }
+                        stream?.use { android.graphics.BitmapFactory.decodeStream(it) }
+                    }.getOrNull()
+                }
+            }
+        }
+        Column(
+            modifier.widthIn(max = 156.u)
+                .clip(RoundedCornerShape(14.u))
+                .background(Color(0xE619191D))
+                .border(1.dp, Color(0x28FFFFFF), RoundedCornerShape(14.u))
+                .padding(horizontal = 10.u, vertical = 8.u),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("NESTE", fontSize = 10.us, fontWeight = FontWeight.SemiBold, color = Color(0xB3F5F2EC))
+            Spacer(Modifier.height(5.u))
+            Box(Modifier.size(42.u).clip(RoundedCornerShape(7.u))
+                .background(Color(0xFF343439)), contentAlignment = Alignment.Center) {
+                if (cover != null) Image(cover!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else Icon(Icons.Rounded.MusicNote, null, tint = Color(0xB3F5F2EC), modifier = Modifier.size(22.u))
+            }
+            Spacer(Modifier.height(5.u))
+            Text(next.title.toString(), fontSize = 12.us, fontWeight = FontWeight.SemiBold,
+                color = Color.White, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            next.subtitle?.takeIf { it.isNotBlank() }?.let {
+                Text(it.toString(), fontSize = 10.us, color = Color(0xB3F5F2EC),
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -2393,7 +2447,16 @@ class RaveActivity : ComponentActivity() {
     @Composable
     private fun SettingsView() {
         TileGrid(RaveMode.entries.map { mode ->
-            Tile(mode.icon, mode.label, selected = mode == raveMode) { selectMode(mode) }
+            Tile(mode.icon, mode.label, selected = mode == raveMode) {
+                if (layoutPreset != null) {
+                    val library = getSharedPreferences("rave", MODE_PRIVATE).getString(LayoutPresets.PREF_KEY, null)
+                    library?.let { raw ->
+                        val document = org.json.JSONObject(raw).put("active", org.json.JSONObject.NULL)
+                        savePresetLibrary(document.toString())
+                    }
+                }
+                selectMode(mode)
+            }
         })
         Spacer(Modifier.height(16.u))
         SettingsSection(null) {

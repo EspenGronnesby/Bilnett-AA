@@ -32,8 +32,9 @@ class LayoutPresetsTest {
         assertNull(LayoutPresets.parseActive(lib(landscape = side("standard", cover = 300))))
         assertNull(LayoutPresets.parseActive(lib(landscape = side("standard", cover = 99.5))))
         assertNull(LayoutPresets.parseActive(lib(landscape = side("standard", split = 20))))
-        // «Musikkplakat» exists only on the website; the app's portrait layouts are original/lyrics/party/cinema.
-        assertNull(LayoutPresets.parseActive(lib(portrait = side("poster"))))
+        // Keep a web-only base in the shared file while Android displays its closest layout.
+        assertEquals("poster", LayoutPresets.parseActive(lib(portrait = side("poster")))?.portrait?.base)
+        assertEquals(RaveMode.STANDARD, LayoutPresets.modeFor("poster", portrait = true))
         assertNull(LayoutPresets.parseActive(lib(landscape = side("original"))))
     }
 }
