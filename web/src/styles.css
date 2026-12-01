@@ -654,6 +654,7 @@ select option { background: #211827; color: white; }
 .dock-zone { width: min(100%, calc(1100 * var(--u))); display: grid; justify-items: center; gap: calc(10 * var(--u)); }
 .dock-zone > .hideable { width: 100%; }
 .dock .transport { justify-content: center; gap: calc(10 * var(--u)); }
+.dock .volume { width: min(25vw, calc(160 * var(--u))); }
 .dock .icon-pill { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .dock .icon-pill.big { width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
 .screen.clean .dock { visibility: hidden; pointer-events: none; }

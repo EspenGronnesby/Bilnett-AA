@@ -29,17 +29,17 @@ export function Controls({ now }: { now: NowPlaying }) {
   const { controls, status } = now
   const playing = status === 'playing'
   return (
-      <div className="transport">
-        <IconButton label="Forrige" icon={Icon.prev} onClick={controls.previous} />
-        <IconButton label={playing ? 'Pause' : 'Spill'} icon={playing ? Icon.pause : Icon.play} onClick={controls.toggle} big />
-        <IconButton label="Neste" icon={Icon.next} onClick={controls.next} />
-      </div>
+    <div className="transport">
+      <IconButton label="Forrige" icon={Icon.prev} onClick={controls.previous} />
+      <IconButton label={playing ? 'Pause' : 'Spill'} icon={playing ? Icon.pause : Icon.play} onClick={controls.toggle} big />
+      <IconButton label="Neste" icon={Icon.next} onClick={controls.next} />
+      <VolumeControl now={now} />
+    </div>
   )
 }
 
-export function DeviceControls({ now }: { now: NowPlaying }) {
+function VolumeControl({ now }: { now: NowPlaying }) {
   const { controls, device, source } = now
-  const canPlayHere = source === 'remote' && now.playerReady
   // Dragging the slider fires many changes: send only the last one (Spotify rate-limits).
   const volumeTimer = useRef(0)
   // The slider shows the device's real volume, so a change made elsewhere is visible. While
@@ -65,17 +65,19 @@ export function DeviceControls({ now }: { now: NowPlaying }) {
     releaseTimer.current = window.setTimeout(() => setDragged(null), VOLUME_SETTLE_MS)
   }
 
+  if (!device?.supportsVolume || device.volume === null) return null
+  return (
+    <input className="volume" type="range" min={0} max={100} step={1}
+      aria-label="Volum" value={dragged ?? device.volume}
+      onChange={e => onVolume(Number(e.currentTarget.value))} />
+  )
+}
+
+export function DeviceControls({ now }: { now: NowPlaying }) {
+  const { controls, device, source } = now
+  const canPlayHere = source === 'remote' && now.playerReady
   return (
     <div className="controls">
-      {device?.supportsVolume && device.volume !== null && (
-        <input
-          className="volume"
-          type="range" min={0} max={100} step={1}
-          aria-label="Volum"
-          value={dragged ?? device.volume}
-          onChange={e => onVolume(Number(e.currentTarget.value))}
-        />
-      )}
       <div className="where">
         {device && <span>Spiller på {device.name}</span>}
         {canPlayHere && <button className="pill small" onClick={controls.playHere}>Spill her</button>}
