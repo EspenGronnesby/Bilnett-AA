@@ -24,6 +24,7 @@ import { PartySettingsSheet, usePartyFx } from './party/PartySettings'
 import { useParty, type Party } from './party/useParty'
 import { Trainer } from './party/Trainer'
 import { useAnalysis } from './party/analysis'
+import { TrackChange } from './party/TrackChange'
 import { Koko } from './party/Koko'
 import { useZone, ZoneLinger } from './ui/useZone'
 
@@ -204,6 +205,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       {party.on && <PartyShaker party={party} dp={dp} />}
       {party.on && (settings.koko || demoParams?.has('koko')) && <Koko party={party} playing={status === 'playing'} volume={partyVolume} dp={dp} quick={!!demoParams?.has('koko')} />}
       {party.on && <PartyGrain />}
+      {party.on && <TrackChange now={now} color={css(accent)} energetic={party.engine.dropOn && !reduceMotion && !settings.noFlash} remoteQueue={!demo} />}
       {content}
       <PartyBanner party={party} />
       {settings.clock && <Clock />}

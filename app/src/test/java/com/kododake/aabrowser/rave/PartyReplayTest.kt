@@ -570,6 +570,35 @@ class PartyReplayTest {
      * be compared with older replay.txt), and the new metrics on the cleaned key for drop music and the rest.
      * Writes replay.txt, and baseline.txt the first time (the system as it was before the new listener).
      */
+    @Test fun kokoStartsOnDetectedDrops() {
+        val recordings = songs()
+        assumeTrue("Ingen lokale opptak", recordings.isNotEmpty())
+        var starts = 0
+        for (song in recordings) {
+            val structure = HardstyleStructure()
+            structure.newTrack(song.now.first())
+            structure.dropPrint = song.print
+            val director = DancerDirector(30_000L)
+            val dance = KokoHakken()
+            for ((i, frame) in song.frames.withIndex()) {
+                val now = song.now[i]
+                structure.update(frame, now, song.pos[i], -1L)
+                director.update(now, true, frame.heavy, true, structure.part)
+                if (!director.selectedVisit) continue
+                val drop = structure.part == SongPart.DROP
+                val was = dance.active
+                dance.update(now, drop, frame.heavy, frame.kick, frame.bpm, true, drop)
+                org.junit.Assert.assertEquals(drop, dance.active)
+                if (!was && dance.active) {
+                    starts++
+                    val mark = song.cleanKey.filter { it.second == "DROP" }.minByOrNull { kotlin.math.abs(it.first - song.pos[i]) }
+                    println("Koko ${song.name}: mark=${mark?.first} detected=${song.pos[i]} hakken=${song.pos[i]}")
+                }
+            }
+        }
+        org.junit.Assert.assertTrue("Ingen valgte drop i opptakene", starts > 0)
+    }
+
     @Test fun replayAgainstEspensAnswers() {
         assumeTrue("ingen opptak på denne maskinen", File(raw, "fft").isDirectory)
         val all = songs(all = true)

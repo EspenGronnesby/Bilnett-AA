@@ -22,6 +22,7 @@ export interface Controls {
 }
 
 export interface NowPlaying {
+  nextSong?: Pick<Track, 'id' | 'title' | 'artist' | 'coverUrl'>
   source: 'local' | 'remote'
   status: Status
   track: Track | null
@@ -80,9 +81,11 @@ export function useNowPlaying(enabled: boolean, playerOn: boolean, volume: numbe
     const at = rave.stateAt
     const isAd = s.track_window.current_track.type === 'ad'
     if (!isAd) lastLocalTrack.current = trackFromSdk(s)
+    const next = s.track_window.next_tracks?.[0]
     const player = rave.player
     return {
       source: 'local',
+      nextSong: next?.type === 'track' ? { id: next.id ?? next.uri, title: next.name, artist: next.artists.map(a => a.name).join(', '), coverUrl: biggestImage(next.album?.images ?? []) } : undefined,
       status: isAd ? 'ad' : s.paused ? 'paused' : 'playing',
       track: isAd ? lastLocalTrack.current : trackFromSdk(s),
       // The player's real volume, not the stored one: Spotify can change it without the slider.

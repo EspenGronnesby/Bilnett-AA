@@ -408,7 +408,17 @@ class RaveActivity : ComponentActivity() {
     private var trackIdentity = ""
     /** When a new song started (for the title intro); 0 until the first song change. */
     private var trackChangedAt by mutableLongStateOf(0L)
-    private var introTitle = ""
+    private var outgoingColor = Color.Transparent
+    private var incomingColor: Color? = null
+    private var outgoingDrop = false
+    private var nextPreview: android.media.MediaDescription? by mutableStateOf(null)
+    private var queue = emptyList<android.media.session.MediaSession.QueueItem>()
+
+    private fun refreshNextPreview() {
+        val active = lastState?.activeQueueItemId
+        val index = queue.indexOfFirst { it.queueId == active && it.queueId != -1L }
+        nextPreview = if (index >= 0) queue.getOrNull(index + 1)?.description else null
+    }
     /** True when no title intro is running (first start, or the last one finished). */
     private fun introDone() = trackChangedAt == 0L || SystemClock.uptimeMillis() - trackChangedAt > 900L
     /** Heavily blurred copy of the cover for the background, made once per song. */
@@ -596,9 +606,14 @@ class RaveActivity : ComponentActivity() {
     }
 
     private val mediaCallback = object : MediaController.Callback() {
+        override fun onQueueChanged(items: MutableList<android.media.session.MediaSession.QueueItem>?) {
+            queue = items.orEmpty()
+            refreshNextPreview()
+        }
         override fun onMetadataChanged(metadata: MediaMetadata?) = updateMeta(metadata)
         override fun onPlaybackStateChanged(state: PlaybackState?) {
             lastState = state
+            refreshNextPreview()
             playing = state?.state == PlaybackState.STATE_PLAYING
         }
         override fun onSessionDestroyed() {
@@ -718,6 +733,8 @@ class RaveActivity : ComponentActivity() {
         if (next != null && next.sessionToken == controller?.sessionToken) return
         controller?.unregisterCallback(mediaCallback)
         controller = next
+        queue = next?.queue.orEmpty()
+        nextPreview = null
         if (next == null) {
             title = ""; artist = ""; art = null; blurredArt = null; blurGeneration++; colors = DEFAULT_COLORS; playing = false
             lastState = null
@@ -729,6 +746,7 @@ class RaveActivity : ComponentActivity() {
         next.registerCallback(mediaCallback)
         updateMeta(next.metadata)
         lastState = next.playbackState
+        refreshNextPreview()
         playing = next.playbackState?.state == PlaybackState.STATE_PLAYING
     }
 
@@ -737,8 +755,13 @@ class RaveActivity : ComponentActivity() {
         val identity = "${m?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)}|${m?.getString(MediaMetadata.METADATA_KEY_TITLE)}|${cleanArtist(m?.getString(MediaMetadata.METADATA_KEY_ARTIST))}"
         if (identity != trackIdentity) {
             val newTitle = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
-            if (trackIdentity.isNotEmpty() && newTitle.isNotBlank() && newTitle != introTitle) trackChangedAt = SystemClock.uptimeMillis()
-            if (newTitle.isNotBlank()) introTitle = newTitle
+            if (title.isNotBlank() && newTitle.isNotBlank()) {
+                outgoingColor = colors.first()
+                outgoingDrop = partyDropOn
+                incomingColor = nextPreview?.takeIf { it.mediaId != null && it.mediaId == m?.description?.mediaId }
+                    ?.iconBitmap?.let { extractColors(it).first() }
+                trackChangedAt = SystemClock.uptimeMillis()
+            }
             // The song that just ended goes into the genre list with what it actually got.
             recordGenre()
             trackIdentity = identity
@@ -1684,8 +1707,11 @@ class RaveActivity : ComponentActivity() {
                         { displayedFrame }, partyLight, showPalette, showVideo,
                         center, { orbSidePx }, { orbRadiusPx }, volume, profile = { partyProfile }, fx = partyFx)
                 }
+                SongAfterglow(coverCenter)
                 // Koko the ghost drops by now and then and does his St. James Infirmary glide (hakken in hard drops).
-                if (showKoko) RaveDancer(Modifier.fillMaxSize(), { displayedFrame }, { partyDropOn }, volume, playing)
+                if (showKoko) androidx.compose.runtime.key(trackIdentity) {
+                    RaveDancer(Modifier.fillMaxSize(), { displayedFrame }, { partyDropOn }, { genre == Genre.HARDSTYLE }, { songPhase.part }, volume, playing)
+                }
                 // Film grain: a tiled noise texture over the scene (under cover, text and buttons),
                 // moved ~15x a second by its own small clock, barely visible.
                 val grain = remember { androidx.compose.ui.graphics.ShaderBrush(androidx.compose.ui.graphics.ImageShader(grainTexture,
@@ -1835,6 +1861,7 @@ class RaveActivity : ComponentActivity() {
                 }
             }
 
+            if (hardstyleOn && foreground && !showSongList) NextSongPreview(Modifier.align(Alignment.TopCenter).padding(top = 4.u))
             if (hardstyleOn && showSongList)
                 SongList(Modifier.align(Alignment.TopStart).padding(start = 12.u, end = 12.u, bottom = 12.u,
                     top = if (transportVisible) 96.u else 12.u))
@@ -1863,6 +1890,48 @@ class RaveActivity : ComponentActivity() {
             }
             // Innstillinger: over alt annet (dark scrim; a tap outside closes it).
             settingsPage?.let { page -> SettingsSheet(page) }
+        }
+    }
+
+    @Composable
+    private fun SongAfterglow(center: Offset?) {
+        if (introDone()) return
+        val fade = remember(trackChangedAt) { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(trackChangedAt) { fade.animateTo(0f, tween(900)) }
+        val ring = outgoingDrop && android.animation.ValueAnimator.areAnimatorsEnabled()
+        Canvas(Modifier.fillMaxSize()) {
+            val strength = fade.value
+            if (strength <= 0f) return@Canvas
+            val tint = androidx.compose.ui.graphics.lerp(outgoingColor, incomingColor ?: colors.first(), 1f - strength)
+            val origin = center ?: this.center
+            val radius = size.minDimension * .48f
+            drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(tint, Color.Transparent), origin, radius),
+                radius, origin, alpha = .28f * strength)
+            if (ring) drawCircle(tint, radius * .7f, origin, alpha = .12f * strength,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(radius * .025f))
+        }
+    }
+
+    @Composable
+    private fun NextSongPreview(modifier: Modifier) {
+        val next = nextPreview ?: return
+        if (!playing || next.title.isNullOrBlank()) return
+        var nearEnd by remember(trackIdentity) { mutableStateOf(false) }
+        LaunchedEffect(trackIdentity) {
+            while (true) {
+                nearEnd = songDurationMs - positionMs() in 1L..8000L
+                kotlinx.coroutines.delay(200)
+            }
+        }
+        if (!nearEnd) return
+        Row(modifier.widthIn(max = 240.u).background(Color.Black.copy(alpha = .82f), RoundedCornerShape(10.u))
+            .padding(8.u), verticalAlignment = Alignment.CenterVertically) {
+            next.iconBitmap?.let { Image(it.asImageBitmap(), null, Modifier.size(36.u).padding(end = 5.u)) }
+            Column {
+                Text("Neste", fontSize = 11.us, color = Color.LightGray)
+                Text(next.title.toString(), fontSize = 16.us, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                next.subtitle?.let { Text(it.toString(), fontSize = 12.us, color = Color.LightGray, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
         }
     }
 

@@ -31,64 +31,6 @@ import kotlin.math.*
 import kotlin.random.Random
 
 /**
- * Decides when the dancer is on screen. Only counts time while music plays:
- * first visit after 30–45 s, then every 60–120 s, sooner on a heavy drop.
- * Each visit: slide in (1.2 s), dance 8 s, slide out (1.2 s).
- */
-internal class DancerDirector {
-    enum class Phase { HIDDEN, ENTER, DANCE, EXIT }
-
-    private val random = Random(SystemClock.uptimeMillis())
-    @Volatile var phase = Phase.HIDDEN
-        private set
-    private var phaseStart = 0L
-    private var lastUpdate = 0L
-    private var hiddenPlayedMs = 0L
-    private var waitMs = 30_000L + random.nextLong(15_000L)
-    private val danceMs = 8_000L
-    /** -1 = bottom-left corner, 1 = bottom-right corner. */
-    var side = 1
-        private set
-
-    /** Returns visibility 0..1 (0 = fully below the screen edge). */
-    fun update(now: Long, playing: Boolean, heavy: Float): Float {
-        val dt = if (lastUpdate == 0L) 0L else (now - lastUpdate).coerceIn(0L, 500L)
-        lastUpdate = now
-        when (phase) {
-            Phase.HIDDEN -> {
-                if (playing) hiddenPlayedMs += dt
-                val dropShortcut = heavy > .6f && hiddenPlayedMs > 20_000L
-                if (playing && (hiddenPlayedMs >= waitMs || dropShortcut)) {
-                    side = if (random.nextBoolean()) 1 else -1
-                    start(Phase.ENTER, now)
-                }
-            }
-            Phase.ENTER -> if (now - phaseStart >= SLIDE_MS) start(Phase.DANCE, now)
-            Phase.DANCE -> if (!playing || now - phaseStart >= danceMs) start(Phase.EXIT, now)
-            Phase.EXIT -> if (now - phaseStart >= SLIDE_MS) {
-                hiddenPlayedMs = 0L
-                waitMs = 60_000L + random.nextLong(60_000L)
-                start(Phase.HIDDEN, now)
-            }
-        }
-        val p = ((now - phaseStart).toFloat() / SLIDE_MS).coerceIn(0f, 1f)
-        return when (phase) {
-            Phase.HIDDEN -> 0f
-            Phase.ENTER -> easeOut(p)
-            Phase.DANCE -> 1f
-            Phase.EXIT -> 1f - easeOut(p)
-        }
-    }
-
-    private fun start(next: Phase, now: Long) { phase = next; phaseStart = now }
-
-    private companion object {
-        const val SLIDE_MS = 1200L
-        fun easeOut(t: Float) = 1f - (1f - t).pow(3)
-    }
-}
-
-/**
  * Koko the ghost (Snow-White, 1933, «St. James Infirmary») pops up in a bottom corner now and then
  * and does his real gliding dance: the rotoscoped Cab Calloway glide cut out of the film itself
  * (assets/koko, 194 frames at 12.5 fps, feet aligned). Each visit continues where the last one
@@ -102,7 +44,7 @@ internal class DancerDirector {
  * of the clip per kick. The glide waits where it was.
  */
 @Composable
-internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropOf: () -> Boolean, volume: Float, playing: Boolean) {
+internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropOf: () -> Boolean, hardstyleOf: () -> Boolean, partOf: () -> SongPart, volume: Float, playing: Boolean) {
     val context = LocalContext.current
     val names = remember {
         runCatching { context.assets.list(KOKO_DIR)?.filter { it.endsWith(".webp") }?.sorted() }
@@ -141,9 +83,9 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropO
             withFrameNanos { }
             val now = SystemClock.uptimeMillis()
             val f = frameOf()
-            visible = director.update(now, currentPlaying, f.heavy)
+            visible = director.update(now, currentPlaying, f.heavy, hardstyleOf(), partOf())
             // Only while he is on screen, so the clip doesn't move on unseen.
-            if (director.phase != DancerDirector.Phase.HIDDEN) hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm)
+            if (director.phase != DancerDirector.Phase.HIDDEN) hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm, director.selectedVisit, partOf() == SongPart.DROP && currentPlaying)
             val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceAtMost(.5f)
             last = now
             // The film's own timing: 12.5 frames per second, never sped up by the beat.

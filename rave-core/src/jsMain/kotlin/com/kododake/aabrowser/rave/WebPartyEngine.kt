@@ -287,7 +287,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
     var coverScale: Float = 1f; private set
 
     // ---- Koko's hakken in hard drops (KokoHakken.kt), updated in [tick] ----
-    private val hakken = KokoHakken()
+    private var hakken = KokoHakken()
     /** Koko dances hakken instead of gliding. */
     val hakkenOn: Boolean get() = hakken.active
     /** Frame to show from /koko_hakken while dancing hakken. */
@@ -295,7 +295,20 @@ class WebPartyEngine(fftSize: Int = 2048) {
     /** Frames in /koko_hakken (000.webp …). */
     val hakkenFrameCount: Int get() = HAKKEN_FRAME_COUNT
     /** Set by Koko.tsx: he is on screen. The hakken clip only moves on while he is. */
-    var kokoVisible: Boolean = false
+    private var dancer = DancerDirector()
+    val kokoVisible get() = dancer.phase != DancerDirector.Phase.HIDDEN
+    val kokoSide get() = dancer.side
+    val kokoSelected get() = dancer.selectedVisit
+    fun resetKoko(quick: Boolean) {
+        dancer = if (quick) DancerDirector(2000L) else DancerDirector()
+        hakken = KokoHakken()
+    }
+    fun updateKoko(nowMs: Double, playing: Boolean): Float {
+        val now = nowMs.toLong()
+        val visibility = dancer.update(now, playing, heavy, genre == Genre.HARDSTYLE.name, songPhase.part)
+        if (kokoVisible) hakken.update(now, playing && dropOn, heavy, kick, bpm, kokoSelected, playing && songPhase.part == SongPart.DROP)
+        return visibility
+    }
     /** Number of layers: 0 = the main shape, the rest lie behind it (the same spectrum, slower and bigger). */
     val orbLayers: Int get() = orb.layerCount
     /** 0..1: 0 = the aura rests tight against the cover, 1 = fully open. */
@@ -325,6 +338,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
 
     /** A new song (as in the app's updateMeta). */
     fun newTrack(nowMs: Double) {
+        resetKoko(false)
         val now = nowMs.toLong()
         audio.reset()
         orb.reset()
@@ -576,6 +590,6 @@ class WebPartyEngine(fftSize: Int = 2048) {
         orb.auraSize = fx.auraSize; orb.auraSharpness = fx.auraSharp
         orb.update(dtS.toFloat(), playing, orbBands, audio.readDisplay(orbBands), orbSide, orbRadius, coverScale,
             phaseLevel, spike, volume, f.heavy, f.kick, clockKick)
-        if (kokoVisible) hakken.update(now, dropOn, f.heavy, f.kick, f.bpm)
+
     }
 }

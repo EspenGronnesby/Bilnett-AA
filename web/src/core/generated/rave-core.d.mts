@@ -220,7 +220,10 @@ export declare class WebPartyEngine {
     get hakkenFrame(): number;
     get hakkenFrameCount(): number;
     get kokoVisible(): boolean;
-    set kokoVisible(value: boolean);
+    get kokoSide(): number;
+    get kokoSelected(): boolean;
+    resetKoko(quick: boolean): void;
+    updateKoko(nowMs: number, playing: boolean): number;
     get orbLayers(): number;
     get orbOpen(): number;
     get orbGlow(): number;

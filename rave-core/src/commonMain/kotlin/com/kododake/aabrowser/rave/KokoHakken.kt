@@ -47,10 +47,10 @@ class KokoHakken {
     /** Beat of the clip being danced; kept between drops so each drop goes on where the last one stopped. */
     private var beat = -1
 
-    fun update(nowMs: Long, dropOn: Boolean, heavy: Float, kick: Float, bpm: Float) {
-        if (dropOn && heavy >= HAKKEN_HEAVY_FROM) lastWantAt = nowMs
+    fun update(nowMs: Long, dropOn: Boolean, heavy: Float, kick: Float, bpm: Float, selectedVisit: Boolean = false, sectionDrop: Boolean = false) {
+        if ((selectedVisit && sectionDrop) || (!selectedVisit && dropOn && heavy >= HAKKEN_HEAVY_FROM)) lastWantAt = nowMs
         val was = active
-        active = lastWantAt != Long.MIN_VALUE && nowMs - lastWantAt <= HAKKEN_HOLD_MS
+        active = if (selectedVisit) sectionDrop else lastWantAt != Long.MIN_VALUE && nowMs - lastWantAt <= HAKKEN_HOLD_MS
         if (!active) return
 
         // Tempo: the detector's BPM (half time doubled like the genre check, double time halved), else the kick spacing.

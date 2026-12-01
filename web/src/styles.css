@@ -766,3 +766,13 @@ select option { background: #211827; color: white; }
 /* Redusert bevegelse = mildere, ikke null: bare opacity-fade, ingen flytting */
 @media (prefers-reduced-motion: reduce) { .tr-prompt, .tr-toast { animation-name: tr-fade; } .tr-link b, .tr-toggle .sw::after, .tr-btn:active, .tr-link:active { transition-property: background-color, color, opacity; transform: none; } }
 @media (max-width: 900px) { .tr-brains { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-hero { flex-wrap: wrap; } .tr-wrap { padding-inline: calc(18 * var(--tu)); } }
+
+.next-song { position: absolute; top: 12%; left: 2%; z-index: 4; display: flex; align-items: center; gap: .6em; max-width: 32%; padding: .55em .8em; background: #111e; border-radius: .7em; pointer-events: none; }
+.next-song img { width: 2.5em; height: 2.5em; border-radius: .3em; }
+.next-song div { min-width: 0; }
+.next-song small, .next-song strong, .next-song span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-song span { font-size: .8em; }
+.track-afterglow { position: absolute; inset: 0; pointer-events: none; animation: afterglow 950ms ease-out both; }
+.track-afterglow.ring { box-shadow: inset 0 0 8vw currentColor; }
+@keyframes afterglow { from { opacity: .26; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .track-afterglow.ring { box-shadow: none; } }
