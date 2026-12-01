@@ -225,6 +225,10 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       <button className="icon-pill small-icon" aria-label="Innstillinger" title="Innstillinger" onClick={() => setSettingsOpen(true)}>
         <svg viewBox="0 0 24 24" aria-hidden><path d={GEAR} /></svg>
       </button>
+      <button data-fullscreen className="icon-pill small-icon" aria-label={fullscreen ? 'Avslutt fullskjerm' : 'Åpne fullskjerm'}
+        title={fullscreen ? 'Avslutt fullskjerm' : 'Åpne fullskjerm'} aria-pressed={fullscreen} onClick={toggleFullscreen}>
+        <svg viewBox="0 0 24 24" aria-hidden><path d={fullscreen ? EXIT_FULL : ENTER_FULL} /></svg>
+      </button>
       </div>
       </Zone>
       {keysOpen && <ShortcutsSheet onClose={() => setKeysOpen(false)} />}
@@ -315,6 +319,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
 
 // Material «fullscreen» / «fullscreen_exit» icons (Apache-2.0).
 // Party icon: a speaker with sound waves.
+const ENTER_FULL = 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zm-3-12v2h3v3h2V5h-5z'
+const EXIT_FULL = 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z'
 const GEAR = 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z' // Material «settings» icon (Apache-2.0)
 
 /**

@@ -1943,7 +1943,15 @@ class RaveActivity : ComponentActivity() {
                 }
             }
 
-            if (hardstyleOn && foreground && !showSongList) NextSongPreview(Modifier.align(Alignment.TopCenter).padding(top = 4.u))
+            // Keep the upcoming track beside the lower player area, away from the song title and cover.
+            if (hardstyleOn && foreground && !showSongList) {
+                val previewPreset = layoutPreset?.let {
+                    if (resources.configuration.screenWidthDp >= resources.configuration.screenHeightDp) it.landscape else it.portrait
+                }
+                val clockAtBottomRight = previewPreset?.showClock == true && previewPreset.corner == "br"
+                NextSongPreview(Modifier.align(Alignment.BottomEnd)
+                    .padding(end = 12.u, bottom = (if (clockAtBottomRight) 72f else 12f).u))
+            }
             if (hardstyleOn && showSongList)
                 SongList(Modifier.align(Alignment.TopStart).padding(start = 12.u, end = 12.u, bottom = 12.u,
                     top = if (transportVisible) 96.u else 12.u))
