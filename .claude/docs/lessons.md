@@ -5,6 +5,40 @@
 
 ---
 
+### AI-video av tegnefiguren (Koko-hakken): mal først, sjekk pris med riktige innstillinger, Kling Motion Control
+**Dato:** 2026-12-01
+**Kategori:** Assets / AI-verktøy
+**Berørte filer:** `rave-core/src/commonMain/kotlin/com/kododake/aabrowser/rave/KokoHakken.kt`, `app/src/main/java/com/kododake/aabrowser/rave/RaveDancer.kt` (`FrameStrip`), `web/src/party/Koko.tsx` (laster `/koko_hakken` ved første harde drop), rammene i `app/src/main/assets/koko_hakken/` og `web/public/koko_hakken/`. Bilnett-AA-assets/koko/mal/ (utenfor git: STIL.md, 8 rensede filmrammer, lag_samleark.py)
+
+**Problem:** Koko-spøkelset skulle danse ekte hakken i hard drops, med bevegelser kopiert fra en kort video av en hakken-danser (bare beinarbeidet). Kode-only-forsøk (Koko-rammer blandet etter takt, 3-ramme-stomp, «turbo», deler av glidet) så dårlige ut. Higgsfield Genjutsu Lite ga feil kameravinkel og gjorde Koko til en hvit menneskefigur. Genjutsu i full 1080p kostet 200 credits og hadde samme vinkelproblem. Kontoen (Starter, 270 credits) gikk til ca. 4 credits på én kveld.
+
+**Årsak:**
+- Prisen ble sjekket med andre parametre enn det som ble kjørt. Default 720p ga 70, men 1080p ble 200.
+- Kostnadsestimatene er upålitelige: video-oppskalering estimerte 1 og ble belastet 3,1. Kling motion control kunne ikke estimeres i det hele tatt, fordi CLI-en krever `duration`. Den belastet 17 for ca. 10 s std.
+- Motion transfer-verktøyene kopierer kameravinkelen fra referansevideoen.
+- Video-oppskalering av glidet gjorde ansiktet verre. Bilde-oppskalering per ramme er bedre, men 194 × 2 credits er for dyrt.
+
+**Løsning:**
+1. Lag en karakterMAL før animasjon. STIL.md med fast prompt, en «aldri»-liste og kameraregler. Åtte ekte filmrammer, rensede og oppskalert med `bytedance_image_upscale --resolution 2k` (2 credits). Det ga trofast figur. Nano Banana-tegning ga feil figur.
+2. Rens filmkorn før oppskalering (ffmpeg `hqdn3d`, og maske fra make_frames.py for svart bakgrunn). Ellers blir kornet skarpt. Velg rammer der ansiktet er stort. Små ansikter gjør at oppskaleren finner på nese og lepper. Bruk full bildebredde, ikke smale utsnitt (260 px feilet).
+3. `--remove_bg true` på oppskaleren feilet (refundert). Bruk `image_background_remover` (1 credit) separat.
+4. Animer med Kling 3.0 Motion Control, ikke Genjutsu:
+   `higgsfield generate create kling3_0_motion_control --mode std --background_source input_image --image-references <koko på grønn bakgrunn> --video-references <dans.mp4>`. Ikke `generate workflow` (gir «Unknown workflow»). Den beholdt Koko-utseendet og bildeutsnittet bedre. Armene er fortsatt litt menneskelige.
+5. Integrer: grønn nøkling (G − max(R,B)), største sammenhengende del, fyll hull, despill. Stabiliser zoom med glidende median av figurhøyde. Forankre føttene som i make_frames.py.
+6. Legg rammene på danserens takt-rutenett. Tempo målt fra lyd (220 BPM, spektral flux-autokorrelasjon og kammsjekk, fase fra flux). 24 takter × 6 rammer = 144 rammer. Loop-punkt valgt med mask-IoU på takt-rutenettet.
+7. KokoHakken (rave-core) går ett klipp-takt per oppdaget kick. Uten kick stepper den automatisk ved ca. 1,05 × takt. Den synkroniseres på nytt ved sen kick, og oppdateres bare når Koko er på skjermen. FrameStrip dekoder et vindu på 16 rammer per klipp.
+
+**Forebygging:**
+- Kjør `higgsfield generate cost` med NØYAKTIG samme parametre som kjøringen, særlig oppløsning og varighet. Behandle estimater som nedre grense.
+- Spør brukeren før alt over 10 credits.
+- Test billig først: én ramme eller 2-sekunders klipp. Sjekk figuren og vinkelen før dyr kjøring.
+- Velg motion control-verktøy som beholder bildets utsnitt. Sjekk vinkel og figur på første klipp.
+- Ikke oppskaler video hvis ansiktet skal bevares. Oppskaler bilder per ramme eller behold originalen.
+
+**🟢 Enkelt forklart:** Vi prøvde flere verktøy for å få figuren til å danse. Det som virket var å lage en fast «mal» av figuren først, og så la Kling animere den etter dansevideoen. Dyre prøvekjøringer ble stoppet tidlig fordi prisen ble sjekket med feil innstillinger. Nå spør vi før større kjøringer.
+
+---
+
 ### Rave web: volumlinja var ukontrollert og viste ikke faktisk volum
 **Dato:** 2026-11-29
 **Kategori:** React / Other
