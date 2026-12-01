@@ -583,7 +583,11 @@ select option { background: #211827; color: white; }
    App.tsx) and a minimum of lyrics need the room, it moves up and then shrinks instead of ending
    up under them; it never goes so high that the title above it (--info-h) hits the top. */
 .stage.tall[data-layout="party"] {
-  --party-top: calc(var(--info-h, 80px) + 100 * var(--u));
+  /* Reserve the Party banner at 12dvh, then the measured title and room for the aura.
+     A two-line title or a larger custom title therefore moves and shrinks the cover. */
+  --party-title-top: calc(12dvh + 56 * var(--u));
+  --party-aura-gap: calc(68 * var(--u));
+  --party-top: calc(var(--party-title-top) + var(--info-h, 80px) + var(--party-aura-gap));
   --party-below: calc(var(--zone-h, 0px) + var(--lyrics-min) + var(--dock-h, 0px) + 52 * var(--u));
   --party-cover-size: max(calc(80 * var(--u)), min(55vw, 30dvh, calc(100dvh - var(--party-top) - var(--party-below))));
   --party-mid: max(calc(var(--party-top) + var(--party-cover-size) / 2),
@@ -598,7 +602,7 @@ select option { background: #211827; color: white; }
 .stage.tall[data-layout="party"] .song { font-size: calc(25 * var(--u)); }
 .stage.tall[data-layout="party"] > .hero:first-child .info {
   position: absolute;
-  top: calc(var(--party-mid) - var(--party-cover-size) / 2 - 24 * var(--u));
+  top: calc(var(--party-mid) - var(--party-cover-size) / 2 - var(--party-aura-gap));
   left: 50%; translate: -50% -100%; width: 90%;
 }
 
