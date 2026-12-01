@@ -4,7 +4,7 @@ import { useNowPlaying, type NowPlaying as Now } from './spotify/nowPlaying'
 import type { Track } from './spotify/playback'
 import { LyricsPanel, ModeButtons } from './lyrics/LyricsPanel'
 import { useLyrics } from './lyrics/useLyrics'
-import { LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, useSettings } from './settings'
+import { useSettings } from './settings'
 import { accentOf, css, useCoverColors, type Rgb } from './ui/colors'
 import { useVideos } from './video/useVideos'
 import { VideoLayer } from './video/VideoLayer'
@@ -19,8 +19,8 @@ import { useReducedMotion } from './ui/useReducedMotion'
 import { useShortcut } from './ui/useShortcut'
 import { Clock } from './ui/Clock'
 import { ShortcutsSheet } from './ui/Shortcuts'
-import { PartyBanner, PartyControls, PartyCoverFx, PartyGrain, PartyParticles, PartyScene, PartyShaker } from './party/PartyLayers'
-import { PartySettingsSheet, usePartyFx } from './party/PartySettings'
+import { PartyBanner, PartyCoverFx, PartyGrain, PartyParticles, PartyScene, PartyShaker } from './party/PartyLayers'
+import { usePartyFx } from './party/PartySettings'
 import { useParty, type Party } from './party/useParty'
 import { Trainer } from './party/Trainer'
 import { useAnalysis } from './party/analysis'
@@ -122,12 +122,10 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const { status, track } = now
   const { wide, scale: dp } = useScreen(settings.orientation)
   const [fullscreen, toggleFullscreen] = useFullscreen(settings.autoFullscreen)
-  const [settingsOpen, setSettingsOpen] = useState(() => demo && new URLSearchParams(location.search).has('settings'))
-  /** «Party-innstillinger» (åpnes fra Party-kontrollene; i demoen også med ?partyfx). */
-  const [partyFxOpen, setPartyFxOpen] = useState(() => demo && new URLSearchParams(location.search).has('partyfx'))
+  const [settingsOpen, setSettingsOpen] = useState(() => demo && (demoParams!.has('settings') || demoParams!.has('partyfx')))
   useWakeLock(settings.keepAwake)
   // The mouse pointer hides after 3 s still; the buttons only show over their own area.
-  const idle = useIdle(settings.autoHide && !settingsOpen && !partyFxOpen, settings.hideAfter * 1000)
+  const idle = useIdle(settings.autoHide && !settingsOpen, settings.hideAfter * 1000)
   const autoHide = settings.autoHide && !settingsOpen
   const problem = playerProblemText(now)
   const lyrics = useLyrics(track)
@@ -155,7 +153,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   // Each layout remembers its lyrics style: saved when it changes, restored when the layout changes
   // (choosing another layout or turning the screen).
   const layoutKey = wide ? `l:${settings.landscapeLayout}` : `p:${settings.portraitLayout}`
-  const updateFromLyrics = (change: Partial<typeof settings>) => updateSettings(change.lyricsStyle
+  const updateFromLyrics = (change: Partial<typeof settings>) => updateSettings(change.lyricsStyle && !change.lyricsStyleByLayout
     ? { ...change, lyricsStyleByLayout: { ...settings.lyricsStyleByLayout, [layoutKey]: change.lyricsStyle } }
     : change)
   useEffect(() => {
@@ -176,14 +174,15 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
     window.addEventListener('rave-fullscreen-error', onError)
     return () => window.removeEventListener('rave-fullscreen-error', onError)
   }, [])
-  const [offerFullscreen, setOfferFullscreen] = useState(false)
-  useEffect(() => {
-    setOfferFullscreen(!!party.listening && party.listening.source !== 'mic' && !document.fullscreenElement)
-  }, [party.listening])
-  useEffect(() => { if (fullscreen) setOfferFullscreen(false) }, [fullscreen])
   // Demo only: let automated tests read the engine (window.__raveParty).
   if (demo) (window as unknown as { __raveParty?: unknown }).__raveParty = party.engine
   const hasCover = !!track?.coverUrl
+
+  const mediaControls = <ModeButtons settings={settings} update={updateSettings} deviceType={now.device?.type ?? 'Computer'}
+    hasLyrics={lyrics.state === 'ok' && lyrics.lines.length > 0}>
+    <button className={settings.videoOn ? 'chip on' : 'chip'} aria-pressed={settings.videoOn} onClick={() => updateSettings({ videoOn: !settings.videoOn })}>Video</button>
+    {settings.videoOn && videos.current && videos.clips.length > 1 && <button className="chip" onClick={videos.next}>Neste video · {videos.index + 1}/{videos.clips.length}</button>}
+  </ModeButtons>
 
   if (status === 'loggedOut') return <Login error="Innloggingen gikk ut. Logg inn igjen." />
   if (status === 'loading') return <div className="screen" />
@@ -213,30 +212,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
         <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify({ browser: navigator.userAgent, fullscreen: !!document.fullscreenElement, window: [innerWidth, innerHeight], screen: [screen.width, screen.height], audio: party.listening?.diagnostics(), error: party.error, fullscreenError }, null, 2)}</pre>
       </details>}
       {fullscreenError && <div className="banner" style={{ zIndex: 8, background: '#111', padding: 12 }}>Fullskjerm ble avvist. Prøv F11 i Chrome. <button onClick={() => setFullscreenError('')}>Lukk</button></div>}
-      {party.on && party.listening && offerFullscreen && !fullscreen && (
-        <div className="banner party-fullscreen-prompt">
-          <button className="pill" data-fullscreen onClick={toggleFullscreen}>Lyden er tilkoblet – gå til fullskjerm</button>
-          <button className="text-button" aria-label="Lukk fullskjermtips" onClick={() => setOfferFullscreen(false)}>Senere</button>
-        </div>
-      )}
       <Zone className="corner-zone">
-      <div className="corner-buttons hideable">
-        {settings.clean && <button className="chip on" title="Avslutt ren visning (H eller Esc)" onClick={() => updateSettings({ clean: false })}>Vis alt</button>}
-        {wide
-          ? <select className="portrait-picker chip" aria-label="Liggende oppsett" value={settings.landscapeLayout} onChange={e => { updateSettings({ landscapeLayout: e.target.value as typeof settings.landscapeLayout }); e.currentTarget.blur() }}>
-              {Object.entries(LANDSCAPE_LAYOUTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
-          : <select className="portrait-picker chip" aria-label="Stående oppsett" value={settings.portraitLayout} onChange={e => { updateSettings({ portraitLayout: e.target.value as typeof settings.portraitLayout }); e.currentTarget.blur() }}>
-              {Object.entries(PORTRAIT_LAYOUTS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>}
-        <button className={party.on ? 'icon-pill small-icon on' : 'icon-pill small-icon'} aria-label={party.on ? 'Slå av Party' : 'Party'}
-          title={party.on ? 'Slå av Party' : 'Party (eller 5 trykk på coveret)'} data-audio-choice onClick={party.toggle}>
-          <svg viewBox="0 0 24 24" aria-hidden><path d={PARTY_ICON} /></svg>
-        </button>
-        <button className="icon-pill small-icon" data-fullscreen aria-label={fullscreen ? 'Avslutt fullskjerm' : 'Fullskjerm'}
-          title={fullscreen ? 'Avslutt fullskjerm (F)' : 'Fullskjerm (F)'} onClick={toggleFullscreen}>
-          <svg viewBox="0 0 24 24" aria-hidden><path d={fullscreen ? EXIT_FULL : ENTER_FULL} /></svg>
-        </button>
+      <div className="corner-buttons">
       <button className="icon-pill small-icon" aria-label="Innstillinger" title="Innstillinger" onClick={() => setSettingsOpen(true)}>
         <svg viewBox="0 0 24 24" aria-hidden><path d={GEAR} /></svg>
       </button>
@@ -249,12 +226,9 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
           reaction={settings.trainerReaction} setReaction={trainerReaction => updateSettings({ trainerReaction })}
           onClose={() => trainer.closeTrainer()} cover={track?.coverUrl ?? null} />
       )}
-      {party.on && partyFxOpen && !settingsOpen && (
-        <PartySettingsSheet engine={party.engine} values={settings.partyFx}
-          onChange={partyFx => updateSettings({ partyFx })} onClose={() => setPartyFxOpen(false)} />
-      )}
       {settingsOpen && (
-        <SettingsSheet now={now} settings={settings} update={updateSettings} wide={wide}
+        <SettingsSheet now={now} settings={settings} update={updateFromLyrics} wide={wide} party={party} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen}
+          initialParty={!!demoParams?.has('partyfx')} mediaControls={mediaControls}
           onClose={() => setSettingsOpen(false)} />
       )}
     </div>
@@ -272,38 +246,12 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
 
   const deviceType = now.device?.type ?? 'Computer'
   const offsetMs = settings.lyricsOffsets[deviceType] ?? 0
-  const hasLyrics = lyrics.state === 'ok' && lyrics.lines.length > 0
   const lyricsOn = settings.showLyrics && track.kind === 'track'
-  const modes = (
-    <ModeButtons settings={settings} update={updateSettings} deviceType={deviceType} hasLyrics={hasLyrics}>
-      <button className="chip" title="Ren visning: bare cover og visualisering (H)" onClick={() => updateSettings({ clean: true })}>Ren</button>
-      {videos.current && (
-        <button className={settings.videoOn ? 'chip on' : 'chip'} onClick={() => updateSettings({ videoOn: !settings.videoOn })}>Video</button>
-      )}
-      {settings.videoOn && videos.clips.length > 1 && videos.current && (
-        <button className="chip" onClick={videos.next}>
-          Neste · {videos.index + 1}/{videos.clips.length}
-        </button>
-      )}
-    </ModeButtons>
-  )
   // «Bass-puls» and the word hits follow the music while Party listens (as the app's lyricsPulse).
   const pulse = () => (party.on ? Math.max(party.engine.kick, party.engine.bass * 0.6) : 0)
   const panel = (align: 'center' | 'start') => (
     <LyricsPanel lyrics={lyrics} positionMs={now.positionMs} offsetMs={offsetMs} settings={settings}
       update={updateFromLyrics} accent={accent} pulse={pulse} align={align} />
-  )
-  const partyControls = party.on && (
-    <div className="hideable dock-party">
-      <PartyControls party={party} strength={settings.partyStrength[party.engine.genre]}
-        setStrength={v => {
-          const next = { ...settings.partyStrength }
-          if (v === undefined) delete next[party.engine.genre]; else next[party.engine.genre] = v
-          updateSettings({ partyStrength: next })
-          party.engine.setStrength(v ?? null)
-        }}
-        settingsOpen={partyFxOpen} onToggleSettings={() => setPartyFxOpen(open => !open)} />
-    </div>
   )
   const cover = (
     <Cover url={track.coverUrl} party={party}
@@ -344,13 +292,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
           </Zone>
         </main>
       )}
-      {/* Every layout: Party's controls (when on), the view buttons (Tekst, sync, Ren, Video) and the play
-          controls in the same place at the bottom of the screen; they show and hide together. Its height
-          (--dock-h) is kept free by the layouts. */}
       <div ref={dockHeight} className="dock">
         <Zone className="dock-zone">
-          {partyControls}
-          <div className="hideable dock-modes">{modes}</div>
           <div className="hideable dock-controls"><Controls now={now} /></div>
         </Zone>
       </div>
@@ -363,10 +306,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
 }
 
 // Material «fullscreen» / «fullscreen_exit» icons (Apache-2.0).
-const ENTER_FULL = 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z'
-const EXIT_FULL = 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z'
 // Party icon: a speaker with sound waves.
-const PARTY_ICON = 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z'
 const GEAR = 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z' // Material «settings» icon (Apache-2.0)
 
 /**

@@ -32,18 +32,11 @@ export function usePartyFx(engine: WebPartyEngine, values: Record<string, number
   }, [engine, values])
 }
 
-export function PartySettingsSheet({ engine, values, onChange, onClose }: {
+export function PartyEffects({ engine, values, onChange }: {
   engine: WebPartyEngine
   values: Record<string, number>
   onChange: (values: Record<string, number>) => void
-  onClose: () => void
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
   const set = (key: string, value: number) => {
     const next = { ...values }
     if (value === 1) delete next[key]; else next[key] = value
@@ -51,12 +44,7 @@ export function PartySettingsSheet({ engine, values, onChange, onClose }: {
   }
 
   return (
-    <div className="scrim see-through" onClick={onClose}>
-      <div className="sheet party-sheet" role="dialog" aria-label="Party-innstillinger" onClick={e => e.stopPropagation()}>
-        <div className="sheet-head">
-          <h2>Party-innstillinger</h2>
-          <button className="text-button" onClick={onClose}>Ferdig</button>
-        </div>
+    <>
         {GROUPS.map(group => (
           <section className="group" key={group.title}>
             <h3>{group.title}</h3>
@@ -88,7 +76,6 @@ export function PartySettingsSheet({ engine, values, onChange, onClose }: {
             </button>
           </div>
         </section>
-      </div>
-    </div>
+    </>
   )
 }

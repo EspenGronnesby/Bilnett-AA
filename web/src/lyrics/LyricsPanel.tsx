@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { LYRICS_STYLES, type LyricsStyle, type Settings } from '../settings'
 import type { Rgb } from '../ui/colors'
 import { useZone } from '../ui/useZone'
-import { LyricsView, StyleDots } from './LyricsView'
+import { LyricsView } from './LyricsView'
 import type { Lyrics } from './useLyrics'
 
 // The lyrics panel and its buttons, like the app: frosted glass (double-click to switch),
@@ -102,9 +102,7 @@ export function LyricsPanel({ lyrics, positionMs, offsetMs, settings, update, ac
           accent={accent} pulse={pulse} align={align} />
       </div>
       {toast && <div className="ly-toast">{toast}</div>}
-      <div className="lyrics-foot hideable">
-        {lyrics.state === 'ok' && lyrics.lines.length > 0 && <StyleDots current={settings.lyricsStyle} onPick={pick} />}
-      </div>
+
     </div>
   )
 }

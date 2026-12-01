@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { DeviceControls } from './Controls'
+import type { Party } from '../party/useParty'
+import { PartyControls } from '../party/PartyLayers'
+import { PartyEffects } from '../party/PartySettings'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getDevices, getMe, transfer, type DeviceInfo, type Me } from '../spotify/api'
 import { logout } from '../spotify/auth'
 import type { NowPlaying } from '../spotify/nowPlaying'
 import { ShortcutList } from './Shortcuts'
-import { DEFAULTS, LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, type Settings as SettingsData } from '../settings'
+import { DEFAULTS, LYRICS_STYLES, LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, type Settings as SettingsData } from '../settings'
 
 // Settings sheet, as in Timetracker: a short overview (icon, title, current value, ›). A row swaps the
 // content of the same sheet to that part, with «‹ Innstillinger» back — never a sheet on top of a sheet.
@@ -15,13 +19,19 @@ interface Props {
   update: (change: Partial<SettingsData>) => void
   /** The screen is laid out in landscape now (to name the layout in use). */
   wide: boolean
+  party: Party
+  initialParty: boolean
+  mediaControls: ReactNode
+  fullscreen: boolean
+  toggleFullscreen: () => void
   onClose: () => void
 }
 
-type Section = 'account' | 'screen' | 'look' | 'keys'
-const TITLES: Record<Section, string> = { account: 'Konto og enhet', screen: 'Skjerm', look: 'Utseende', keys: 'Hurtigtaster' }
+type Section = 'party' | 'account' | 'screen' | 'look' | 'keys'
+const TITLES: Record<Section, string> = { party: 'Party', account: 'Konto og enhet', screen: 'Skjerm', look: 'Utseende', keys: 'Hurtigtaster' }
 // Material icons (Apache-2.0), 24 × 24: person, desktop, palette, keyboard.
 const ICONS: Record<Section, string> = {
+  party: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z',
   account: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   screen: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
   look: 'M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z',
@@ -29,8 +39,8 @@ const ICONS: Record<Section, string> = {
 }
 const ORIENTATION_LABEL: Record<SettingsData['orientation'], string> = { auto: 'Automatisk', landscape: 'Liggende', portrait: 'Stående' }
 
-export function SettingsSheet({ now, settings, update, wide, onClose }: Props) {
-  const [section, setSection] = useState<Section | null>(null)
+export function SettingsSheet({ now, settings, update, wide, party, initialParty, mediaControls, fullscreen, toggleFullscreen, onClose }: Props) {
+  const [section, setSection] = useState<Section | null>(initialParty ? 'party' : null)
   const [me, setMe] = useState<Me | null | undefined>(undefined)
   const sheet = useRef<HTMLDivElement>(null)
 
@@ -38,6 +48,12 @@ export function SettingsSheet({ now, settings, update, wide, onClose }: Props) {
     let stopped = false
     getMe().then(m => { if (!stopped) setMe(m) }).catch(() => { if (!stopped) setMe(null) })
     return () => { stopped = true }
+  }, [])
+
+  useEffect(() => {
+    const trigger = document.activeElement
+    sheet.current?.focus({ preventScroll: true })
+    return () => { if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true }) }
   }, [])
 
   const open = (next: Section | null) => {
@@ -72,8 +88,32 @@ export function SettingsSheet({ now, settings, update, wide, onClose }: Props) {
           <Reset settings={settings} update={update} />
         </>}
         {section === 'account' && <Account now={now} me={me} settings={settings} update={update} />}
-        {section === 'screen' && <Screen settings={settings} update={update} />}
-        {section === 'look' && <Look settings={settings} update={update} />}
+        {section === 'screen' && <><div className="card">
+          <button data-fullscreen className="row choice" onClick={toggleFullscreen}>{fullscreen ? 'Avslutt fullskjerm' : 'Åpne fullskjerm'}</button>
+          <Toggle label="Ren visning" on={settings.clean} onChange={clean => update({ clean })} />
+        </div><Screen settings={settings} update={update} /></>}
+        {section === 'look' && <><section className="group"><h3>Tekst og video</h3>{mediaControls}</section><Look settings={settings} update={update} /></>}
+        {section === 'party' && <section className="group">
+          <div className="card" data-audio-choice><Toggle label="Party-modus" on={party.on} onChange={() => party.toggle()} /></div>
+          <div className="card">
+        <Toggle label="Ingen blinking i Party (strobe og lysglimt av)" on={settings.noFlash} onChange={noFlash => update({ noFlash })} />
+        <div className="divider" />
+        <Toggle label="Koko, det dansende spøkelset i Party" on={settings.koko} onChange={koko => update({ koko })} />
+          </div>
+          {party.on && <>
+            <h3>Lyd og styrke</h3>
+            <PartyControls party={party} strength={settings.partyStrength[party.engine.genre]} onTrainer={onClose}
+              setStrength={value => {
+                const next = { ...settings.partyStrength }
+                if (value === undefined) delete next[party.engine.genre]; else next[party.engine.genre] = value
+                update({ partyStrength: next })
+                party.engine.setStrength(value ?? null)
+              }} />
+            <details className="group"><summary>Lyseffekter og aura</summary>
+              <PartyEffects engine={party.engine} values={settings.partyFx} onChange={partyFx => update({ partyFx })} />
+            </details>
+          </>}
+        </section>}
         {section === 'keys' && <section className="group"><ShortcutList /></section>}
       </div>
     </div>
@@ -90,6 +130,8 @@ function Overview({ settings, me, wide, onOpen }: Pick<Props, 'settings' | 'wide
           <NavRow section="account" value={me === undefined ? '' : me?.name || 'Spotify'} onOpen={onOpen} />
           <div className="divider" />
           <NavRow section="screen" value={`${ORIENTATION_LABEL[settings.orientation]} · ${layout}`} onOpen={onOpen} />
+          <div className="divider" />
+          <NavRow section="party" value={settings.party ? 'På' : 'Av'} onOpen={onOpen} />
           <div className="divider" />
           <NavRow section="look" value={`Tekst ${settings.lyricsScale} % · Bakgrunn ${settings.dim} %`} onOpen={onOpen} />
         </div>
@@ -143,6 +185,7 @@ function Account({ now, me, settings, update }: Pick<Props, 'now' | 'settings' |
           <button className="text-button" onClick={() => { logout(); location.reload() }}>Logg ut</button>
         </div>
         <div className="divider" />
+        <DeviceControls now={now} />
         {devices === null && <div className="row muted-row">Henter enheter …</div>}
         {devices?.length === 0 && <div className="row muted-row">Ingen enheter. Åpne Spotify på telefonen eller PC-en.</div>}
         {devices?.map(d => (
@@ -212,6 +255,11 @@ function Look({ settings, update }: Pick<Props, 'settings' | 'update'>) {
   return (
     <section className="group">
       <div className="card">
+        <label className="row"><span className="grow">Tekststil</span>
+          <select value={settings.lyricsStyle} onChange={e => update({ lyricsStyle: e.target.value as SettingsData['lyricsStyle'] })}>
+            {LYRICS_STYLES.map(style => <option key={style.id} value={style.id}>{style.label}</option>)}
+          </select>
+        </label>
         <Slider label="Tekststørrelse" value={settings.lyricsScale} min={80} max={150} step={5}
           format={v => `${v} %`} onChange={lyricsScale => update({ lyricsScale })} />
         <div className="divider" />
@@ -219,10 +267,7 @@ function Look({ settings, update }: Pick<Props, 'settings' | 'update'>) {
           format={v => `${v} %`} onChange={dim => update({ dim })} />
         <div className="divider" />
         <Toggle label="Vis klokke øverst til venstre" on={settings.clock} onChange={clock => update({ clock })} />
-        <div className="divider" />
-        <Toggle label="Ingen blinking i Party (strobe og lysglimt av)" on={settings.noFlash} onChange={noFlash => update({ noFlash })} />
-        <div className="divider" />
-        <Toggle label="Koko, det dansende spøkelset i Party" on={settings.koko} onChange={koko => update({ koko })} />
+
       </div>
     </section>
   )

@@ -653,34 +653,14 @@ select option { background: #211827; color: white; }
 }
 .dock-zone { width: min(100%, calc(1100 * var(--u))); display: grid; justify-items: center; gap: calc(10 * var(--u)); }
 .dock-zone > .hideable { width: 100%; }
-.dock .controls {
-  width: min(100%, calc(1100 * var(--u))); margin: 0; align-items: center; gap: calc(24 * var(--u));
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "where transport volume";
-}
-.dock .transport { grid-area: transport; gap: calc(10 * var(--u)); }
+.dock .transport { justify-content: center; gap: calc(10 * var(--u)); }
 .dock .icon-pill { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .dock .icon-pill.big { width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
-.dock .volume { grid-area: volume; justify-self: start; width: min(100%, calc(180 * var(--u))); }
-.dock .where { grid-area: where; justify-self: end; min-width: 0; max-width: 100%; white-space: nowrap; }
-.dock .where span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.dock .where .pill { flex: none; }
 .screen.clean .dock { visibility: hidden; pointer-events: none; }
-/* Landscape has the width: Party's controls and the view buttons side by side in one row at ¾ size,
-   the play controls in the row under — so the bar stays low and the cover keeps its room. */
-.screen[class*="landscape-"] .dock-zone { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: calc(32 * var(--u)); }
-.screen[class*="landscape-"] .dock-zone > .hideable { width: auto; }
-.screen[class*="landscape-"] .dock-zone > .dock-controls { flex-basis: 100%; }
-.screen[class*="landscape-"] .dock-party, .screen[class*="landscape-"] .dock-modes { --u: calc(var(--u-page) * .75); }
-.screen[class*="landscape-"] .dock .party-controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(16 * var(--u)); margin: 0; }
-/* Portrait and narrow screens: the play buttons on their own row, where it plays and the volume under them. */
-.screen[class*="portrait-"] .dock .controls {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "transport transport" "where volume"; gap: calc(10 * var(--u)) calc(16 * var(--u));
-}
-@media (max-width: 720px) {
-  .dock .controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "transport transport" "where volume"; gap: calc(10 * var(--u)) calc(16 * var(--u)); }
-}
-
-.party-fullscreen-prompt { z-index: 6; display: flex; align-items: center; gap: 12px; max-width: 94vw; padding: 12px; border-radius: 18px; background: var(--bg); }
+.sheet details > summary { cursor: pointer; padding: .8em; }
+.sheet .party-controls { justify-items: start; padding: .75em; }
+.sheet .controls { padding: .75em; }
+.screen.autohide .zone:focus-within .hideable { opacity: 1; pointer-events: auto; }
 
 /* ---- AI-trener (designprofilen): mørk, luftig, én aksent (kremhvit), flate nivåer uten kort-i-kort, tonale kontroller uten kant ---- */
 .trainer {

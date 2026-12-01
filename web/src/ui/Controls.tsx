@@ -26,8 +26,19 @@ function IconButton({ label, icon, onClick, big = false }: { label: string; icon
 }
 
 export function Controls({ now }: { now: NowPlaying }) {
-  const { controls, status, device, source } = now
+  const { controls, status } = now
   const playing = status === 'playing'
+  return (
+      <div className="transport">
+        <IconButton label="Forrige" icon={Icon.prev} onClick={controls.previous} />
+        <IconButton label={playing ? 'Pause' : 'Spill'} icon={playing ? Icon.pause : Icon.play} onClick={controls.toggle} big />
+        <IconButton label="Neste" icon={Icon.next} onClick={controls.next} />
+      </div>
+  )
+}
+
+export function DeviceControls({ now }: { now: NowPlaying }) {
+  const { controls, device, source } = now
   const canPlayHere = source === 'remote' && now.playerReady
   // Dragging the slider fires many changes: send only the last one (Spotify rate-limits).
   const volumeTimer = useRef(0)
@@ -56,11 +67,6 @@ export function Controls({ now }: { now: NowPlaying }) {
 
   return (
     <div className="controls">
-      <div className="transport">
-        <IconButton label="Forrige" icon={Icon.prev} onClick={controls.previous} />
-        <IconButton label={playing ? 'Pause' : 'Spill'} icon={playing ? Icon.pause : Icon.play} onClick={controls.toggle} big />
-        <IconButton label="Neste" icon={Icon.next} onClick={controls.next} />
-      </div>
       {device?.supportsVolume && device.volume !== null && (
         <input
           className="volume"

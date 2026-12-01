@@ -1,5 +1,5 @@
 import { analysis } from './analysis'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Rgb } from '../ui/colors'
 import { SOURCE_LABEL, type PartySource } from './audio'
 import type { Party } from './useParty'
@@ -241,13 +241,12 @@ export function PartyBanner({ party }: { party: Party }) {
 }
 
 /** Where Party listens, and the vibe slider (Auto or a fixed strength per genre, as in the app). */
-export function PartyControls({ party, strength, setStrength, settingsOpen, onToggleSettings }: {
+export function PartyControls({ party, strength, setStrength, onTrainer }: {
   party: Party
   strength: number | undefined
   setStrength: (value: number | undefined) => void
   /** «Party-innstillinger» (lysbølger, risting, strobe, hvite blink) er åpne. */
-  settingsOpen: boolean
-  onToggleSettings: () => void
+  onTrainer: () => void
 }) {
   const [, redraw] = useState(0)
   // The genre label and live level change with the music: refresh the row a few times a second.
@@ -276,15 +275,13 @@ export function PartyControls({ party, strength, setStrength, settingsOpen, onTo
         {connection && <span className="chip info" title={party.listening?.label}>{connection}</span>}
       </div>
       {party.error && <p className="notice">{party.error}</p>}
-      <AnalysisPanel>
-        <button className={settingsOpen ? 'chip small on' : 'chip small'} aria-pressed={settingsOpen} onClick={onToggleSettings}>Innstillinger</button>
-      </AnalysisPanel>
+      <AnalysisPanel onTrainer={onTrainer} />
     </div>
   )
 }
 
 /** Analyse (steg 5): ta opp og merk hvor i sangen vi er; merkene brukes til å trene lytteren (eksporteres til Mac-en). */
-function AnalysisPanel({ children }: { children?: ReactNode }) {
+function AnalysisPanel({ onTrainer }: { onTrainer: () => void }) {
   const [, redraw] = useState(0)
   useEffect(() => {
     void analysis.refreshCount()
@@ -295,8 +292,7 @@ function AnalysisPanel({ children }: { children?: ReactNode }) {
     <div className="analysis">
       <button className={on ? 'chip small on' : 'chip small'} onClick={() => analysis.setEnabled(!on)}
         title="Tar opp lyden og lar deg merke sangdelene. Lagres i nettleseren til du eksporterer.">Analyse {on ? 'på' : 'av'}</button>
-      {on && <button className={analysis.trainerOpen ? 'chip small on' : 'chip small'} onClick={() => analysis.trainerOpen ? analysis.closeTrainer() : analysis.openTrainer()}>AI-trener</button>}
-      {children}
+      {on && <button className={analysis.trainerOpen ? 'chip small on' : 'chip small'} onClick={() => { analysis.openTrainer(); onTrainer() }}>AI-trener</button>}
       {on && analysis.note && <span className="chip info">{analysis.note}</span>}
     </div>
   )
