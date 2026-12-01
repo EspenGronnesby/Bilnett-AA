@@ -757,3 +757,25 @@ select option { background: #211827; color: white; }
 .track-afterglow.ring { box-shadow: inset 0 0 8vw currentColor; }
 @keyframes afterglow { from { opacity: .26; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .track-afterglow.ring { box-shadow: none; } }
+
+.preset-editor { width:100%; height:min(66dvh,680px); border:0; border-radius:12px }
+.screen[data-custom] .cover { width:min(calc(var(--size) * var(--cover-factor)), 74vw, var(--cover-max, 56dvh)); height:auto; aspect-ratio:1 }
+/* Landscape: the cover may only grow into free height, so title and artist are never pushed out of view. */
+.screen[data-custom] .stage.wide .cover { --cover-max:max(calc(80 * var(--u)), calc(100dvh - var(--rest-h, 0px) - var(--dock-h, 0px) - 120 * var(--u) - 55 * var(--title-unit))) }
+/* Portrait: never more than the free room, and with lyrics never more than the cover's share of the screen. */
+.screen[data-custom] .stage.tall:not([data-layout=original]) .cover { --cover-max:max(calc(80 * var(--u)), var(--cover-room)) }
+.screen[data-custom] .stage.tall.with-lyrics:not([data-layout=original]):not([data-layout=cinema]):not([data-layout=party]) .cover {
+  --cover-max:max(calc(80 * var(--u)), min(var(--cover-room), calc((100dvh - var(--zone-h, 0px) - var(--dock-h, 0px) - 92 * var(--u)) * var(--split) - var(--info-h, 0px) - 48 * var(--u)))) }
+.screen[data-custom] .info { --u:var(--title-unit) }
+.screen[data-custom] .clock { font-size:calc(20 * var(--clock-unit)) }
+.screen[data-clock$="r"] .clock { left:auto; right:calc(70 * var(--u)) }
+.screen[data-clock^="b"] .clock { top:auto; bottom:calc(var(--dock-h, 50px) + 14px) }
+.screen[data-custom] .wide.split.with-lyrics:not([data-layout=cinema]) { grid-template-columns:minmax(0,var(--section-a)) minmax(0,var(--section-b)) }
+.screen[data-custom] .wide.with-lyrics[data-layout=party] { grid-template-columns:minmax(0,1fr) minmax(0,var(--section-share)) minmax(0,1fr) }
+.screen[data-custom] .tall.with-lyrics:not([data-layout=cinema]):not([data-layout=party]) { display:grid; grid-template-rows:minmax(0,var(--section-a)) minmax(0,var(--section-b)) auto }
+/* Party portrait keeps its own grid: the split only moves the cover's centre, inside the same limits as before
+   (never above the title, never under the buttons), and the cover never outgrows the room Party keeps for it. */
+.screen[data-custom] .tall[data-layout=party] { --party-mid:max(calc(var(--party-top) + var(--party-cover-size) / 2),
+  min(calc(100dvh * var(--split)), calc(100dvh - var(--party-below) - var(--party-cover-size) / 2))) }
+.screen[data-custom] .stage.tall[data-layout=party] .cover { --cover-max:var(--party-cover-size) }
+.preset-note { margin:calc(8 * var(--u)) calc(16 * var(--u)) 0; font-size:.9em; line-height:1.4 }

@@ -85,6 +85,12 @@ android {
 
     androidComponents {
         onVariants { variant ->
+            // «Mine oppsett»: the same editor as the website (web/public/oppsett), copied in at build time
+            // so there is only one copy of it. Served to the WebView as assets/oppsett/.
+            val presetEditor = tasks.register<PresetEditorAssetsTask>("${variant.name}PresetEditorAssets") {
+                source.set(rootProject.layout.projectDirectory.dir("web/public/oppsett"))
+            }
+            variant.sources.assets?.addGeneratedSourceDirectory(presetEditor, PresetEditorAssetsTask::outputDir)
             val vNameStr = android.defaultConfig.versionName ?: "unknown"
             val appNameStr = "AABrowser"
             val isDebug = variant.buildType == "debug"
@@ -151,6 +157,23 @@ dependencies {
     testImplementation("org.json:json:20240303")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+}
+
+/** Copies the website's layout editor into the app's assets (assets/oppsett/). */
+abstract class PresetEditorAssetsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun run() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        source.get().asFile.copyRecursively(File(out, "oppsett"), overwrite = true)
+    }
 }
 
 abstract class RenameApkTask : DefaultTask() {

@@ -15,6 +15,9 @@ import { DEFAULTS, LYRICS_STYLES, LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, type Sett
 
 interface Props {
   now: NowPlaying
+  baseSettings: SettingsData
+  /** Name of the active «Mine oppsett» layout, which then decides layout, clock and text size. */
+  presetName?: string
   settings: SettingsData
   update: (change: Partial<SettingsData>) => void
   /** The screen is laid out in landscape now (to name the layout in use). */
@@ -27,10 +30,11 @@ interface Props {
   onClose: () => void
 }
 
-type Section = 'party' | 'account' | 'screen' | 'look' | 'keys'
-const TITLES: Record<Section, string> = { party: 'Party', account: 'Konto og enhet', screen: 'Skjerm', look: 'Utseende', keys: 'Hurtigtaster' }
+type Section = 'layouts' | 'party' | 'account' | 'screen' | 'look' | 'keys'
+const TITLES: Record<Section, string> = { layouts: 'Mine oppsett', party: 'Party', account: 'Konto og enhet', screen: 'Skjerm', look: 'Utseende', keys: 'Hurtigtaster' }
 // Material icons (Apache-2.0), 24 × 24: person, desktop, palette, keyboard.
 const ICONS: Record<Section, string> = {
+  layouts: 'M3 4h18v16H3zm2 2v12h6V6zm8 0v12h6V6z',
   party: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z',
   account: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   screen: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
@@ -39,7 +43,7 @@ const ICONS: Record<Section, string> = {
 }
 const ORIENTATION_LABEL: Record<SettingsData['orientation'], string> = { auto: 'Automatisk', landscape: 'Liggende', portrait: 'Stående' }
 
-export function SettingsSheet({ now, settings, update, wide, party, initialParty, mediaControls, fullscreen, toggleFullscreen, onClose }: Props) {
+export function SettingsSheet({ now, settings, baseSettings, presetName, update, wide, party, initialParty, mediaControls, fullscreen, toggleFullscreen, onClose }: Props) {
   const [section, setSection] = useState<Section | null>(initialParty ? 'party' : null)
   const [me, setMe] = useState<Me | null | undefined>(undefined)
   const sheet = useRef<HTMLDivElement>(null)
@@ -68,17 +72,22 @@ export function SettingsSheet({ now, settings, update, wide, party, initialParty
       if (e.key !== 'Escape') return
       // In an open drop-down Esc only closes the list.
       if (e.target instanceof HTMLElement && e.target.closest('select')) return
-      if (section) open(null)
+      if (section) open(section === 'layouts' ? 'screen' : null)
       else onClose()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    // Esc inside the Mine oppsett editor (an iframe) arrives as a message from it.
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin === location.origin && e.data?.type === 'rave-preset-escape' && section === 'layouts') open('screen')
+    }
+    window.addEventListener('message', onMessage)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('message', onMessage) }
   }, [onClose, section])
 
   return (
     <div className="scrim" onClick={onClose}>
       <div ref={sheet} tabIndex={-1} className="sheet" role="dialog" aria-label="Innstillinger" onClick={e => e.stopPropagation()}>
-        {section && <button className="text-button sheet-back" onClick={() => open(null)}>‹ Innstillinger</button>}
+        {section && <button className="text-button sheet-back" onClick={() => open(section === 'layouts' ? 'screen' : null)}>‹ {section === 'layouts' ? 'Skjerm' : 'Innstillinger'}</button>}
         <div className="sheet-head">
           <h2>{section ? TITLES[section] : 'Innstillinger'}</h2>
           <button className="text-button" onClick={onClose}>Ferdig</button>
@@ -88,11 +97,16 @@ export function SettingsSheet({ now, settings, update, wide, party, initialParty
           <Reset settings={settings} update={update} />
         </>}
         {section === 'account' && <Account now={now} me={me} settings={settings} update={update} />}
+        {section === 'layouts' && <iframe className="preset-editor" title="Rediger oppsett" src={'/oppsett/index.html?' + new URLSearchParams({
+          landscape: baseSettings.landscapeLayout, portrait: baseSettings.portraitLayout, side: wide ? 'landscape' : 'portrait',
+          clock: String(baseSettings.clock), lyrics: String(baseSettings.lyricsScale),
+        })} />}
         {section === 'screen' && <><div className="card">
+          <NavRow section="layouts" value={presetName ?? ''} onOpen={open} />
           <button data-fullscreen className="row choice" onClick={toggleFullscreen}>{fullscreen ? 'Avslutt fullskjerm' : 'Åpne fullskjerm'}</button>
           <Toggle label="Ren visning" on={settings.clean} onChange={clean => update({ clean })} />
-        </div><Screen settings={settings} update={update} /></>}
-        {section === 'look' && <><section className="group"><h3>Tekst og video</h3>{mediaControls}</section><Look settings={settings} update={update} /></>}
+        </div>{presetName && <PresetNote name={presetName} />}<Screen settings={settings} update={update} /></>}
+        {section === 'look' && <><section className="group"><h3>Tekst og video</h3>{mediaControls}</section>{presetName && <PresetNote name={presetName} />}<Look settings={settings} update={update} /></>}
         {section === 'party' && <section className="group">
           <div className="card" data-audio-choice><Toggle label="Party-modus" on={party.on} onChange={() => party.toggle()} /></div>
           <div className="card">
@@ -200,6 +214,11 @@ function Account({ now, me, settings, update }: Pick<Props, 'now' | 'settings' |
       </div>
     </section>
   )
+}
+
+/** With a layout of your own active, its values win: say so instead of letting the controls look broken. */
+function PresetNote({ name }: { name: string }) {
+  return <p className="hint preset-note">«{name}» styrer oppsett, klokke og tekststørrelse. Velg «Bruk grunnoppsett» under Mine oppsett for å endre dem her.</p>
 }
 
 function Screen({ settings, update }: Pick<Props, 'settings' | 'update'>) {

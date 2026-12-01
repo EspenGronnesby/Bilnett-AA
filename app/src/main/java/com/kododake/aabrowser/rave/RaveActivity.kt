@@ -466,6 +466,47 @@ class RaveActivity : ComponentActivity() {
      * LAYOUT_PRESETS do; Tekst/Video can be changed afterwards as usual. Saved.
      */
     private var raveMode by mutableStateOf(RaveMode.STANDARD)
+
+    /** «Mine oppsett»: the active layout of your own (null = the normal layout). See LayoutPresets.kt. */
+    private var layoutPreset by mutableStateOf<LayoutPreset?>(null)
+    /** The editor page while it is open (to hand it an imported file). */
+    private var presetWebView: android.webkit.WebView? = null
+    /** What the editor starts a new layout from; set on the main thread when the page opens. */
+    @Volatile private var presetConfig = "{}"
+    private val presetHost by lazy {
+        PresetHost(
+            configJson = { presetConfig },
+            readLibrary = { try { getSharedPreferences("rave", MODE_PRIVATE).getString(LayoutPresets.PREF_KEY, null) } catch (_: Exception) { null } },
+            onSave = ::savePresetLibrary,
+            onPick = { try { pickPreset.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } catch (_: Exception) { } },
+            onShare = ::sharePreset,
+            post = { runOnUiThread(it) },
+        )
+    }
+    private val pickPreset = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        // Same limit as the website (64 KB); anything bigger is handed over empty, so the editor says it can't read it.
+        val text = try {
+            contentResolver.openInputStream(uri)?.use { s -> s.readNBytes(65_537).takeIf { it.size <= 65_536 }?.toString(Charsets.UTF_8) }
+        } catch (_: Exception) { null } ?: ""
+        presetWebView?.evaluateJavascript("window.importPreset(${org.json.JSONObject.quote(text)})", null)
+    }
+    /** The editor saved its library: keep it, and switch to the layout's «Modus» when a layout is (re)chosen. */
+    private fun savePresetLibrary(json: String) {
+        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.PREF_KEY, json).apply() } catch (_: Exception) { }
+        val was = layoutPreset
+        val now = LayoutPresets.parseActive(json)
+        layoutPreset = now
+        if (now != null && (was == null || was.id != now.id || was.landscape.base != now.landscape.base))
+            LayoutPresets.LANDSCAPE_IDS[now.landscape.base]?.let { if (it != raveMode) selectMode(it) }
+    }
+    private fun sharePreset(json: String) {
+        try {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(android.content.Intent.EXTRA_TEXT, json)
+            startActivity(android.content.Intent.createChooser(send, "Del oppsett"))
+        } catch (_: Exception) { }
+    }
     private fun selectMode(mode: RaveMode) {
         val was = raveMode
         raveMode = mode
@@ -655,6 +696,7 @@ class RaveActivity : ComponentActivity() {
             RaveMode.entries.firstOrNull { it.name == prefs.getString("mode", null) }?.let { raveMode = it; hardstyleOn = it == RaveMode.PARTY }
             showLyrics = prefs.getBoolean("showLyrics", showLyrics)
             videoOn = prefs.getBoolean("videoOn", videoOn)
+            layoutPreset = LayoutPresets.parseActive(prefs.getString(LayoutPresets.PREF_KEY, null))
         } catch (_: Exception) { }
         try {
             val prefs = getSharedPreferences("rave", MODE_PRIVATE)
@@ -1740,6 +1782,8 @@ class RaveActivity : ComponentActivity() {
                 contentAlignment = Alignment.Center
             ) {
                 val wide = maxWidth > maxHeight
+                val presetV = layoutPreset?.let { if (wide) it.landscape else it.portrait }
+                androidx.compose.runtime.CompositionLocalProvider(LocalPresetVariant provides presetV) {
                 // On wide screens (the car): cover with title and buttons underneath. Centered
                 // without lyrics; slides smoothly to the left when lyrics come in on the right.
                 if (wide) {
@@ -1758,7 +1802,9 @@ class RaveActivity : ComponentActivity() {
                         // ⏮ ⏯ ⏭ under the cover in a slot that is always kept free (as the website's dock),
                         // so nothing moves when they show; the title column always leaves room for the vibe slider.
                         val transportSlot = 100f * scale
-                        val partyCover = minOf(layoutWidth * 0.34f, layoutHeight - transportSlot).coerceAtLeast(120f).dp
+                        // Mine oppsett: bigger/smaller cover, never past the free height or half the width.
+                        val partyCover = (minOf(layoutWidth * 0.34f, layoutHeight - transportSlot) * (presetV?.coverF ?: 1f))
+                            .coerceAtMost(minOf(layoutWidth * 0.5f, layoutHeight - transportSlot)).coerceAtLeast(120f).dp
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                                 Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = false, mediaTogglesVisible = false, modeButtonsAllowed = false, compact = false, fitTitle = true)
@@ -1810,10 +1856,17 @@ class RaveActivity : ComponentActivity() {
                         // Cover gets what is left after title, artist and buttons (~150 dp scaled),
                         // so everything always fits vertically — tuned for the Kenwood 800x480 screen.
                         // Tekstfokus: a narrow cover column (40/60) with a smaller cover.
-                        val coverSize = if (mode == RaveMode.LYRICS)
-                            minOf(layoutHeight - 150f * scale, layoutWidth * 0.18f, 200f * scale).coerceAtLeast(80f).dp
-                        else minOf(layoutHeight - 150f * scale, layoutWidth * 0.4f, 300f * scale).coerceAtLeast(120f).dp
-                        val left = if (mode == RaveMode.LYRICS) 0.40f else 0.44f
+                        val baseCover = if (mode == RaveMode.LYRICS)
+                            minOf(layoutHeight - 150f * scale, layoutWidth * 0.18f, 200f * scale).coerceAtLeast(80f)
+                        else minOf(layoutHeight - 150f * scale, layoutWidth * 0.4f, 300f * scale).coerceAtLeast(120f)
+                        // Mine oppsett: the cover grows or shrinks, but only into free height (a bigger title takes
+                        // more of it), so title and buttons always fit; the split sets the cover column's share.
+                        val left = presetV?.splitF ?: if (mode == RaveMode.LYRICS) 0.40f else 0.44f
+                        // …and never wider than its own column when the lyrics share the screen.
+                        val coverSize = (presetV?.let { v ->
+                            (baseCover * v.coverF).coerceAtMost(minOf(layoutHeight - (95f + 55f * v.titleF) * scale,
+                                if (showLyrics) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)
+                        } ?: baseCover).dp
                         Column(
                             Modifier.weight(left + (1f - left) * (1f - lyricsShift)),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1838,7 +1891,9 @@ class RaveActivity : ComponentActivity() {
                     }
                 } else {
                     val f = if (showLyrics) 0.62f else 1f
-                    val artSize: Dp = if (wide) (min(maxHeight.value * 0.72f, 340f * LocalRaveScale.current) * f).dp else (min(maxWidth.value * 0.75f, 340f * LocalRaveScale.current) * f).dp
+                    val artSize: Dp = if (wide) (min(maxHeight.value * 0.72f, 340f * LocalRaveScale.current) * f).dp
+                        else (min(maxWidth.value * 0.75f, 340f * LocalRaveScale.current) * f * (presetV?.coverF ?: 1f))
+                            .coerceAtMost(min(maxWidth.value * 0.9f, maxHeight.value * 0.5f)).dp
                     if (wide) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         ReactiveCover(artSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
@@ -1849,7 +1904,7 @@ class RaveActivity : ComponentActivity() {
                     }
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        if (raveMode != RaveMode.CINEMA) {
+                        if ((presetV?.let { LayoutPresets.PORTRAIT_IDS[it.base] } ?: raveMode) != RaveMode.CINEMA) {
                             ReactiveCover(artSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
                                 coverCenter = center
                             }
@@ -1858,6 +1913,12 @@ class RaveActivity : ComponentActivity() {
                         Info(Modifier, Alignment.CenterHorizontally, transportVisible = transportVisible, mediaTogglesVisible = mediaTogglesVisible, onTransportInteraction = ::buttonInteraction)
                     }
                 }
+                }
+                if (presetV?.showClock == true) PresetClock(
+                    Modifier.align(when (presetV.corner) { "tl" -> Alignment.TopStart; "tr" -> Alignment.TopEnd; "bl" -> Alignment.BottomStart; else -> Alignment.BottomEnd })
+                        // Top left: always beside the gear's place, so it never moves when the buttons show.
+                        .padding(start = if (presetV.corner == "tl") 48.u else 0.u),
+                    presetV.clockF)
                 }
             }
 
@@ -1891,6 +1952,56 @@ class RaveActivity : ComponentActivity() {
             // Innstillinger: over alt annet (dark scrim; a tap outside closes it).
             settingsPage?.let { page -> SettingsSheet(page) }
         }
+    }
+
+    /** Mine oppsett: a small clock in the chosen corner (still; no movement). */
+    @Composable
+    private fun PresetClock(modifier: Modifier, size: Float) {
+        val format = remember { android.text.format.DateFormat.getTimeFormat(this) }
+        var text by remember { mutableStateOf(format.format(java.util.Date())) }
+        LaunchedEffect(Unit) {
+            while (true) {
+                text = format.format(java.util.Date())
+                kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
+            }
+        }
+        Text(text, modifier, color = Color(0xCCF5F2EC), fontSize = 20.us * size, fontWeight = FontWeight.SemiBold,
+            fontFamily = FontFamily.Default, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+    }
+
+    /** Mine oppsett: the website's editor (assets/oppsett, copied from web/public/oppsett), talking to [presetHost]. */
+    @Composable
+    private fun PresetEditorPage(modifier: Modifier) {
+        androidx.compose.ui.viewinterop.AndroidView(modifier = modifier, factory = { ctx ->
+            val wideNow = resources.configuration.screenWidthDp >= resources.configuration.screenHeightDp
+            presetConfig = org.json.JSONObject()
+                .put("landscape", LayoutPresets.idOf(raveMode))
+                .put("portrait", if (raveMode == RaveMode.CINEMA) "cinema" else "original")
+                .put("side", if (wideNow) "landscape" else "portrait")
+                .put("clock", "false").put("lyrics", "100").toString()
+            val assets = androidx.webkit.WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", androidx.webkit.WebViewAssetLoader.AssetsPathHandler(ctx)).build()
+            android.webkit.WebView(ctx).apply {
+                setBackgroundColor(0xFF171719.toInt())
+                settings.javaScriptEnabled = true
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                webViewClient = object : android.webkit.WebViewClient() {
+                    // Only the editor's own files; anything else gets an empty answer (never the network).
+                    override fun shouldInterceptRequest(view: android.webkit.WebView, request: android.webkit.WebResourceRequest) =
+                        assets.shouldInterceptRequest(request.url)
+                            ?: android.webkit.WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), java.io.ByteArrayInputStream(ByteArray(0)))
+                    // Only the editor itself: no links out of it.
+                    override fun shouldOverrideUrlLoading(view: android.webkit.WebView, request: android.webkit.WebResourceRequest) = true
+                }
+                addJavascriptInterface(presetHost, "PresetHost")
+                loadUrl("https://appassets.androidplatform.net/assets/oppsett/index.html")
+                presetWebView = this
+            }
+        }, onRelease = { view ->
+            if (presetWebView === view) presetWebView = null
+            view.destroy()
+        })
     }
 
     @Composable
@@ -2084,6 +2195,8 @@ class RaveActivity : ComponentActivity() {
             alpha = p; translationY = (1f - p) * 12.dp.toPx()
         }
         Column(modifier, horizontalAlignment = align) {
+            // Mine oppsett: title and artist bigger/smaller (only them, not the buttons).
+            androidx.compose.runtime.CompositionLocalProvider(LocalRaveScale provides LocalRaveScale.current * (LocalPresetVariant.current?.titleF ?: 1f)) {
             if (fitTitle) androidx.compose.foundation.text.BasicText(
                 title.ifBlank { "Start Spotify" }, modifier = Modifier.introIn(0f),
                 style = androidx.compose.ui.text.TextStyle(color = Color(0xFFF5F2EC), fontFamily = FontFamily.Default,
@@ -2100,6 +2213,7 @@ class RaveActivity : ComponentActivity() {
                 artist.ifBlank { "Spill av noe, så starter Rave" }, modifier = Modifier.introIn(.17f), textAlign = ta, fontFamily = BodyFont,
                 color = Color(0xB3F5F2EC), fontSize = if (compact) 15.us else 20.us, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
+            }
             if (showLyrics && includeLyrics) {
                 Spacer(Modifier.height(18.u))
                 LyricsView(align)
@@ -2244,10 +2358,13 @@ class RaveActivity : ComponentActivity() {
                     ) { Text("Ferdig", fontSize = 16.us, fontWeight = FontWeight.SemiBold, color = ST_ACCENT) }
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(ST_LINE))
+                // Mine oppsett: the editor page scrolls on its own.
+                if (page == SettingsPage.LAYOUTS) PresetEditorPage(Modifier.fillMaxWidth().weight(1f))
                 // Each page starts at the top (its own scroll position).
-                val scroll = androidx.compose.runtime.key(page) { rememberScrollState() }
-                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll).padding(horizontal = 16.u, vertical = 14.u)) {
+                else Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() })
+                    .padding(horizontal = 16.u, vertical = 14.u)) {
                     when (page) {
+                        SettingsPage.LAYOUTS -> Unit
                         SettingsPage.MAIN -> SettingsMain()
                         SettingsPage.VIEW -> SettingsView()
                         SettingsPage.PARTY -> SettingsParty()
@@ -2281,6 +2398,8 @@ class RaveActivity : ComponentActivity() {
         Spacer(Modifier.height(16.u))
         SettingsSection(null) {
             ToggleRow("Video", videoOn, Icons.Rounded.Videocam) { videoOn = !videoOn; videoPlaying = false }
+            SettingsDivider()
+            NavRow(Icons.Rounded.Dashboard, "Mine oppsett", layoutPreset?.name ?: "Av") { settingsPage = SettingsPage.LAYOUTS }
         }
     }
 
@@ -2925,8 +3044,16 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
+    /** The song text; Mine oppsett can make it bigger/smaller. */
     @Composable
     private fun LyricsView(align: Alignment.Horizontal, fill: Boolean = false) {
+        val f = LocalPresetVariant.current?.lyricsF ?: 1f
+        if (f == 1f) LyricsViewContent(align, fill)
+        else androidx.compose.runtime.CompositionLocalProvider(LocalRaveScale provides LocalRaveScale.current * f) { LyricsViewContent(align, fill) }
+    }
+
+    @Composable
+    private fun LyricsViewContent(align: Alignment.Horizontal, fill: Boolean) {
         val ta = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
         val dim = Color(0x66F5F2EC)
         Column(horizontalAlignment = align) {
@@ -3050,6 +3177,8 @@ class RaveActivity : ComponentActivity() {
 /** One scale factor for the whole Rave screen: 1.0 on a phone in landscape, larger on big
  * car screens, smaller on small ones, so proportions and positions stay the same everywhere. */
 internal val LocalRaveScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
+/** The active «Mine oppsett» variant for this side of the screen (null = normal layout). */
+internal val LocalPresetVariant = androidx.compose.runtime.staticCompositionLocalOf<PresetVariant?> { null }
 
 private fun raveScaleFor(widthDp: Float, heightDp: Float): Float {
     val wide = widthDp > heightDp
@@ -3072,7 +3201,7 @@ internal enum class RaveMode(val label: String) {
 /** The pages of the settings sheet (main overview and its subpages). */
 internal enum class SettingsPage(val title: String, val parentName: String?) {
     MAIN("Innstillinger", null), VIEW("Visning", "MAIN"), LYRICS("Tekst", "MAIN"), PARTY("Party", "MAIN"),
-    EFFECTS("Styrke og effekter", "PARTY"), AURA("Auraen", "PARTY"), PARTY_VIEW("Party-visning", "PARTY");
+    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Styrke og effekter", "PARTY"), AURA("Auraen", "PARTY"), PARTY_VIEW("Party-visning", "PARTY");
     /** One level up (‹ / Back); null = close the sheet. */
     val parent: SettingsPage? get() = parentName?.let { valueOf(it) }
 }

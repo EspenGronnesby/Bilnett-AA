@@ -9,6 +9,7 @@ import { accentOf, css, useCoverColors, type Rgb } from './ui/colors'
 import { useVideos } from './video/useVideos'
 import { VideoLayer } from './video/VideoLayer'
 import { Controls, playerProblemText } from './ui/Controls'
+import { useLayoutPreset } from './ui/useLayoutPreset'
 import { useScreen } from './ui/scale'
 import { LydTest } from './party/LydTest'
 import { SettingsSheet } from './ui/Settings'
@@ -110,8 +111,13 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   // Demo only: ?style=karaoke etc. picks the lyrics style for screenshots.
   const demoStyle = demo ? new URLSearchParams(location.search).get('style') : null
   const demoParams = demo ? new URLSearchParams(location.search) : null
+  const preset = useLayoutPreset()
+  const { wide, scale: dp } = useScreen(stored.orientation)
+  const variant = wide ? preset?.landscape : preset?.portrait
   const settings = {
     ...stored,
+    ...(preset && variant ? { portraitLayout: preset.portrait.base, landscapeLayout: preset.landscape.base,
+      clock: variant.showClock, lyricsScale: variant.lyrics } : {}),
     ...(demoStyle ? { lyricsStyle: demoStyle as typeof stored.lyricsStyle } : {}),
     // Demo only: ?party turns Party on with made-up sound, ?novideo hides the video.
     ...(demoParams?.has('party') ? { party: true } : {}),
@@ -120,7 +126,6 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const live = useNowPlaying(!demo, settings.player, settings.volume, volume => updateSettings({ volume }))
   const now = demo ? DEMO : live
   const { status, track } = now
-  const { wide, scale: dp } = useScreen(settings.orientation)
   const [fullscreen, toggleFullscreen] = useFullscreen(settings.autoFullscreen)
   const [settingsOpen, setSettingsOpen] = useState(() => demo && (demoParams!.has('settings') || demoParams!.has('partyfx')))
   useWakeLock(settings.keepAwake)
@@ -191,7 +196,10 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const shell = (content: ReactNode, cover: string | null = null) => (
     <ZoneLinger.Provider value={Math.max(1_500, settings.hideAfter * 500)}>
     <div className={`screen${wide ? ` landscape-${settings.landscapeLayout}` : ` portrait-${settings.portraitLayout}`}${idle ? ' idle' : ''}${autoHide ? ' autohide' : ''}${settings.clean ? ' clean' : ''}${settings.clock ? ' with-clock' : ''}`}
-      style={{ '--u-page': `${dp}px`, '--u-lyrics': `${dp * settings.lyricsScale / 100}px`, '--lyrics-scale': settings.lyricsScale / 100, '--dim': settings.dim / 50 } as CSSProperties}>
+      data-custom={variant ? 'true' : undefined} data-clock={variant?.corner}
+      style={{ '--cover-factor': (variant?.cover ?? 100) / 100, '--title-unit': `${dp * (variant?.title ?? 100) / 100}px`,
+        '--clock-unit': `${dp * (variant?.clock ?? 100) / 100}px`, '--section-a': `${variant?.split ?? 50}fr`,
+        '--section-b': `${100 - (variant?.split ?? 50)}fr`, '--section-share': `${variant?.split ?? 50}%`, '--split': (variant?.split ?? 50) / 100,'--u-page' : `${dp}px`, '--u-lyrics': `${dp * settings.lyricsScale / 100}px`, '--lyrics-scale': settings.lyricsScale / 100, '--dim': settings.dim / 50 } as CSSProperties}>
       <Backdrop url={cover} colors={coverColors} covered={showVideo} party={party.on} />
       {party.on && <PartyScene party={party} palette={coverColors} hasCover={hasCover} />}
       {settings.videoOn && videos.current && (
@@ -227,7 +235,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
           onClose={() => trainer.closeTrainer()} cover={track?.coverUrl ?? null} />
       )}
       {settingsOpen && (
-        <SettingsSheet now={now} settings={settings} update={updateFromLyrics} wide={wide} party={party} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen}
+        <SettingsSheet now={now} settings={settings} baseSettings={stored} presetName={preset?.name} update={updateFromLyrics} wide={wide} party={party} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen}
           initialParty={!!demoParams?.has('partyfx')} mediaControls={mediaControls}
           onClose={() => setSettingsOpen(false)} />
       )}
