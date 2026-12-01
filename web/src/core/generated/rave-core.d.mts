@@ -218,10 +218,9 @@ export declare class WebPartyEngine {
     set coverScale(value: number);
     get hakkenOn(): boolean;
     get hakkenFrame(): number;
-    get hakkenMirrored(): boolean;
-    get hakkenStomp(): number;
-    get hakkenSquash(): number;
-    get hakkenSink(): number;
+    get hakkenFrameCount(): number;
+    get kokoVisible(): boolean;
+    set kokoVisible(value: boolean);
     get orbLayers(): number;
     get orbOpen(): number;
     get orbGlow(): number;

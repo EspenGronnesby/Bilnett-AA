@@ -288,16 +288,14 @@ class WebPartyEngine(fftSize: Int = 2048) {
 
     // ---- Koko's hakken in hard drops (KokoHakken.kt), updated in [tick] ----
     private val hakken = KokoHakken()
-    /** Koko stomps (hakken) instead of gliding. */
+    /** Koko dances hakken instead of gliding. */
     val hakkenOn: Boolean get() = hakken.active
-    /** Koko frame number to show while stomping. */
+    /** Frame to show from /koko_hakken while dancing hakken. */
     val hakkenFrame: Int get() = hakken.frame
-    /** Mirror the frame (the other foot). */
-    val hakkenMirrored: Boolean get() = hakken.mirrored
-    /** 0..1: the landing. Squash by [hakkenSquash] and sink by [hakkenSink] (shares of the figure height) times this. */
-    val hakkenStomp: Float get() = hakken.stomp
-    val hakkenSquash: Float get() = HAKKEN_SQUASH
-    val hakkenSink: Float get() = HAKKEN_SINK
+    /** Frames in /koko_hakken (000.webp …). */
+    val hakkenFrameCount: Int get() = HAKKEN_FRAME_COUNT
+    /** Set by Koko.tsx: he is on screen. The hakken clip only moves on while he is. */
+    var kokoVisible: Boolean = false
     /** Number of layers: 0 = the main shape, the rest lie behind it (the same spectrum, slower and bigger). */
     val orbLayers: Int get() = orb.layerCount
     /** 0..1: 0 = the aura rests tight against the cover, 1 = fully open. */
@@ -578,6 +576,6 @@ class WebPartyEngine(fftSize: Int = 2048) {
         orb.auraSize = fx.auraSize; orb.auraSharpness = fx.auraSharp
         orb.update(dtS.toFloat(), playing, orbBands, audio.readDisplay(orbBands), orbSide, orbRadius, coverScale,
             phaseLevel, spike, volume, f.heavy, f.kick, clockKick)
-        hakken.update(now, dropOn, f.heavy, f.kick, f.bpm)
+        if (kokoVisible) hakken.update(now, dropOn, f.heavy, f.kick, f.bpm)
     }
 }

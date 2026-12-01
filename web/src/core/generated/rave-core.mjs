@@ -135,13 +135,13 @@ initMetadataForClass(AbstractCollection, 'AbstractCollection', VOID, VOID, [Coll
 initMetadataForClass(AbstractMutableCollection, 'AbstractMutableCollection', VOID, AbstractCollection, [Collection]);
 initMetadataForClass(IteratorImpl, 'IteratorImpl');
 initMetadataForClass(ListIteratorImpl, 'ListIteratorImpl', VOID, IteratorImpl);
-initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [KtList, Collection]);
+initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [Collection, KtList]);
 initMetadataForInterface(RandomAccess, 'RandomAccess');
 initMetadataForClass(SubList, 'SubList', VOID, AbstractMutableList, [RandomAccess]);
-initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [KtSet, Collection]);
+initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [Collection, KtSet]);
 initMetadataForCompanion(Companion_1);
-initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [KtList, Collection, RandomAccess]);
-initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [KtSet, Collection]);
+initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [Collection, KtList, RandomAccess]);
+initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [Collection, KtSet]);
 initMetadataForCompanion(Companion_2);
 initMetadataForClass(Itr, 'Itr');
 initMetadataForClass(KeysItr, 'KeysItr', VOID, Itr);
@@ -184,7 +184,7 @@ function containsAllEntries(m) {
 }
 initMetadataForInterface(InternalMap, 'InternalMap');
 initMetadataForClass(InternalHashMap, 'InternalHashMap', InternalHashMap_init_$Create$, VOID, [InternalMap]);
-initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [KtSet, Collection]);
+initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [Collection, KtSet]);
 initMetadataForClass(Exception, 'Exception', Exception_init_$Create$, Error);
 initMetadataForClass(RuntimeException, 'RuntimeException', RuntimeException_init_$Create$, Exception);
 initMetadataForClass(UnsupportedOperationException, 'UnsupportedOperationException', UnsupportedOperationException_init_$Create$, RuntimeException);
@@ -7702,80 +7702,56 @@ function _init_properties_HardstyleSpectrum_kt__r0hi3f() {
     SILENT_SPECTRUM = list;
   }
 }
-function get_HAKKEN_FRAMES() {
-  _init_properties_KokoHakken_kt__fr27qu();
-  return HAKKEN_FRAMES;
-}
-var HAKKEN_FRAMES;
-function get_HAKKEN_FRAME_AT() {
-  _init_properties_KokoHakken_kt__fr27qu();
-  return HAKKEN_FRAME_AT;
-}
-var HAKKEN_FRAME_AT;
-function step($this, nowMs, first) {
-  if (!first)
-    $this.ni_1 = !$this.ni_1;
-  $this.qi_1 = nowMs;
+function step($this, nowMs, auto) {
+  $this.si_1 = ($this.si_1 + 1 | 0) % 24 | 0;
+  $this.oi_1 = nowMs;
+  $this.ri_1 = auto;
 }
 function KokoHakken() {
   this.li_1 = false;
-  this.mi_1 = get_HAKKEN_FRAMES()[0];
-  this.ni_1 = false;
-  this.oi_1 = 0.0;
-  this.pi_1 = new Long(0, -2147483648);
-  this.qi_1 = new Long(0, -2147483648);
-  this.ri_1 = 400.0;
-  this.si_1 = true;
+  this.mi_1 = 0;
+  this.ni_1 = new Long(0, -2147483648);
+  this.oi_1 = new Long(0, -2147483648);
+  this.pi_1 = 400.0;
+  this.qi_1 = true;
+  this.ri_1 = false;
+  this.si_1 = -1;
 }
 protoOf(KokoHakken).ti = function (nowMs, dropOn, heavy, kick, bpm) {
   if (dropOn && heavy >= 0.5)
-    this.pi_1 = nowMs;
+    this.ni_1 = nowMs;
   var was = this.li_1;
-  this.li_1 = (!equalsLong(this.pi_1, new Long(0, -2147483648)) && compare(subtract(nowMs, this.pi_1), new Long(1500, 0)) <= 0);
-  if (!this.li_1) {
-    this.oi_1 = 0.0;
-    this.mi_1 = get_HAKKEN_FRAMES()[0];
+  this.li_1 = (!equalsLong(this.ni_1, new Long(0, -2147483648)) && compare(subtract(nowMs, this.ni_1), new Long(1500, 0)) <= 0);
+  if (!this.li_1)
     return Unit_instance;
-  }
   var beatBpm = bpm <= 0.0 ? 0.0 : bpm < 110.0 ? bpm * 2.0 : bpm > 250.0 ? bpm / 2.0 : bpm;
   var fromBpm = beatBpm > 0.0 ? 60000.0 / beatBpm : 0.0;
   if (fromBpm > 0.0)
-    this.ri_1 = coerceIn(fromBpm, 240.0, 600.0);
-  var sinceStep = equalsLong(this.qi_1, new Long(0, -2147483648)) ? 3.4028235E38 : toNumber(subtract(nowMs, this.qi_1));
-  var onset = this.si_1 && kick >= 0.55;
+    this.pi_1 = coerceIn(fromBpm, 240.0, 600.0);
+  var sinceStep = equalsLong(this.oi_1, new Long(0, -2147483648)) ? 3.4028235E38 : toNumber(subtract(nowMs, this.oi_1));
+  var onset = this.qi_1 && kick >= 0.55;
   if (kick < 0.3)
-    this.si_1 = true;
+    this.qi_1 = true;
   if (onset && sinceStep >= 240.0 * 0.8) {
-    this.si_1 = false;
-    if (fromBpm <= 0.0 && sinceStep < 600.0 * 1.5) {
-      this.ri_1 = coerceIn(sinceStep, 240.0, 600.0);
+    this.qi_1 = false;
+    if (fromBpm <= 0.0 && !this.ri_1 && sinceStep < 600.0 * 1.5) {
+      this.pi_1 = coerceIn(sinceStep, 240.0, 600.0);
     }
-    step(this, nowMs, !was);
-  } else if (!was || sinceStep >= this.ri_1 * 1.25) {
-    step(this, nowMs, !was);
+    step(this, nowMs, false);
+  } else if (onset && this.ri_1) {
+    this.qi_1 = false;
+    this.ri_1 = false;
+    this.oi_1 = nowMs;
+  } else if (!was || sinceStep >= this.pi_1 * 1.05) {
+    step(this, nowMs, was);
   }
-  var since = toNumber(subtract(nowMs, this.qi_1));
-  var phase = coerceIn(since / this.ri_1, 0.0, 1.0);
-  var i = 0;
-  while ((i + 1 | 0) < get_HAKKEN_FRAMES().length && phase >= get_HAKKEN_FRAME_AT()[i + 1 | 0]) {
-    i = i + 1 | 0;
-  }
-  this.mi_1 = get_HAKKEN_FRAMES()[i];
-  var tmp = this;
-  // Inline function 'kotlin.math.exp' call
-  var x = -since / 110.0;
-  tmp.oi_1 = Math.exp(x);
+  var tmp0 = subtract(nowMs, this.oi_1);
+  // Inline function 'kotlin.Long.div' call
+  var other = this.pi_1;
+  var tmp$ret$0 = toNumber(tmp0) / other;
+  var phase = coerceIn(tmp$ret$0, 0.0, 0.999);
+  this.mi_1 = imul_0(this.si_1, 6) + numberToInt(phase * 6) | 0;
 };
-var properties_initialized_KokoHakken_kt_hp76i4;
-function _init_properties_KokoHakken_kt__fr27qu() {
-  if (!properties_initialized_KokoHakken_kt_hp76i4) {
-    properties_initialized_KokoHakken_kt_hp76i4 = true;
-    // Inline function 'kotlin.intArrayOf' call
-    HAKKEN_FRAMES = new Int32Array([88, 91, 90]);
-    // Inline function 'kotlin.floatArrayOf' call
-    HAKKEN_FRAME_AT = new Float32Array([0.0, 0.3, 0.55]);
-  }
-}
 function get_ORB_BANDS() {
   _init_properties_OrbGeometry_kt__mo1801();
   return ORB_BANDS;
@@ -9823,6 +9799,7 @@ function WebPartyEngine(fftSize) {
   this.hearing = false;
   this.coverScale = 1.0;
   this.nq_1 = new KokoHakken();
+  this.kokoVisible = false;
 }
 protoOf(WebPartyEngine).oq = function () {
   return this.fp_1.dm_1;
@@ -10416,24 +10393,21 @@ protoOf(WebPartyEngine).pw = function () {
   return this.nq_1.mi_1;
 };
 protoOf(WebPartyEngine).qw = function () {
-  return this.nq_1.ni_1;
+  return 144;
 };
-protoOf(WebPartyEngine).rw = function () {
-  return this.nq_1.oi_1;
+protoOf(WebPartyEngine).rw = function (_set____db54di) {
+  this.kokoVisible = _set____db54di;
 };
 protoOf(WebPartyEngine).sw = function () {
-  return 0.07;
+  return this.kokoVisible;
 };
 protoOf(WebPartyEngine).tw = function () {
-  return 0.03;
-};
-protoOf(WebPartyEngine).uw = function () {
   return this.up_1.lj_1;
 };
-protoOf(WebPartyEngine).vw = function () {
+protoOf(WebPartyEngine).uw = function () {
   return this.up_1.pj_1;
 };
-protoOf(WebPartyEngine).ww = function () {
+protoOf(WebPartyEngine).vw = function () {
   return this.up_1.qj_1;
 };
 protoOf(WebPartyEngine).setOrbSize = function (side, cornerRadius) {
@@ -10449,7 +10423,7 @@ protoOf(WebPartyEngine).orbCurves = function (layer) {
 protoOf(WebPartyEngine).orbAlpha = function (layer) {
   return this.up_1.el(layer);
 };
-protoOf(WebPartyEngine).xw = function () {
+protoOf(WebPartyEngine).ww = function () {
   return this.up_1.sj_1;
 };
 protoOf(WebPartyEngine).pushPcm = function (samples, rateHz, nowMs) {
@@ -10905,7 +10879,9 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   this.up_1.nj_1 = this.kq_1.am();
   this.up_1.oj_1 = this.kq_1.bm();
   this.up_1.bl(dtS, playing, this.vp_1, this.gp_1.ph(this.vp_1), this.wp_1, this.xp_1, this.coverScale, this.phaseLevel, this.spike, volume, f.b9_1, f.u8_1, clockKick);
-  this.nq_1.ti(now, this.dropOn, f.b9_1, f.u8_1, f.d9_1);
+  if (this.kokoVisible) {
+    this.nq_1.ti(now, this.dropOn, f.b9_1, f.u8_1, f.d9_1);
+  }
 };
 //region block: post-declaration
 protoOf(InternalHashMap).e3 = containsAllEntries;
@@ -11030,14 +11006,11 @@ defineProp(protoOf(WebPartyEngine), 'bpm', protoOf(WebPartyEngine).lw);
 defineProp(protoOf(WebPartyEngine), 'spectrum', protoOf(WebPartyEngine).mw);
 defineProp(protoOf(WebPartyEngine), 'hakkenOn', protoOf(WebPartyEngine).ow);
 defineProp(protoOf(WebPartyEngine), 'hakkenFrame', protoOf(WebPartyEngine).pw);
-defineProp(protoOf(WebPartyEngine), 'hakkenMirrored', protoOf(WebPartyEngine).qw);
-defineProp(protoOf(WebPartyEngine), 'hakkenStomp', protoOf(WebPartyEngine).rw);
-defineProp(protoOf(WebPartyEngine), 'hakkenSquash', protoOf(WebPartyEngine).sw);
-defineProp(protoOf(WebPartyEngine), 'hakkenSink', protoOf(WebPartyEngine).tw);
-defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).uw);
-defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).vw);
-defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).ww);
-defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).xw);
+defineProp(protoOf(WebPartyEngine), 'hakkenFrameCount', protoOf(WebPartyEngine).qw);
+defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).tw);
+defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).uw);
+defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).vw);
+defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).ww);
 //endregion
 //region block: init
 Companion_instance = new Companion();

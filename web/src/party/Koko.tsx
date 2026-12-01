@@ -8,6 +8,8 @@ import { volumeGain } from './visuals'
 
 const FRAMES = 194
 const FPS = 12.5
+/** Width / height of the glide frames (311 × 256). */
+const GLIDE_ASPECT = 311 / 256
 const SLIDE_MS = 1200
 const DANCE_MS = 8000
 type Phase = 'hidden' | 'enter' | 'dance' | 'exit'
@@ -53,12 +55,15 @@ class DancerDirector {
   private start(next: Phase, now: number) { this.phase = next; this.phaseStart = now }
 }
 
-let frames: HTMLImageElement[] | null = null
-const loadFrames = () => (frames ??= Array.from({ length: FRAMES }, (_, i) => {
+const load = (dir: string, count: number) => Array.from({ length: count }, (_, i) => {
   const img = new Image()
-  img.src = `/koko/${String(i).padStart(3, '0')}.webp`
+  img.src = `/${dir}/${String(i).padStart(3, '0')}.webp`
   return img
-}))
+})
+let frames: HTMLImageElement[] | null = null
+const loadFrames = () => (frames ??= load('koko', FRAMES))
+let hakkenFrames: HTMLImageElement[] | null = null
+const loadHakkenFrames = (count: number) => (hakkenFrames ??= load('koko_hakken', count))
 
 export function Koko({ party, playing, volume, dp, quick = false }: { party: Party; playing: boolean; volume: number; dp: number; quick?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -79,7 +84,8 @@ export function Koko({ party, playing, volume, dp, quick = false }: { party: Par
       const dt = d.last === 0 ? 0 : Math.min((now - d.last) / 1000, 0.5)
       d.last = now
       const visible = director.update(now, l.playing, engine.heavy)
-      // Hard drop: hakken (KokoHakken.kt in rave-core) instead of the glide, which waits where it was.
+      engine.kokoVisible = director.phase !== 'hidden'
+      // Hard drop: the hakken clip (KokoHakken.kt in rave-core) instead of the glide, which waits where it was.
       const hakken = engine.hakkenOn
       if (director.phase !== 'hidden' && l.playing && !hakken) {
         d.position = (d.position + dt * FPS) % FRAMES
@@ -93,29 +99,32 @@ export function Koko({ party, playing, volume, dp, quick = false }: { party: Par
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.clearRect(0, 0, c.width, c.height)
       if (visible <= 0) return
-      const img = imgs[hakken ? engine.hakkenFrame : Math.floor(position)]
+      const glideImg = imgs[Math.floor(position)]
+      // Loaded on the first hard drop (most songs never get one).
+      const hakkenImg = hakken ? loadHakkenFrames(engine.hakkenFrameCount)[engine.hakkenFrame] : undefined
+      // A hakken frame still loading: show the glide frame rather than nothing.
+      const img = hakkenImg?.complete && hakkenImg.naturalWidth ? hakkenImg : glideImg
       if (!img.complete || !img.naturalWidth) return
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
       const figureHeight = Math.min(h * 0.34, w * 0.38)
       const figureWidth = (figureHeight * img.naturalWidth) / img.naturalHeight
-      const margin = 16 * l.dp + figureWidth * 0.35
-      // The glide's drift and lean; while stomping he stands still and lands on the kick instead.
+      // From the glide's frame size, so the feet stay put when the narrower hakken frames take over.
+      const margin = 16 * l.dp + figureHeight * GLIDE_ASPECT * 0.35
+      // The glide's drift and lean; the hakken clip has its own movement.
       const glide = hakken ? 0 : Math.sin(sway * 2.4) * figureWidth * 0.05
-      const stomp = hakken ? engine.hakkenStomp : 0
       const feetX = (director.side > 0 ? w - margin : margin) + glide
-      const feetY = h - 8 * l.dp + (1 - visible) * figureHeight * 1.15 + stomp * engine.hakkenSink * figureHeight
+      const feetY = h - 8 * l.dp + (1 - visible) * figureHeight * 1.15
       const tilt = hakken ? 0 : (Math.sin(sway * 2.4 + 0.6) * 1.5 * Math.PI) / 180
       ctx.globalAlpha = Math.min(Math.max(0.75 + 0.25 * volumeGain(l.volume), 0), 1)
       ctx.translate(feetX, feetY)
       ctx.rotate(tilt)
-      // Mirrored on the left side, so the dance mostly moves toward the middle; hakken also
-      // mirrors every other step (the other foot).
-      const flip = (director.side > 0 ? 1 : -1) * (hakken && engine.hakkenMirrored ? -1 : 1)
-      const squash = stomp * engine.hakkenSquash
-      ctx.scale(flip * (1 + squash * 0.6), 1 - squash)
+      // Mirrored on the left side, so the dance mostly moves toward the middle.
+      ctx.scale(director.side > 0 ? 1 : -1, 1)
       ctx.drawImage(img, -figureWidth / 2, -figureHeight, figureWidth, figureHeight)
       ctx.globalAlpha = 1
     })
   }, [onFrame, engine, director])
+  // Not on screen any more: the hakken clip waits where it was.
+  useEffect(() => () => { engine.kokoVisible = false }, [engine])
   return <canvas ref={ref} className="party-layer" aria-hidden />
 }

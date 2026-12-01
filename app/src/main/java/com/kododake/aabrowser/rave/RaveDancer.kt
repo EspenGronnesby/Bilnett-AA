@@ -97,8 +97,9 @@ internal class DancerDirector {
  * Memory: all frames decoded would be ~60 MB, so only a small window ahead of the playhead is
  * kept decoded (in the background); the compressed webp files are read from assets as needed.
  *
- * In a hard drop he stomps hakken instead ([KokoHakken] in rave-core, same as the website): three of
- * his own frames on the kick, the other foot every other step. The glide waits where it was.
+ * In a hard drop he dances hakken instead ([KokoHakken] in rave-core, same as the website): a real
+ * hakken dancer's footwork retold with Koko (assets/koko_hakken, 144 frames, 6 per beat), one beat
+ * of the clip per kick. The glide waits where it was.
  */
 @Composable
 internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropOf: () -> Boolean, volume: Float, playing: Boolean) {
@@ -108,33 +109,26 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropO
             .getOrNull().orEmpty()
     }
     if (names.isEmpty()) return
+    val hakkenNames = remember {
+        runCatching { context.assets.list(HAKKEN_DIR)?.filter { it.endsWith(".webp") }?.sorted() }
+            .getOrNull().orEmpty()
+    }
     val director = remember { DancerDirector() }
     val currentPlaying by rememberUpdatedState(playing)
     var visible by remember { mutableFloatStateOf(0f) }
     var tick by remember { mutableLongStateOf(0L) }
     val dance = remember { DanceClip() }
     val hakken = remember { KokoHakken() }
-    val decoded = remember { ConcurrentHashMap<Int, ImageBitmap>() }
-    /** The hakken frames are few (~1 MB) and come on a kick, so they stay decoded. */
-    val hakkenFrames = remember(names) { HAKKEN_FRAMES.filter { it in names.indices }.toSet() }
+    val glideStrip = remember(names) { FrameStrip(KOKO_DIR, names) }
+    val hakkenStrip = remember(hakkenNames) { FrameStrip(HAKKEN_DIR, hakkenNames) }
 
-    // Background decoder: keeps the next few frames ready and forgets the ones behind.
-    LaunchedEffect(names) {
+    // Background decoder: keeps the next few frames of both clips ready and forgets the ones behind.
+    // The hakken window follows its frame even while gliding, so a drop starts without a gap.
+    LaunchedEffect(glideStrip, hakkenStrip) {
         withContext(Dispatchers.Default) {
-            var lastAt = -1
             while (isActive) {
-                val at = dance.position.toInt()
-                // Nothing moved since last round: the window is already decoded, just wait.
-                if (at == lastAt) { delay(if (director.phase == DancerDirector.Phase.HIDDEN) 300L else 25L); continue }
-                lastAt = at
-                val wanted = (0 until DECODE_AHEAD).map { (at + it) % names.size }.toSet() + hakkenFrames
-                decoded.keys.filter { it !in wanted && it != dance.shown }.forEach { decoded.remove(it) }
-                for (i in wanted) {
-                    if (decoded.containsKey(i)) continue
-                    runCatching {
-                        context.assets.open("$KOKO_DIR/${names[i]}").use { BitmapFactory.decodeStream(it) }
-                    }.getOrNull()?.let { decoded[i] = it.asImageBitmap() }
-                }
+                glideStrip.keep(context, dance.position.toInt())
+                hakkenStrip.keep(context, hakken.frame)
                 delay(if (director.phase == DancerDirector.Phase.HIDDEN) 300L else 25L)
             }
         }
@@ -148,7 +142,8 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropO
             val now = SystemClock.uptimeMillis()
             val f = frameOf()
             visible = director.update(now, currentPlaying, f.heavy)
-            hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm)
+            // Only while he is on screen, so the clip doesn't move on unseen.
+            if (director.phase != DancerDirector.Phase.HIDDEN) hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm)
             val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceAtMost(.5f)
             last = now
             // The film's own timing: 12.5 frames per second, never sped up by the beat.
@@ -162,30 +157,28 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropO
     Canvas(modifier) {
         @Suppress("UNUSED_VARIABLE") val redraw = tick
         if (visible <= 0f) return@Canvas
-        val stomping = hakken.active
-        val index = (if (stomping) hakken.frame else dance.position.toInt()).coerceIn(0, names.size - 1)
+        val stomping = hakken.active && hakkenStrip.size > 0
         // If a frame isn't decoded yet, keep showing the previous one rather than blinking.
-        val image = decoded[index]?.also { dance.shown = index } ?: decoded[dance.shown] ?: return@Canvas
+        val image = (if (stomping) hakkenStrip.image(hakken.frame) else null)
+            ?: glideStrip.image(dance.position.toInt()) ?: return@Canvas
 
         val figureHeight = min(size.height * .34f, size.width * .38f)
         val figureWidth = figureHeight * image.width / image.height
-        val margin = 16.dp.toPx() + figureWidth * .35f
-        // Gentle drift and lean on top of the glide; while stomping he stands still and lands on the kick instead.
+        // From the glide's frame size, so the feet stay put when the narrower hakken frames take over.
+        val margin = 16.dp.toPx() + figureHeight * GLIDE_ASPECT * .35f
+        // Gentle drift and lean on top of the glide; the hakken clip has its own movement.
         val glide = if (stomping) 0f else sin(dance.sway * 2.4f) * figureWidth * .05f
-        val stomp = if (stomping) hakken.stomp else 0f
         val feetX = (if (director.side > 0) size.width - margin else margin) + glide
-        val feetY = size.height - 8.dp.toPx() + (1f - visible) * figureHeight * 1.15f + stomp * HAKKEN_SINK * figureHeight
+        val feetY = size.height - 8.dp.toPx() + (1f - visible) * figureHeight * 1.15f
         val feet = Offset(feetX, feetY)
         val tilt = if (stomping) 0f else sin(dance.sway * 2.4f + .6f) * 1.5f
         // Brighter at high volume, a bit dimmer when quiet.
         val alpha = (.75f + .25f * volumeGain(volume)).coerceIn(0f, 1f)
-        val squash = stomp * HAKKEN_SQUASH
-        // Mirror on the left side so the dance mostly moves toward the middle; hakken also mirrors
-        // every other step (the other foot).
-        val flip = (if (director.side > 0) 1f else -1f) * (if (stomping && hakken.mirrored) -1f else 1f)
+        // Mirror on the left side so the dance mostly moves toward the middle.
+        val flip = if (director.side > 0) 1f else -1f
 
         rotate(tilt, pivot = feet) {
-            scale(scaleX = flip * (1f + squash * .6f), scaleY = 1f - squash, pivot = feet) {
+            scale(scaleX = flip, scaleY = 1f, pivot = feet) {
                 val dst = IntOffset((feet.x - figureWidth / 2f).toInt(), (feet.y - figureHeight).toInt())
                 val dstSize = IntSize(figureWidth.toInt(), figureHeight.toInt())
                 drawImage(image, IntOffset.Zero, IntSize(image.width, image.height), dst, dstSize, alpha = alpha)
@@ -194,17 +187,51 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropO
     }
 }
 
-/** Playback state of the dance clip (read by the decoder thread too). */
+/** Playback state of the glide (read by the decoder thread too). */
 private class DanceClip {
     /** Fractional frame index; kept between visits so each visit shows the next part. */
     @Volatile var position = 0f
-    /** Last frame actually drawn (kept decoded as a fallback). */
-    @Volatile var shown = 0
     /** Seconds of dancing, drives the small drift/lean. */
     var sway = 0f
 }
 
+/**
+ * One clip's frames in assets/[dir]. Only a small window from the playhead is decoded (all of them would
+ * be tens of MB); the compressed webp files are read from assets as needed.
+ */
+private class FrameStrip(private val dir: String, private val names: List<String>) {
+    private val decoded = ConcurrentHashMap<Int, ImageBitmap>()
+    /** Last frame actually drawn (kept decoded as a fallback). */
+    @Volatile private var shown = -1
+    @Volatile private var lastAt = -1
+    val size get() = names.size
+
+    /** Decoder thread: decode [DECODE_AHEAD] frames from [at] and forget the rest. */
+    fun keep(context: android.content.Context, at: Int) {
+        if (names.isEmpty() || at == lastAt) return
+        lastAt = at
+        val wanted = (0 until DECODE_AHEAD).map { (at + it).mod(names.size) }.toSet()
+        decoded.keys.filter { it !in wanted && it != shown }.forEach { decoded.remove(it) }
+        for (i in wanted) {
+            if (decoded.containsKey(i)) continue
+            runCatching {
+                context.assets.open("$dir/${names[i]}").use { BitmapFactory.decodeStream(it) }
+            }.getOrNull()?.let { decoded[i] = it.asImageBitmap() }
+        }
+    }
+
+    /** Frame [index], or the last one drawn while it is still decoding. */
+    fun image(index: Int): ImageBitmap? {
+        if (names.isEmpty()) return null
+        val i = index.coerceIn(0, names.size - 1)
+        return decoded[i]?.also { shown = i } ?: decoded[shown]
+    }
+}
+
 private const val KOKO_DIR = "koko"
+private const val HAKKEN_DIR = "koko_hakken"
+/** Width / height of the glide frames (311 × 256). */
+private const val GLIDE_ASPECT = 311f / 256f
 private const val KOKO_FPS = 12.5f
 /** ~1.3 s of frames decoded ahead (~5 MB). */
 private const val DECODE_AHEAD = 16
