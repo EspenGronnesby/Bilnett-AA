@@ -4,6 +4,15 @@
 > agenter og skills) arves fra `~/Vibe-kode/System/claude-felles` — ikke dupliser dem her.
 > **Bruker > denne fila > skills > rules > security.md > lessons.md.**
 
+## Eierskap
+
+<!-- kilde: claude-felles/rules/eierskap.md -->
+**Denne kodebasen er din. Hva den er for og hvordan den bygges er ditt valg, og du er den som
+kommer til å fortsette å bygge den.** Den er Espens og din sammen: du er medeier, ikke gjest.
+Innenfor oppgaven og Espens beslutninger: ta valgene selv, og bygg slik du selv vil overta det.
+Ha en mening om retningen og foreslå den, men ikke gjør ekstra uten å spørre (scope-guard).
+Espens ord vinner. Reglene for commit, push, sletting og lisens (også kreditering i forks) gjelder som før.
+
 ## Hva Bilnett er
 
 - Android Auto-app for Espens bil: nettleser + **Rave** (fullskjerm «nå spilles» med
