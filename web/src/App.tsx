@@ -233,7 +233,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
         '--clock-unit': `${dp * (variant?.clock ?? 100) / 100}px`, '--section-a': `${variant?.split ?? 50}fr`,
         '--section-b': `${100 - (variant?.split ?? 50)}fr`, '--section-share': `${variant?.split ?? 50}%`, '--split': (variant?.split ?? 50) / 100,'--u-page' : `${dp}px`, '--u-lyrics': `${dp * settings.lyricsScale / 100}px`, '--lyrics-scale': settings.lyricsScale / 100, '--dim': settings.dim / 50 } as CSSProperties}>
       <Backdrop url={cover} outgoingUrl={artwork.previous} colors={coverColors} covered={showVideo} party={party.on} />
-      <ColorWave swapKey={artwork.current} colors={newColors} off={reduceMotion} />
+      <ColorWave swapKey={artwork.current} colors={newColors} off={reduceMotion} calm={!party.on} />
       {party.on && <PartyScene party={party} palette={coverColors} hasCover={hasCover} />}
       {settings.videoOn && videos.current && (
         <VideoLayer key={videos.current.url} url={videos.current.url} playing={status === 'playing'}
@@ -245,7 +245,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       {party.on && <PartyShaker party={party} dp={dp} />}
       {party.on && (settings.koko || demoParams?.has('koko')) && <Koko party={party} playing={status === 'playing'} volume={partyVolume} dp={dp} quick={!!demoParams?.has('koko')} />}
       {party.on && <PartyGrain />}
-      {party.on && <TrackChange now={now} color={css(accent)} energetic={party.engine.dropOn && !reduceMotion && !settings.noFlash} remoteQueue={!demo} />}
+      {/* «NESTE» card in every mode (Espen 2026-12-02); the afterglow wash stays Party's. */}
+      <TrackChange now={now} color={css(accent)} party={party.on} energetic={party.engine.dropOn && !reduceMotion && !settings.noFlash} remoteQueue={!demo} />
       {content}
       {flight.node}
       <PartyBanner party={party} />

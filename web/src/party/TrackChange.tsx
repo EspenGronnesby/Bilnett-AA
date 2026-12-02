@@ -5,8 +5,8 @@ import { accentOf, css, useCoverColors } from '../ui/colors'
 
 export interface NextSong { id: string; title: string; artist: string; coverUrl: string | null }
 
-export function TrackChange({ now, color, energetic, remoteQueue }: {
-  now: NowPlaying; color: string; energetic: boolean; remoteQueue: boolean
+export function TrackChange({ now, color, party, energetic, remoteQueue }: {
+  now: NowPlaying; color: string; party: boolean; energetic: boolean; remoteQueue: boolean
 }) {
   const id = now.track?.id
   const active = now.status === 'playing'
@@ -65,7 +65,7 @@ export function TrackChange({ now, color, energetic, remoteQueue }: {
     previous.current = { id, color, energetic, nextId: next?.id, nextColor: css(accentOf(previewColors)) }
   }, [id, color, energetic, next, previewColors])
   return <>
-    {wash && wash.id === id && <div key={id} aria-hidden className={'track-afterglow' + (wash.ring ? ' strong' : '')}
+    {party && wash && wash.id === id && <div key={id} aria-hidden className={'track-afterglow' + (wash.ring ? ' strong' : '')}
       style={{ background: 'radial-gradient(ellipse at center, ' + wash.from + ' 0%, ' + (wash.to || color) + ' 45%, transparent 85%)' }}
       onAnimationEnd={() => setWash(null)} />}
     {card && <aside key={card.song.id} className={card.leaving ? 'next-song leaving' : 'next-song'}>

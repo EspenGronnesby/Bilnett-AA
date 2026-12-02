@@ -2056,7 +2056,8 @@ class RaveActivity : ComponentActivity() {
             }
 
             // Keep the upcoming track beside the lower player area, away from the song title and cover.
-            if (hardstyleOn && foreground && !showSongList) {
+            // In every mode, not only Party (Espen 2026-12-02); Party's song list takes the place when open.
+            if (foreground && !(hardstyleOn && showSongList)) {
                 val previewPreset = layoutPreset?.let {
                     if (resources.configuration.screenWidthDp >= resources.configuration.screenHeightDp) it.landscape else it.portrait
                 }
@@ -2187,6 +2188,8 @@ class RaveActivity : ComponentActivity() {
         val sweep = remember(trackChangedAt) { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(trackChangedAt) { sweep.animateTo(1f, tween(1_500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
         val waveColors = colors
+        // Outside Party only a hint of the new colours, so the screen stays clean (Espen 2026-12-02).
+        val calm = if (hardstyleOn) 1f else .32f
         Canvas(Modifier.fillMaxSize()) {
             val p = sweep.value
             if (p >= 1f) return@Canvas
@@ -2199,7 +2202,7 @@ class RaveActivity : ComponentActivity() {
             }
             val a = waveColors[0]; val b = waveColors.getOrElse(1) { a }; val c = waveColors.getOrElse(2) { a }
             drawRect(Brush.horizontalGradient(listOf(Color.Transparent, a, b, c, Color.Transparent), startX = left, endX = left + band),
-                alpha = strength, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+                alpha = strength * calm, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
         }
     }
 

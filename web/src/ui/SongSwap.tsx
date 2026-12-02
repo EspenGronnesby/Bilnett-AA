@@ -70,7 +70,8 @@ export function useCoverFlight(current: string | null, previous: string | null, 
 }
 
 /** A soft wave in the new song's colours that sweeps across the screen (right to left, as «next»). */
-export function ColorWave({ swapKey, colors, off }: { swapKey: string | null; colors: Rgb[]; off: boolean }) {
+/** `calm` (outside Party): a much fainter wave, so the screen stays clean (Espen 2026-12-02). */
+export function ColorWave({ swapKey, colors, off, calm = false }: { swapKey: string | null; colors: Rgb[]; off: boolean; calm?: boolean }) {
   const first = useRef(swapKey)
   const [shown, setShown] = useState<string | null>(null)
   useEffect(() => {
@@ -80,6 +81,6 @@ export function ColorWave({ swapKey, colors, off }: { swapKey: string | null; co
   }, [swapKey, off])
   if (!shown) return null
   const [a, b, c] = [colors[0], colors[1] ?? colors[0], colors[2] ?? colors[0]]
-  return <div key={shown} className="color-wave" aria-hidden onAnimationEnd={() => setShown(null)}
+  return <div key={shown} className={calm ? 'color-wave calm' : 'color-wave'} aria-hidden onAnimationEnd={() => setShown(null)}
     style={{ '--w1': css(a), '--w2': css(b), '--w3': css(c) } as CSSProperties} />
 }
