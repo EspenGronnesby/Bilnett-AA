@@ -1,0 +1,8 @@
+# The Vercel project builds web/. Local Android and Kotlin build outputs are large
+# and are never needed by the web deployment.
+app/build/
+rave-core/build/
+.gradle/
+web/node_modules/
+web/dist/
+.git/
