@@ -89,6 +89,7 @@ function MessageBody({ title, text, action }: { title: string; text: string; act
 }
 
 const DEMO_COVER = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ff3d7f'/%3E%3Cstop offset='1' stop-color='%23402aff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='10' height='10' fill='url(%23g)'/%3E%3C/svg%3E"
+const DEMO_COVER_2 = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cdefs%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23ffd23d'/%3E%3Cstop offset='1' stop-color='%2300b386'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='10' height='10' fill='url(%23g)'/%3E%3C/svg%3E"
 const noop = () => {}
 const DEMO: Now = {
   source: 'remote',
@@ -105,6 +106,26 @@ const DEMO: Now = {
   raveDeviceId: null,
   playerProblem: null,
   otherTab: false,
+}
+
+/** Dev only: /?demo&cycle=<s> changes song every s seconds (each starts s seconds before its end), to watch the song change. */
+function useDemoCycle(base: Now, seconds: number | null): Now {
+  const [count, setCount] = useState(0)
+  useEffect(() => {
+    if (!seconds) return
+    const timer = window.setInterval(() => setCount(n => n + 1), seconds * 1000)
+    return () => clearInterval(timer)
+  }, [seconds])
+  const [now] = useState(() => new Map<number, Now>())
+  if (!seconds || !base.track) return base
+  const cached = now.get(count)
+  if (cached) return cached
+  const songs = [base.track, { id: 'demo-2', title: 'Levels', artist: 'Avicii', album: '', coverUrl: DEMO_COVER_2, durationMs: 200_000, kind: 'track' as const }]
+  const track = songs[count % 2], upcoming = songs[(count + 1) % 2]
+  const t0 = performance.now()
+  const result: Now = { ...base, track, nextSong: upcoming, positionMs: () => track.durationMs - seconds * 1000 + performance.now() - t0 }
+  now.clear(); now.set(count, result)
+  return result
 }
 
 function NowPlaying({ demo = false }: { demo?: boolean }) {
@@ -125,7 +146,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
     ...(demoParams?.has('novideo') ? { videoOn: false } : {}),
   }
   const live = useNowPlaying(!demo, settings.player, settings.volume, volume => updateSettings({ volume }))
-  const now = demo ? DEMO : live
+  const demoNow = useDemoCycle(DEMO, demo ? Number(demoParams?.get('cycle')) || null : null)
+  const now = demo ? demoNow : live
   const { status, track } = now
   const [fullscreen, toggleFullscreen] = useFullscreen(settings.autoFullscreen)
   const [settingsOpen, setSettingsOpen] = useState(() => demo && (demoParams!.has('settings') || demoParams!.has('partyfx')))
@@ -136,6 +158,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const problem = playerProblemText(now)
   const lyrics = useLyrics(track)
   const artwork = useArtworkSwap(track?.coverUrl ?? null)
+  // The next song's cover is fetched ahead, so the swap starts the moment the song changes.
+  usePreloadImage(now.nextSong?.coverUrl ?? null)
   const reduceMotion = useReducedMotion()
   const coverColors = useSmoothColors(useCoverColors(artwork.current), reduceMotion)
   const accent = accentOf(coverColors)
@@ -371,6 +395,19 @@ function Cover({ url, outgoingUrl, party, fx }: { url: string | null; outgoingUr
   )
 }
 
+/** Fetch an image ahead into the browser's cache (the next song's cover). */
+function usePreloadImage(url: string | null) {
+  useEffect(() => {
+    if (!url) return
+    const image = new Image()
+    image.decoding = 'async'
+    image.src = url
+  }, [url])
+}
+
+/** --swap-wide-ms in styles.css + 200 ms: then the old cover and background are fully faded out. */
+const SWAP_DONE_MS = 1_100
+
 /** Keep the old artwork visible until the next image is loaded, then blend the two. */
 function useArtworkSwap(url: string | null) {
   const [artwork, setArtwork] = useState<{ current: string | null; previous: string | null }>({ current: url, previous: null })
@@ -390,7 +427,8 @@ function useArtworkSwap(url: string | null) {
   useEffect(() => {
     if (!artwork.previous) return
     const previous = artwork.previous
-    const timer = window.setTimeout(() => setArtwork(old => old.previous === previous ? { ...old, previous: null } : old), 1_850)
+    // The longest swap animation (the background, --swap-wide-ms) plus a little margin.
+    const timer = window.setTimeout(() => setArtwork(old => old.previous === previous ? { ...old, previous: null } : old), SWAP_DONE_MS)
     return () => clearTimeout(timer)
   }, [artwork.previous])
   return artwork
@@ -484,20 +522,34 @@ function HeroColumn({ autoHide, clean, top, rest }: { autoHide: boolean; clean: 
   )
 }
 
-/** The first song since the page opened gets no intro; a song gets it once (as in the app). */
-let firstTrackId: string | null = null
+/** The first song since the page opened gets no intro; each song change gets it once (as in the app). */
 let introPlayedFor: string | null = null
+/** The old title fades out this fast before the new one fades in (--swap-ms in total, as the cover). */
+const TITLE_OUT_MS = 180
 
 function Info({ track, compact }: { track: Track; compact: boolean }) {
-  firstTrackId ??= track.id
-  // New song: title fades in and glides up, artist follows a moment later. Re-showing the same
-  // song (turning the screen, switching layout) does not play it again.
-  const [intro] = useState(() => track.id !== firstTrackId && track.id !== introPlayedFor)
-  useEffect(() => { introPlayedFor = track.id }, [track.id])
+  // New song: the old title and artist fade out quickly, then the new ones fade in and glide up (artist a
+  // moment later). Re-showing the same song (turning the screen, switching layout) does not play it again.
+  const [shown, setShown] = useState(track)
+  const [phase, setPhase] = useState<'still' | 'out' | 'in'>(() => introPlayedFor !== null && track.id !== introPlayedFor ? 'in' : 'still')
+  useEffect(() => { introPlayedFor = shown.id }, [shown.id])
+  // Compared by value: the playing song arrives as a new object on many renders.
+  const latest = useRef(track)
+  latest.current = track
+  useEffect(() => {
+    if (track.id === shown.id) {
+      if (track.title !== shown.title || track.artist !== shown.artist) setShown(latest.current)
+      return
+    }
+    setPhase('out')
+    const timer = window.setTimeout(() => { setShown(latest.current); setPhase('in') }, TITLE_OUT_MS)
+    return () => clearTimeout(timer)
+  }, [track.id, track.title, track.artist, shown])
+  const motion = phase === 'in' ? ' intro' : phase === 'out' ? ' outro' : ''
   return (
-    <div className={compact ? 'info compact' : 'info'} key={track.id}>
-      <h1 className={intro ? 'song intro' : 'song'}>{track.title}</h1>
-      {track.artist && <p className={intro ? 'artist intro late' : 'artist'}>{track.artist}</p>}
+    <div className={compact ? 'info compact' : 'info'}>
+      <h1 key={shown.id} className={'song' + motion}>{shown.title}</h1>
+      {shown.artist && <p key={shown.id + '|artist'} className={'artist' + motion + (phase === 'in' ? ' late' : '')}>{shown.artist}</p>}
     </div>
   )
 }

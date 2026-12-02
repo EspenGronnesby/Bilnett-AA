@@ -16,6 +16,10 @@
   --radius-cover: calc(20 * var(--u));
   --ease-press: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Song change: one tempo for everything that changes with the song (cover and title, then the big surfaces). */
+  --swap-ms: 700ms;
+  --swap-wide-ms: 900ms;
+  --swap-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --accent: hsl(40 27% 94%);           /* Rave's one accent (as in the app): selected / switched on */
   --accent-fill: hsl(40 27% 94%);
   --scrim: hsl(0 0% 0% / 0.6);
@@ -68,7 +72,7 @@ body {
   animation: ken-burns 32s linear infinite;
 }
 .backdrop-art { position: absolute; inset: 0; }
-.backdrop-art.outgoing { animation: artwork-backdrop-out 1750ms ease-in-out both; }
+.backdrop-art.outgoing { animation: artwork-backdrop-out var(--swap-wide-ms) var(--swap-ease) both; }
 @keyframes artwork-backdrop-out { to { opacity: 0; } }
 @keyframes ken-burns {
   0%    { transform: translate(3%, 0) scale(1.2); }
@@ -105,8 +109,10 @@ body {
 .veil { position: absolute; inset: 0; background: hsl(0 0% 0% / min(.9, calc(.55 * var(--dim, 1)))); }
 
 /* New song: title and artist fade in and glide up 12 dp (artist a moment later), as in the app. */
-.intro { animation: intro-in 720ms var(--ease-out) both; }
+.intro { animation: intro-in var(--swap-ms) var(--ease-out) both; }
 .intro.late { animation-delay: 120ms; }
+.outro { animation: outro-out 180ms var(--swap-ease) both; }
+@keyframes outro-out { to { opacity: 0; } }
 @keyframes intro-in { from { opacity: 0; transform: translateY(calc(12 * var(--u))); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .backdrop img, .light-x, .light-y { animation: none; }
@@ -144,15 +150,15 @@ body {
   box-shadow: 0 calc(12 * var(--u)) calc(40 * var(--u)) hsl(0 0% 0% / 0.45);
 }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.cover img.cover-arriving { animation: artwork-cover-in 1100ms var(--ease-out) both; }
-.cover img.cover-outgoing { z-index: 2; animation: artwork-cover-out 1100ms var(--ease-out) both; }
-@keyframes artwork-cover-in { from { opacity: .35; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
-@keyframes artwork-cover-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.68); } }
-@keyframes artwork-cover-fade-out { to { opacity: 0; } }
+.cover img.cover-arriving { animation: artwork-cover-settle var(--swap-ms) var(--ease-out) both; }
+/* Crossfade, same size all the way: the new cover lies fully visible underneath and the old one fades away on top
+   (never both half see-through at once, so no dark dip in the middle). The new one settles from 101.5 %. */
+.cover img.cover-outgoing { z-index: 2; animation: artwork-cover-out var(--swap-ms) var(--swap-ease) both; }
+@keyframes artwork-cover-settle { from { transform: scale(1.015); } to { transform: none; } }
+@keyframes artwork-cover-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-art.outgoing, .cover img.cover-arriving, .cover img.cover-outgoing { animation-duration: 300ms; }
-  .cover img.cover-arriving { animation-name: fade-in; }
-  .cover img.cover-outgoing { animation-name: artwork-cover-fade-out; }
+  .backdrop-art.outgoing, .cover img.cover-outgoing { animation-duration: 300ms; }
+  .cover img.cover-arriving { animation: none; }
 }
 .cover-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--faint); font-size: calc(64 * var(--u)); }
 
@@ -772,7 +778,9 @@ select option { background: #211827; color: white; }
 @media (prefers-reduced-motion: reduce) { .tr-prompt, .tr-toast { animation-name: tr-fade; } .tr-link b, .tr-toggle .sw::after, .tr-btn:active, .tr-link:active { transition-property: background-color, color, opacity; transform: none; } }
 @media (max-width: 900px) { .tr-brains { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-hero { flex-wrap: wrap; } .tr-wrap { padding-inline: calc(18 * var(--tu)); } }
 
-.next-song { position: absolute; right: calc(16 * var(--u)); bottom: calc(var(--dock-h, 0px) + 16 * var(--u)); z-index: 4; display: flex; align-items: center; gap: calc(6 * var(--u)); width: min(calc(150 * var(--u)), 42vw); min-height: calc(42 * var(--u)); padding: calc(5 * var(--u)) calc(6 * var(--u)); background: linear-gradient(160deg, #8894aa55, #141a265c); border: 1px solid #ffffff55; border-bottom-color: #ffffff16; border-radius: calc(9 * var(--u)); box-shadow: 0 calc(6 * var(--u)) calc(14 * var(--u)) #0003, 0 calc(11 * var(--u)) calc(16 * var(--u)) calc(-12 * var(--u)) #a8ccff88; -webkit-backdrop-filter: blur(calc(18 * var(--u))) saturate(1.2); backdrop-filter: blur(calc(18 * var(--u))) saturate(1.2); color: #fff; text-align: left; text-shadow: 0 1px 4px #0009; pointer-events: none; }
+.next-song { position: absolute; right: calc(16 * var(--u)); bottom: calc(var(--dock-h, 0px) + 16 * var(--u)); z-index: 4; display: flex; align-items: center; gap: calc(6 * var(--u)); width: min(calc(150 * var(--u)), 42vw); min-height: calc(42 * var(--u)); padding: calc(5 * var(--u)) calc(6 * var(--u)); background: linear-gradient(160deg, #8894aa55, #141a265c); border: 1px solid #ffffff55; border-bottom-color: #ffffff16; border-radius: calc(9 * var(--u)); box-shadow: 0 calc(6 * var(--u)) calc(14 * var(--u)) #0003, 0 calc(11 * var(--u)) calc(16 * var(--u)) calc(-12 * var(--u)) #a8ccff88; -webkit-backdrop-filter: blur(calc(18 * var(--u))) saturate(1.2); backdrop-filter: blur(calc(18 * var(--u))) saturate(1.2); color: #fff; text-align: left; text-shadow: 0 1px 4px #0009; pointer-events: none; animation: fade-in 400ms var(--swap-ease) both; }
+.next-song.leaving { animation: next-song-out 300ms var(--swap-ease) both; }
+@keyframes next-song-out { to { opacity: 0; } }
 .screen[data-clock="br"] .next-song { bottom: calc(var(--dock-h, 0px) + 72 * var(--u)); }
 .next-song img, .next-song-cover { flex: none; width: calc(28 * var(--u)); height: calc(28 * var(--u)); border-radius: calc(5 * var(--u)); }
 .next-song img { object-fit: cover; }
@@ -782,7 +790,7 @@ select option { background: #211827; color: white; }
 .next-song small, .next-song strong, .next-song span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .next-song strong { font-size: calc(10 * var(--u)); line-height: 1.1; }
 .next-song span { font-size: calc(9 * var(--u)); color: #ccf5f2ec; }
-.track-afterglow { position: absolute; inset: 0; pointer-events: none; --wash-opacity: .14; animation: afterglow 850ms ease-out both; }
+.track-afterglow { position: absolute; inset: 0; pointer-events: none; --wash-opacity: .14; animation: afterglow var(--swap-wide-ms) ease-out both; }
 .track-afterglow.strong { --wash-opacity: .22; }
 @keyframes afterglow { from { opacity: var(--wash-opacity); } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .track-afterglow { --wash-opacity: .08; } }

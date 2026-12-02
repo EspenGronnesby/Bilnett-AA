@@ -31,6 +31,22 @@ export interface Playback {
 
 const POLL_PLAYING_MS = 3_000
 const POLL_IDLE_MS = 10_000
+/** Near the end of a song: ask again just after it should end, so the screen changes with the music. */
+const NEAR_END_MS = 5_000
+const AFTER_END_MS = 250
+const MIN_FAST_MS = 400
+const CHASE_MS = 600
+/** At most this many quick polls per song (Spotify's crossfade or a stuck position must not cause a loop). */
+const MAX_FAST_POLLS = 12
+
+/** When to poll next while a song plays: normally every 3 s, quickly around the song's end. */
+export function playingPollDelay(durationMs: number, positionMs: number, fastPollsSoFar: number): number {
+  if (durationMs <= 0 || fastPollsSoFar >= MAX_FAST_POLLS) return POLL_PLAYING_MS
+  const remaining = durationMs - positionMs
+  if (remaining > NEAR_END_MS) return POLL_PLAYING_MS
+  if (remaining > 0) return Math.min(POLL_PLAYING_MS, Math.max(MIN_FAST_MS, remaining + AFTER_END_MS))
+  return CHASE_MS
+}
 /** Only move the anchor when the estimate is off by more than this, so lyrics don't jitter. */
 const REANCHOR_MS = 250
 
@@ -42,6 +58,8 @@ export function usePlayback(enabled = true): Playback {
   const [device, setDevice] = useState<Device | null>(null)
   const anchor = useRef<Anchor>({ pos: 0, at: performance.now(), playing: false })
   const trackId = useRef<string | null>(null)
+  const fastPolls = useRef(0)
+  const lastMeasured = useRef(0)
   const pollNow = useRef<() => void>(() => {})
 
   const positionMs = () => {
@@ -144,9 +162,15 @@ export function usePlayback(enabled = true): Playback {
       if (changed || playing !== a.playing || drift > REANCHOR_MS) {
         anchor.current = { pos: measured, at: performance.now(), playing }
       }
+      // A new song, or the same one again (repeat, seeking back): the quick polls at its end are available again.
+      if (changed || measured < lastMeasured.current - 2_000) fastPolls.current = 0
+      lastMeasured.current = measured
       if (changed) { trackId.current = next.id; setTrack(next) }
       setStatus(playing ? 'playing' : 'paused')
-      schedule(playing && !document.hidden ? POLL_PLAYING_MS : POLL_IDLE_MS)
+      if (!playing || document.hidden) return schedule(POLL_IDLE_MS)
+      const delay = playingPollDelay(next.durationMs, measured, fastPolls.current)
+      if (delay < POLL_PLAYING_MS) fastPolls.current++
+      schedule(delay)
     }
 
     // Coming back to the tab: check right away instead of waiting up to 10 s.

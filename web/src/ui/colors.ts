@@ -93,7 +93,7 @@ export function useSmoothColors(target: Rgb[], reducedMotion: boolean): Rgb[] {
     let request = 0
     let lastDraw = -Infinity
     const frame = (now: number) => {
-      const progress = Math.min(1, (now - start) / 1_800)
+      const progress = Math.min(1, (now - start) / 900) // --swap-wide-ms in styles.css
       if (now - lastDraw >= 40 || progress === 1) {
         const blend = progress * progress * (3 - 2 * progress)
         setShown(target.map((color, i) => color.map((value, channel) =>

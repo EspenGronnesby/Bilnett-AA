@@ -47,6 +47,16 @@ export function TrackChange({ now, color, energetic, remoteQueue }: {
   const remaining = (now.track?.durationMs ?? 0) - now.positionMs()
   const next = active && nearEnd && remaining > 0 && remaining <= 8000 ? now.nextSong ?? (remote?.forId === id ? remote?.song : null) : null
   const previewColors = useCoverColors(next?.coverUrl ?? null)
+  // The card fades in, and fades out (instead of vanishing) when the song changes.
+  const [card, setCard] = useState<{ song: NextSong; leaving: boolean } | null>(null)
+  const nextId = next?.id
+  useEffect(() => {
+    if (next) { setCard({ song: next, leaving: false }); return }
+    setCard(c => (c && !c.leaving ? { ...c, leaving: true } : c))
+    const timer = window.setTimeout(() => setCard(c => (c?.leaving ? null : c)), 300)
+    return () => clearTimeout(timer)
+    // Keyed on the id only: `next` is a new object on every render.
+  }, [nextId])
   const previous = useRef({ id, color, energetic, nextId: next?.id, nextColor: '' })
   const [wash, setWash] = useState<{ id: string; from: string; to: string; ring: boolean } | null>(null)
   useEffect(() => {
@@ -58,9 +68,9 @@ export function TrackChange({ now, color, energetic, remoteQueue }: {
     {wash && wash.id === id && <div key={id} aria-hidden className={'track-afterglow' + (wash.ring ? ' strong' : '')}
       style={{ background: 'radial-gradient(ellipse at center, ' + wash.from + ' 0%, ' + (wash.to || color) + ' 45%, transparent 85%)' }}
       onAnimationEnd={() => setWash(null)} />}
-    {next && <aside className="next-song">
-      {next.coverUrl ? <img src={next.coverUrl} alt="" /> : <div className="next-song-cover" aria-hidden>♫</div>}
-      <div className="next-song-info"><small>NESTE</small><strong>{next.title}</strong><span>{next.artist}</span></div>
+    {card && <aside className={card.leaving ? 'next-song leaving' : 'next-song'}>
+      {card.song.coverUrl ? <img src={card.song.coverUrl} alt="" /> : <div className="next-song-cover" aria-hidden>♫</div>}
+      <div className="next-song-info"><small>NESTE</small><strong>{card.song.title}</strong><span>{card.song.artist}</span></div>
     </aside>}
   </>
 }

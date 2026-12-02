@@ -128,6 +128,8 @@ const val ORB_HOLD_S = 1f
 // ---- Auraen åpner seg ----
 const val ORB_OPEN_UP_S = 1.5f
 const val ORB_OPEN_DOWN_S = 3f
+/** New song ([OrbGeometry.newSong]): the open aura dims to rest over this long (s) instead of at once. */
+const val ORB_NEW_SONG_FADE_S = .9f
 /** Sangdelens styrke (phaseLevel): ved FROM er auraen MIN åpen, ved FROM + RANGE helt åpen. */
 const val ORB_OPEN_PHASE_FROM = .4f
 const val ORB_OPEN_PHASE_RANGE = .5f
@@ -394,6 +396,9 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
     private var pump = 0f
     private var bassGlow = 0f
     private var shapedSide = 0f
+    /** 1 → 0 over [ORB_NEW_SONG_FADE_S] after [newSong]; caps [open] so the aura dims softly. */
+    private var songFade = 0f
+    private var songFadeFrom = 0f
 
     init {
         val total = ranges.sumOf { it.span.toDouble() }.toFloat()
@@ -417,13 +422,29 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
      * that was out glides back to rest at the speed limit ([ORB_MAX_SPEED]: at most ~0.3 s), never outward.
      */
     fun reset() {
+        forgetSong()
+        for (l in 0 until layerCount) alphas[l] = layers[l].restAlpha
+        pump = 0f; bassGlow = 0f; songFade = 0f
+        open = 0f; glow = ORB_GLOW_REST
+    }
+
+    /**
+     * Track change while Party plays: like [reset] (the old song's levels are forgotten, the shape glides back
+     * at the speed limit), but the open aura's light dims to rest over [ORB_NEW_SONG_FADE_S] instead of
+     * dropping in one picture, so it never blinks off at the song change.
+     */
+    fun newSong() {
+        forgetSong()
+        songFadeFrom = open; songFade = if (open > 0f) 1f else 0f
+    }
+
+    private fun forgetSong() {
         for (l in 0 until layerCount) {
             target[l].fill(0f); stage1[l].fill(0f); stage2[l].fill(0f)
-            alphas[l] = layers[l].restAlpha; levels[l] = 0f
+            levels[l] = 0f
         }
         for (r in 0 until rangeCount) { reference[r] = source.refFloor; songReference[r] = 0f }
-        bassLevel = 0f; totalSong = 0f; loudRel = 0f; staleS = ORB_HOLD_S; pump = 0f; bassGlow = 0f
-        open = 0f; glow = ORB_GLOW_REST
+        bassLevel = 0f; totalSong = 0f; loudRel = 0f; staleS = ORB_HOLD_S
     }
 
     /**
@@ -471,6 +492,11 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
         val openGoal = if (playing) phaseOpen * loudOpen else 0f
         open += (openGoal - open) * rate(step, if (openGoal > open) ORB_OPEN_UP_S else ORB_OPEN_DOWN_S)
         if (openGoal == 0f && open < .0005f) open = 0f
+        if (songFade > 0f) {
+            songFade = max(0f, songFade - elapsed / ORB_NEW_SONG_FADE_S)
+            val cap = songFadeFrom * songFade * songFade * (3f - 2f * songFade)
+            if (open > cap) open = cap
+        }
 
         val bassGoal = (bassLevel * ORB_GLOW_GAIN).coerceAtMost(1f)
         bassGlow += (bassGoal - bassGlow) * rate(step, if (bassGoal > bassGlow) ORB_GLOW_ATTACK_S else ORB_GLOW_RELEASE_S)

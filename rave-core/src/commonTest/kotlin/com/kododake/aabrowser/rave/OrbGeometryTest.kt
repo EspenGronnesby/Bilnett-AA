@@ -529,6 +529,22 @@ class OrbGeometryTest {
         assertClosed(music.geo, "silence from the Visualizer")
     }
 
+    /** Track change while Party plays: the open aura's light dims to rest over ORB_NEW_SONG_FADE_S, never in one picture. */
+    @Test fun newSongDimsTheAuraSoftly() {
+        val rig = Rig(60)
+        rig.run(8f, { LOUD })
+        val before = rig.geo.open
+        assertTrue(before > .9f, "open before: $before")
+        rig.geo.newSong()
+        assertEquals(before, rig.geo.open, "the light does not drop at the song change itself")
+        rig.run(.3f, { LOUD })
+        assertTrue(rig.geo.open in .5f..(.95f), "still dimming after .3 s: ${rig.geo.open}")
+        rig.run(.65f, { LOUD })
+        assertTrue(rig.geo.open < .1f, "at rest after the fade: ${rig.geo.open}")
+        rig.run(6f, { LOUD })
+        assertTrue(rig.geo.open > .9f, "the new song opens it again: ${rig.geo.open}")
+    }
+
     /** A new song in the middle of a big movement: closed and calm at once, the shape glides in, nothing jumps. */
     @Test fun resetInTheMiddleOfMovementIsCalmAndClosed() {
         for (soundAfter in listOf(false, true)) {

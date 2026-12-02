@@ -20,7 +20,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -419,6 +418,15 @@ class RaveActivity : ComponentActivity() {
     private var outgoingColor = Color.Transparent
     private var incomingColor: Color? = null
     private var nextPreview: android.media.MediaDescription? by mutableStateOf(null)
+    /** Spotify often sends a new song's title a moment before its picture: the song we keep the old picture for. */
+    private var artWaitFor: String? = null
+    private val artWaitHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    /** No picture came within [ART_WAIT_MS]: the song really has none, show the placeholder (softly). */
+    private val artGiveUp = Runnable {
+        if (isDestroyed || artWaitFor == null || artWaitFor != trackIdentity) return@Runnable
+        artWaitFor = null
+        if (art != null) { makeBlurredArt(null); art = null; colors = extractColors(null) }
+    }
     private var queue = emptyList<android.media.session.MediaSession.QueueItem>()
 
     private fun refreshNextPreview() {
@@ -829,6 +837,7 @@ class RaveActivity : ComponentActivity() {
     private fun updateMeta(m: MediaMetadata?) {
         // Cleaned artist: a badge switching mid-song («• Lossless» on/off) is not a new song.
         val identity = "${m?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)}|${m?.getString(MediaMetadata.METADATA_KEY_TITLE)}|${cleanArtist(m?.getString(MediaMetadata.METADATA_KEY_ARTIST))}"
+        val isNewSong = identity != trackIdentity
         if (identity != trackIdentity) {
             vocalStartAligner.reset(); autoLyricsOffsetMs = 0
             val newTitle = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
@@ -933,12 +942,27 @@ class RaveActivity : ComponentActivity() {
         val bmp = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            // The queue's picture of this song, already loaded for «NESTE».
+            ?: nextPreview?.takeIf { isNewSong && it.mediaId != null && it.mediaId == m?.description?.mediaId }?.iconBitmap
         val old = art
-        val artChanged = bmp == null || old == null || bmp.width != old.width || bmp.height != old.height ||
-            (bmp !== old && !bmp.sameAs(old))
-        if (artChanged) makeBlurredArt(bmp)
-        art = if (artChanged) bmp else old
-        colors = extractColors(bmp)
+        // New song without a picture yet: keep the old cover, background and colours for up to ART_WAIT_MS
+        // instead of flashing the note, black and the default colours, then swapping again when the picture comes.
+        val waitForArt = bmp == null && old != null && title.isNotBlank() && (isNewSong || artWaitFor == identity)
+        if (waitForArt) {
+            if (artWaitFor != identity) {
+                artWaitFor = identity
+                artWaitHandler.removeCallbacks(artGiveUp)
+                artWaitHandler.postDelayed(artGiveUp, ART_WAIT_MS)
+            }
+        } else {
+            artWaitFor = null
+            artWaitHandler.removeCallbacks(artGiveUp)
+            val artChanged = bmp == null || old == null || bmp.width != old.width || bmp.height != old.height ||
+                (bmp !== old && !bmp.sameAs(old))
+            if (artChanged) makeBlurredArt(bmp)
+            art = if (artChanged) bmp else old
+            colors = extractColors(bmp)
+        }
         fetchLyrics(m)
         fetchSpotifyVideo(title, artist, m?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
     }
@@ -1526,7 +1550,7 @@ class RaveActivity : ComponentActivity() {
                     grade += ((if (playing) gradeTarget else 0f) - grade) * (1f - kotlin.math.exp(-dt / 1.5f))
                     // The aura (rave-core OrbGeometry): same inputs as the website. The cover is drawn with the same
                     // pulse scale the aura is shaped around, so the aura always lies outside the cover.
-                    if (orbTrack != trackIdentity) { orbTrack = trackIdentity; orb.reset() }
+                    if (orbTrack != trackIdentity) { orbTrack = trackIdentity; orb.newSong() }   // dims softly, never blinks off
                     orb.source = if (micMode) OrbSource.PCM else OrbSource.VISUALIZER
                     // Espen's aura sliders (Party-innstillinger → Auraen), read every frame.
                     orb.auraSize = partyFx.auraSize; orb.auraSharpness = partyFx.auraSharp
@@ -1571,7 +1595,7 @@ class RaveActivity : ComponentActivity() {
         }
 
         val palette = colors.mapIndexed { index, color ->
-            val animated by animateColorAsState(color, tween(1_800), label = "albumColor$index")
+            val animated by animateColorAsState(color, tween(SWAP_WIDE_MS), label = "albumColor$index")
             animated
         }
         val hardPalette = remember(palette, warmth) {
@@ -1634,7 +1658,7 @@ class RaveActivity : ComponentActivity() {
                 outgoingBlurredArt = null
             }
             else {
-                backdropBlend.animateTo(1f, tween(1_750, easing = androidx.compose.animation.core.EaseOutCubic))
+                backdropBlend.animateTo(1f, tween(SWAP_WIDE_MS, easing = androidx.compose.animation.core.EaseInOutCubic))
                 outgoingBlurredArt = null
             }
         }
@@ -2090,7 +2114,7 @@ class RaveActivity : ComponentActivity() {
     private fun SongAfterglow(center: Offset?) {
         if (introDone()) return
         val fade = remember(trackChangedAt) { androidx.compose.animation.core.Animatable(1f) }
-        LaunchedEffect(trackChangedAt) { fade.animateTo(0f, tween(900)) }
+        LaunchedEffect(trackChangedAt) { fade.animateTo(0f, tween(SWAP_WIDE_MS)) }
         Canvas(Modifier.fillMaxSize()) {
             val strength = fade.value
             if (strength <= 0f) return@Canvas
@@ -2104,16 +2128,29 @@ class RaveActivity : ComponentActivity() {
 
     @Composable
     private fun NextSongPreview(modifier: Modifier) {
-        val next = nextPreview ?: return
-        if (!playing || next.title.isNullOrBlank()) return
+        val upcoming = nextPreview
+        val wanted = upcoming != null && playing && !upcoming.title.isNullOrBlank()
         var nearEnd by remember(trackIdentity) { mutableStateOf(false) }
-        LaunchedEffect(trackIdentity) {
-            while (true) {
+        LaunchedEffect(trackIdentity, wanted) {
+            nearEnd = false
+            while (wanted) {
                 nearEnd = songDurationMs > 0L && songDurationMs - positionMs() in 1L..8000L
                 kotlinx.coroutines.delay(200)
             }
         }
-        if (!nearEnd) return
+        val visible = wanted && nearEnd
+        // The card fades in, and fades out when the song changes (it keeps showing the song it announced).
+        val shown = remember { arrayOfNulls<android.media.MediaDescription>(1) }
+        if (visible) shown[0] = upcoming
+        androidx.compose.animation.AnimatedVisibility(visible, modifier,
+            enter = fadeIn(tween(400, easing = androidx.compose.animation.core.EaseInOutCubic)),
+            exit = fadeOut(tween(300, easing = androidx.compose.animation.core.EaseInOutCubic))) {
+            shown[0]?.let { NextSongCard(it) }
+        }
+    }
+
+    @Composable
+    private fun NextSongCard(next: android.media.MediaDescription) {
         var cover by remember(next.mediaId, next.iconUri) { mutableStateOf(next.iconBitmap) }
         LaunchedEffect(next.mediaId, next.iconUri) {
             cover = next.iconBitmap
@@ -2135,7 +2172,7 @@ class RaveActivity : ComponentActivity() {
         }
         val cardShape = RoundedCornerShape(12.u)
         Column(
-            modifier.widthIn(max = 116.u)
+            Modifier.widthIn(max = 116.u)
                 .shadow(8.u, cardShape, ambientColor = Color(0x164E8DFF), spotColor = Color(0x334E8DFF))
                 .clip(cardShape)
                 .background(Brush.verticalGradient(listOf(Color(0x66474D5E), Color(0x80191B26))))
@@ -2218,7 +2255,7 @@ class RaveActivity : ComponentActivity() {
                 min(coordinates.size.width, coordinates.size.height) * .5f
             )
         }.sceneShake(), contentAlignment = Alignment.Center) {
-            androidx.compose.runtime.key(trackIdentity, foreground) {
+            androidx.compose.runtime.key(foreground) {   // not per song: the aura stays and dims softly (orb.newSong)
                 PartyAura(orb, coverSide, cornerRadius, palette, { orbCoverScale }, { orbTick; frame }, // read in draw: redraw every frame
                     sharp = auraSharpShown)   // recomposes only when Espen moves «Skarphet»
             }
@@ -2279,11 +2316,12 @@ class RaveActivity : ComponentActivity() {
             targetState = art,
             modifier = mod,
             transitionSpec = {
+                // Crossfade, same size all the way: the new cover fades in on top while the old one stays fully
+                // visible underneath (removed when the new one covers it), so there is no dark dip in the middle.
                 if (motionEnabled) {
-                    (fadeIn(tween(1_100, easing = androidx.compose.animation.core.EaseOutCubic)) +
-                        scaleIn(initialScale = .72f, animationSpec = tween(1_100, easing = androidx.compose.animation.core.EaseOutCubic)))
-                        .togetherWith(fadeOut(tween(1_100)) +
-                            scaleOut(targetScale = .68f, animationSpec = tween(1_100, easing = androidx.compose.animation.core.EaseOutCubic)))
+                    (fadeIn(tween(SWAP_MS, easing = androidx.compose.animation.core.EaseInOutCubic)) +
+                        scaleIn(initialScale = 1.015f, animationSpec = tween(SWAP_MS, easing = androidx.compose.animation.core.EaseOutCubic)))
+                        .togetherWith(fadeOut(tween(durationMillis = 0, delayMillis = SWAP_MS)))
                 } else fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
             },
             label = "songArtwork"
@@ -2317,7 +2355,7 @@ class RaveActivity : ComponentActivity() {
         val narrow = align == Alignment.CenterHorizontally
         // New song: title fades in and glides up, artist follows a moment later (not on first start).
         val intro = remember(trackChangedAt) { androidx.compose.animation.core.Animatable(if (introDone()) 1f else 0f) }
-        LaunchedEffect(trackChangedAt) { intro.animateTo(1f, tween(720, easing = androidx.compose.animation.core.EaseOutCubic)) }
+        LaunchedEffect(trackChangedAt) { intro.animateTo(1f, tween(SWAP_MS, easing = androidx.compose.animation.core.EaseOutCubic)) }
         fun Modifier.introIn(delay: Float) = graphicsLayer {
             val p = ((intro.value - delay) / (1f - delay)).coerceIn(0f, 1f)
             alpha = p; translationY = (1f - p) * 12.dp.toPx()
@@ -3273,6 +3311,11 @@ class RaveActivity : ComponentActivity() {
     companion object {
         /** At most this many clips are tried per song before Rave gives up on video. */
         private const val MAX_VIDEO_TRIES = 8
+        /** How long a new song may keep the old cover while its own picture is on the way (ms). */
+        private const val ART_WAIT_MS = 1_500L
+        /** Song change, as on the website (--swap-ms / --swap-wide-ms): cover and title, then the big surfaces. */
+        private const val SWAP_MS = 700
+        private const val SWAP_WIDE_MS = 900
         private const val SPOTIFY = "com.spotify.music"
         private val BodyFont = FontFamily(Font(R.font.grenze_gotisch))
         private val DEFAULT_COLORS = listOf(Color(0xFF6B4F3A), Color(0xFF2E4A5C), Color(0xFF4A3550))

@@ -342,7 +342,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
         resetKoko(false)
         val now = nowMs.toLong()
         audio.reset()
-        orb.reset()
+        orb.newSong()   // the aura dims softly instead of blinking off at the song change
         coverKick = 0f
         frame = HardstyleFrame()
         genreDetector.newTrack(now)
