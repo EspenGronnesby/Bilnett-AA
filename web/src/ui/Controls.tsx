@@ -9,6 +9,7 @@ const Icon = {
   next: <path d="M16 5h2v14h-2zM4 5v14l11-7z" />,
   play: <path d="M7 4.5v15L20 12z" />,
   pause: <path d="M6 5h4v14H6zM14 5h4v14h-4z" />,
+  volume: <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z" />,
 }
 
 /**
@@ -67,9 +68,12 @@ function VolumeControl({ now }: { now: NowPlaying }) {
 
   if (!device?.supportsVolume || device.volume === null) return null
   return (
-    <input className="volume" type="range" min={0} max={100} step={1}
-      aria-label="Volum" value={dragged ?? device.volume}
-      onChange={e => onVolume(Number(e.currentTarget.value))} />
+    <div className="volume-control">
+      <svg className="volume-icon" viewBox="0 0 24 24" aria-hidden="true">{Icon.volume}</svg>
+      <input className="volume" type="range" min={0} max={100} step={1}
+        aria-label="Volum" value={dragged ?? device.volume}
+        onChange={e => onVolume(Number(e.currentTarget.value))} />
+    </div>
   )
 }
 

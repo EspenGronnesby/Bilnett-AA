@@ -13,9 +13,9 @@ const val HAKKEN_FRAMES_PER_BEAT = 6
 /** Beats in the clip (it loops without a jump). */
 const val HAKKEN_CLIP_BEATS = HAKKEN_FRAME_COUNT / HAKKEN_FRAMES_PER_BEAT
 /** Hakken only in a drop with at least this much heavy, distorted bass (hardstyle, rawstyle, hardcore). */
-const val HAKKEN_HEAVY_FROM = .5f
-/** Finishes the footwork through a short drop pause before returning to the glide. */
-const val HAKKEN_HOLD_MS = 2_400L
+const val HAKKEN_HEAVY_FROM = .55f
+/** Covers the quiet moment between kicks, but never extends hakken beyond the drop. */
+const val HAKKEN_HOLD_MS = 600L
 /** A kick counts when it rises over ON after having been under OFF. */
 const val HAKKEN_KICK_ON = .55f
 const val HAKKEN_KICK_OFF = .3f
@@ -47,10 +47,10 @@ class KokoHakken {
     /** Beat of the clip being danced; kept between drops so each drop goes on where the last one stopped. */
     private var beat = -1
 
-    fun update(nowMs: Long, dropOn: Boolean, heavy: Float, kick: Float, bpm: Float, selectedVisit: Boolean = false, sectionDrop: Boolean = false) {
-        if ((selectedVisit && sectionDrop) || (!selectedVisit && dropOn && heavy >= HAKKEN_HEAVY_FROM)) lastWantAt = nowMs
+    fun update(nowMs: Long, dropPart: Boolean, heavy: Float, kick: Float, bpm: Float) {
+        if (dropPart && heavy >= HAKKEN_HEAVY_FROM) lastWantAt = nowMs
         val was = active
-        active = lastWantAt != Long.MIN_VALUE && nowMs - lastWantAt <= HAKKEN_HOLD_MS
+        active = dropPart && lastWantAt != Long.MIN_VALUE && nowMs - lastWantAt <= HAKKEN_HOLD_MS
         if (!active) return
 
         // Tempo: the detector's BPM (half time doubled like the genre check, double time halved), else the kick spacing.

@@ -44,7 +44,7 @@ import kotlin.random.Random
  * of the clip per kick. The glide waits where it was.
  */
 @Composable
-internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropOf: () -> Boolean, hardstyleOf: () -> Boolean, partOf: () -> SongPart, volume: Float, playing: Boolean) {
+internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, hardstyleOf: () -> Boolean, partOf: () -> SongPart, volume: Float, playing: Boolean) {
     val context = LocalContext.current
     val names = remember {
         runCatching { context.assets.list(KOKO_DIR)?.filter { it.endsWith(".webp") }?.sorted() }
@@ -87,8 +87,8 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropO
             // Only while he is on screen, so the clip doesn't move on unseen.
             if (director.phase != DancerDirector.Phase.HIDDEN) {
                 val part = partOf()
-                hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm,
-                    director.selectedVisit, (part == SongPart.DROP || part == SongPart.ANTI_CLIMAX) && currentPlaying)
+                hakken.update(now, (part == SongPart.DROP || part == SongPart.ANTI_CLIMAX) && currentPlaying,
+                    f.heavy, f.kick, f.bpm)
             }
             val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceAtMost(.5f)
             last = now

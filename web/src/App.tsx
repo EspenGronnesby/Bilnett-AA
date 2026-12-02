@@ -6,7 +6,7 @@ import { LyricsPanel, ModeButtons } from './lyrics/LyricsPanel'
 import { useLyrics } from './lyrics/useLyrics'
 import { useVocalStartSync } from './lyrics/useVocalStartSync'
 import { useSettings } from './settings'
-import { accentOf, css, useCoverColors, type Rgb } from './ui/colors'
+import { accentOf, css, useCoverColors, useSmoothColors, type Rgb } from './ui/colors'
 import { useVideos } from './video/useVideos'
 import { VideoLayer } from './video/VideoLayer'
 import { Controls, playerProblemText } from './ui/Controls'
@@ -136,13 +136,13 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const problem = playerProblemText(now)
   const lyrics = useLyrics(track)
   const artwork = useArtworkSwap(track?.coverUrl ?? null)
-  const coverColors = useCoverColors(artwork.current)
+  const reduceMotion = useReducedMotion()
+  const coverColors = useSmoothColors(useCoverColors(artwork.current), reduceMotion)
   const accent = accentOf(coverColors)
   const videos = useVideos(track, status === 'playing', settings.videoOn)
   const showVideo = settings.videoOn && videos.current !== null && videos.shown
   // Party: the volume that drives it (Rave PC's own, or the playing device's), as the phone volume in the app.
   const partyVolume = (now.device?.volume ?? (now.source === 'local' ? settings.volume : 100)) / 100
-  const reduceMotion = useReducedMotion()
   const party = useParty({
     enabled: settings.party, source: settings.partySource, playing: status === 'playing', track,
     positionMs: now.positionMs, volume: partyVolume,
@@ -390,7 +390,7 @@ function useArtworkSwap(url: string | null) {
   useEffect(() => {
     if (!artwork.previous) return
     const previous = artwork.previous
-    const timer = window.setTimeout(() => setArtwork(old => old.previous === previous ? { ...old, previous: null } : old), 850)
+    const timer = window.setTimeout(() => setArtwork(old => old.previous === previous ? { ...old, previous: null } : old), 1_850)
     return () => clearTimeout(timer)
   }, [artwork.previous])
   return artwork

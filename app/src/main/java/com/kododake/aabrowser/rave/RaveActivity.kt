@@ -16,9 +16,11 @@ import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -1568,9 +1570,12 @@ class RaveActivity : ComponentActivity() {
             }
         }
 
-        val palette = colors
-        val hardPalette = remember(colors, warmth) {
-            (if (colors == DEFAULT_COLORS) listOf(Color.Cyan, Color(0xFFAA44FF), Color(0xFFFF44BB)) else colors).map { color ->
+        val palette = colors.mapIndexed { index, color ->
+            val animated by animateColorAsState(color, tween(1_800), label = "albumColor$index")
+            animated
+        }
+        val hardPalette = remember(palette, warmth) {
+            (if (palette == DEFAULT_COLORS) listOf(Color.Cyan, Color(0xFFAA44FF), Color(0xFFFF44BB)) else palette).map { color ->
                 val hsv = FloatArray(3)
                 android.graphics.Color.RGBToHSV((color.red*255).toInt(), (color.green*255).toInt(), (color.blue*255).toInt(), hsv)
                 hsv[1] = max(hsv[1], .7f); hsv[2] = max(hsv[2], .85f)
@@ -1629,7 +1634,7 @@ class RaveActivity : ComponentActivity() {
                 outgoingBlurredArt = null
             }
             else {
-                backdropBlend.animateTo(1f, tween(850, easing = androidx.compose.animation.core.EaseOutCubic))
+                backdropBlend.animateTo(1f, tween(1_750, easing = androidx.compose.animation.core.EaseOutCubic))
                 outgoingBlurredArt = null
             }
         }
@@ -1815,7 +1820,7 @@ class RaveActivity : ComponentActivity() {
                 SongAfterglow(coverCenter)
                 // Koko the ghost drops by now and then and does his St. James Infirmary glide (hakken in hard drops).
                 if (showKoko) androidx.compose.runtime.key(trackIdentity) {
-                    RaveDancer(Modifier.fillMaxSize(), { displayedFrame }, { partyDropOn }, { genre == Genre.HARDSTYLE }, { songPhase.part }, volume, playing)
+                    RaveDancer(Modifier.fillMaxSize(), { displayedFrame }, { genre == Genre.HARDSTYLE }, { songPhase.part }, volume, playing)
                 }
                 // Film grain: a tiled noise texture over the scene (under cover, text and buttons),
                 // moved ~15x a second by its own small clock, barely visible.
@@ -2275,9 +2280,10 @@ class RaveActivity : ComponentActivity() {
             modifier = mod,
             transitionSpec = {
                 if (motionEnabled) {
-                    (fadeIn(tween(650, easing = androidx.compose.animation.core.EaseOutCubic)) +
-                        scaleIn(initialScale = 1.035f, animationSpec = tween(650, easing = androidx.compose.animation.core.EaseOutCubic)))
-                        .togetherWith(fadeOut(tween(500)))
+                    (fadeIn(tween(1_100, easing = androidx.compose.animation.core.EaseOutCubic)) +
+                        scaleIn(initialScale = .72f, animationSpec = tween(1_100, easing = androidx.compose.animation.core.EaseOutCubic)))
+                        .togetherWith(fadeOut(tween(1_100)) +
+                            scaleOut(targetScale = .68f, animationSpec = tween(1_100, easing = androidx.compose.animation.core.EaseOutCubic)))
                 } else fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
             },
             label = "songArtwork"

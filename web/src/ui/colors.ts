@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // Colours from the album cover, like extractColors() and brighten() in the app:
 // the cover is shrunk to 24×24, the most colourful pixels with clearly different hues win.
@@ -78,4 +78,32 @@ export function useCoverColors(url: string | null): Rgb[] {
     return () => { stale = true }
   }, [url])
   return colors
+}
+
+/** Blend album colours across a track change, including the Party aura and background lights. */
+export function useSmoothColors(target: Rgb[], reducedMotion: boolean): Rgb[] {
+  const [shown, setShown] = useState(target)
+  const latest = useRef(shown)
+  latest.current = shown
+  useEffect(() => {
+    const from = latest.current
+    if (reducedMotion) { setShown(target); return }
+    if (from.every((color, i) => color.every((value, channel) => value === target[i]?.[channel]))) return
+    const start = performance.now()
+    let request = 0
+    let lastDraw = -Infinity
+    const frame = (now: number) => {
+      const progress = Math.min(1, (now - start) / 1_800)
+      if (now - lastDraw >= 40 || progress === 1) {
+        const blend = progress * progress * (3 - 2 * progress)
+        setShown(target.map((color, i) => color.map((value, channel) =>
+          Math.round((from[i]?.[channel] ?? value) * (1 - blend) + value * blend)) as Rgb))
+        lastDraw = now
+      }
+      if (progress < 1) request = requestAnimationFrame(frame)
+    }
+    request = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(request)
+  }, [target, reducedMotion])
+  return shown
 }

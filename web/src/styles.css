@@ -68,7 +68,7 @@ body {
   animation: ken-burns 32s linear infinite;
 }
 .backdrop-art { position: absolute; inset: 0; }
-.backdrop-art.outgoing { animation: artwork-backdrop-out 850ms var(--ease-out) both; }
+.backdrop-art.outgoing { animation: artwork-backdrop-out 1750ms ease-in-out both; }
 @keyframes artwork-backdrop-out { to { opacity: 0; } }
 @keyframes ken-burns {
   0%    { transform: translate(3%, 0) scale(1.2); }
@@ -143,14 +143,16 @@ body {
   background: var(--surface);
   box-shadow: 0 calc(12 * var(--u)) calc(40 * var(--u)) hsl(0 0% 0% / 0.45);
 }
-.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.cover img.cover-arriving { animation: artwork-cover-in 700ms var(--ease-out) both; }
-.cover img.cover-outgoing { position: absolute; inset: 0; z-index: 2; animation: artwork-cover-out 700ms var(--ease-out) both; }
-@keyframes artwork-cover-in { from { opacity: .2; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
-@keyframes artwork-cover-out { to { opacity: 0; } }
+.cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover img.cover-arriving { animation: artwork-cover-in 1100ms var(--ease-out) both; }
+.cover img.cover-outgoing { z-index: 2; animation: artwork-cover-out 1100ms var(--ease-out) both; }
+@keyframes artwork-cover-in { from { opacity: .35; transform: scale(.72); } to { opacity: 1; transform: scale(1); } }
+@keyframes artwork-cover-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.68); } }
+@keyframes artwork-cover-fade-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .backdrop-art.outgoing, .cover img.cover-arriving, .cover img.cover-outgoing { animation-duration: 300ms; }
   .cover img.cover-arriving { animation-name: fade-in; }
+  .cover img.cover-outgoing { animation-name: artwork-cover-fade-out; }
 }
 .cover-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--faint); font-size: calc(64 * var(--u)); }
 
@@ -189,6 +191,8 @@ body {
   .icon-pill:not(.big):hover { background: hsl(0 0% 100% / 0.18); }
 }
 
+.volume-control { display: flex; align-items: center; gap: calc(6 * var(--u)); }
+.volume-icon { flex: none; width: calc(17 * var(--u)); height: calc(17 * var(--u)); fill: currentColor; color: var(--muted); }
 .volume { width: calc(220 * var(--u)); accent-color: var(--fg); cursor: pointer; }
 
 .where { display: flex; align-items: center; gap: calc(12 * var(--u)); font-size: calc(13 * var(--u)); color: var(--faint); }

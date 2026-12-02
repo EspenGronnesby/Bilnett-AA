@@ -306,8 +306,8 @@ class WebPartyEngine(fftSize: Int = 2048) {
     fun updateKoko(nowMs: Double, playing: Boolean): Float {
         val now = nowMs.toLong()
         val visibility = dancer.update(now, playing, heavy, genre == Genre.HARDSTYLE.name, songPhase.part)
-        if (kokoVisible) hakken.update(now, playing && dropOn, heavy, kick, bpm, kokoSelected,
-            playing && (songPhase.part == SongPart.DROP || songPhase.part == SongPart.ANTI_CLIMAX))
+        if (kokoVisible) hakken.update(now,
+            playing && (songPhase.part == SongPart.DROP || songPhase.part == SongPart.ANTI_CLIMAX), heavy, kick, bpm)
         return visibility
     }
     /** Number of layers: 0 = the main shape, the rest lie behind it (the same spectrum, slower and bigger). */

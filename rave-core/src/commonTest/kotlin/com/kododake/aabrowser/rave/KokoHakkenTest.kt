@@ -60,26 +60,21 @@ class KokoHakkenTest {
         assertEquals((before + 1) % HAKKEN_CLIP_BEATS, h.frame / HAKKEN_FRAMES_PER_BEAT)
     }
 
-    @Test fun goesBackToTheGlideAfterTheDrop() {
+    @Test fun shortDipInsideTheDropKeepsTheFootwork() {
         val h = KokoHakken()
         run(h, 0L, 3_000L, dropOn = true, heavy = .9f)
-        run(h, 3_000L, 3_000L + HAKKEN_HOLD_MS / 2, dropOn = false, heavy = 0f)
+        run(h, 3_000L, 3_000L + HAKKEN_HOLD_MS / 2, dropOn = true, heavy = 0f)
         assertTrue(h.active, "a short dip keeps dancing")
-        run(h, 3_000L + HAKKEN_HOLD_MS / 2, 6_000L, dropOn = false, heavy = 0f)
+        run(h, 3_000L + HAKKEN_HOLD_MS / 2, 4_000L, dropOn = true, heavy = 0f)
         assertFalse(h.active)
     }
 
-    @Test fun selectedHardstyleVisitFinishesFootworkThenGlides() {
+    @Test fun dropEndingSwitchesStraightToTheGlide() {
         val h = KokoHakken()
-        h.update(1_000L, dropOn = false, heavy = 0f, kick = 1f, bpm = 150f,
-            selectedVisit = true, sectionDrop = true)
+        h.update(1_000L, dropPart = true, heavy = .9f, kick = 1f, bpm = 150f)
         assertTrue(h.active)
-        h.update(1_000L + HAKKEN_HOLD_MS - 1L, dropOn = false, heavy = 0f, kick = 0f, bpm = 150f,
-            selectedVisit = true, sectionDrop = false)
-        assertTrue(h.active, "short break: keep the hakken clip")
-        h.update(1_000L + HAKKEN_HOLD_MS + 1L, dropOn = false, heavy = 0f, kick = 0f, bpm = 150f,
-            selectedVisit = true, sectionDrop = false)
-        assertFalse(h.active, "no drop: return to the glide")
+        h.update(1_016L, dropPart = false, heavy = .9f, kick = 0f, bpm = 150f)
+        assertFalse(h.active, "build-up or breakdown never uses hakken")
     }
 
     @Test fun keepsDancingInTempoWhenTheKicksAreMissed() {

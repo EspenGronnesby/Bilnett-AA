@@ -70,8 +70,8 @@ class DancerDirector(firstWaitMs: Long = Random.nextLong(30_000L, 45_000L)) {
 
     private companion object {
         const val SLIDE_MS = 1200L
-        const val MIN_SELECTED_VISIT_MS = 12_000L
-        const val AFTER_SECTION_GLIDE_MS = 7_000L
+        const val MIN_SELECTED_VISIT_MS = 8_000L
+        const val AFTER_SECTION_GLIDE_MS = 2_000L
         fun easeOut(t: Float) = 1f - (1f - t).pow(3)
     }
 }

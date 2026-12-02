@@ -4947,8 +4947,8 @@ function start_0($this, next, now) {
 function Companion_9() {
   Companion_instance_9 = this;
   this.t8_1 = new Long(1200, 0);
-  this.u8_1 = new Long(12000, 0);
-  this.v8_1 = new Long(7000, 0);
+  this.u8_1 = new Long(8000, 0);
+  this.v8_1 = new Long(2000, 0);
 }
 protoOf(Companion_9).w8 = function (t) {
   // Inline function 'kotlin.math.pow' call
@@ -5027,7 +5027,7 @@ protoOf(DancerDirector).y8 = function (now, playing, heavy, hardstyle, part) {
 
       break;
     case 2:
-      if (!playing || (this.j8_1 && !musicalSection && compare(subtract(now, this.q8_1), new Long(12000, 0)) >= 0 && compare(subtract(now, this.r8_1), new Long(7000, 0)) >= 0) || (!this.j8_1 && compare(subtract(now, this.l8_1), this.p8_1) >= 0)) {
+      if (!playing || (this.j8_1 && !musicalSection && compare(subtract(now, this.q8_1), new Long(8000, 0)) >= 0 && compare(subtract(now, this.r8_1), new Long(2000, 0)) >= 0) || (!this.j8_1 && compare(subtract(now, this.l8_1), this.p8_1) >= 0)) {
         start_0(this, Phase_EXIT_getInstance(), now);
       }
 
@@ -7988,11 +7988,11 @@ function KokoHakken() {
   this.lj_1 = false;
   this.mj_1 = -1;
 }
-protoOf(KokoHakken).nj = function (nowMs, dropOn, heavy, kick, bpm, selectedVisit, sectionDrop) {
-  if (selectedVisit && sectionDrop || (!selectedVisit && dropOn && heavy >= 0.5))
+protoOf(KokoHakken).nj = function (nowMs, dropPart, heavy, kick, bpm) {
+  if (dropPart && heavy >= 0.55)
     this.hj_1 = nowMs;
   var was = this.fj_1;
-  this.fj_1 = (!equalsLong(this.hj_1, new Long(0, -2147483648)) && compare(subtract(nowMs, this.hj_1), new Long(2400, 0)) <= 0);
+  this.fj_1 = (dropPart && !equalsLong(this.hj_1, new Long(0, -2147483648)) && compare(subtract(nowMs, this.hj_1), new Long(600, 0)) <= 0);
   if (!this.fj_1)
     return Unit_instance;
   var beatBpm = bpm <= 0.0 ? 0.0 : bpm < 110.0 ? bpm * 2.0 : bpm > 250.0 ? bpm / 2.0 : bpm;
@@ -10751,7 +10751,7 @@ protoOf(WebPartyEngine).updateKoko = function (nowMs, playing) {
   var now = numberToLong(nowMs);
   var visibility = this.pr_1.y8(now, playing, this.heavy, this.genre === 'HARDSTYLE', this.jq_1.td_1);
   if (this.kokoVisible) {
-    this.or_1.nj(now, playing && this.dropOn, this.heavy, this.kick, this.bpm, this.kokoSelected, playing && (this.jq_1.td_1.equals(SongPart_DROP_getInstance()) || this.jq_1.td_1.equals(SongPart_ANTI_CLIMAX_getInstance())));
+    this.or_1.nj(now, playing && (this.jq_1.td_1.equals(SongPart_DROP_getInstance()) || this.jq_1.td_1.equals(SongPart_ANTI_CLIMAX_getInstance())), this.heavy, this.kick, this.bpm);
   }
   return visibility;
 };
