@@ -59,9 +59,8 @@ export function TrackChange({ now, color, energetic, remoteQueue }: {
       style={{ background: 'radial-gradient(ellipse at center, ' + wash.from + ' 0%, ' + (wash.to || color) + ' 45%, transparent 85%)' }}
       onAnimationEnd={() => setWash(null)} />}
     {next && <aside className="next-song">
-      <small>NESTE</small>
       {next.coverUrl ? <img src={next.coverUrl} alt="" /> : <div className="next-song-cover" aria-hidden>♫</div>}
-      <div><strong>{next.title}</strong><span>{next.artist}</span></div>
+      <div className="next-song-info"><small>NESTE</small><strong>{next.title}</strong><span>{next.artist}</span></div>
     </aside>}
   </>
 }
