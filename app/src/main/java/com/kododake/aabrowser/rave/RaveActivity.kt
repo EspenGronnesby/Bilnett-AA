@@ -2084,34 +2084,30 @@ class RaveActivity : ComponentActivity() {
                 }
             }
         }
-        val cardShape = RoundedCornerShape(14.u)
+        val cardShape = RoundedCornerShape(12.u)
         Column(
-            modifier.widthIn(max = 156.u)
-                .shadow(12.u, cardShape, ambientColor = Color(0x334E8DFF), spotColor = Color(0x664E8DFF))
+            modifier.widthIn(max = 116.u)
+                .shadow(8.u, cardShape, ambientColor = Color(0x164E8DFF), spotColor = Color(0x334E8DFF))
                 .clip(cardShape)
-                .background(Brush.verticalGradient(listOf(Color(0xE0474D5E), Color(0xE6191B26))))
-                .border(1.dp, Brush.verticalGradient(listOf(Color(0x73FFFFFF), Color(0x22FFFFFF))), cardShape)
-                .padding(horizontal = 10.u, vertical = 8.u),
+                .background(Brush.verticalGradient(listOf(Color(0x66474D5E), Color(0x80191B26))))
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x16FFFFFF))), cardShape)
+                .padding(horizontal = 8.u, vertical = 6.u),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("NESTE", fontSize = 10.us, fontWeight = FontWeight.SemiBold, color = Color(0xB3F5F2EC))
-            Spacer(Modifier.height(5.u))
-            Box(Modifier.size(42.u).clip(RoundedCornerShape(7.u))
-                .background(Color(0xFF343439)), contentAlignment = Alignment.Center) {
+            Text("NESTE", fontSize = 9.us, fontWeight = FontWeight.SemiBold, color = Color(0xCCF5F2EC))
+            Spacer(Modifier.height(3.u))
+            Box(Modifier.size(32.u).clip(RoundedCornerShape(6.u))
+                .background(Color(0x66343439)), contentAlignment = Alignment.Center) {
                 if (cover != null) Image(cover!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(Icons.Rounded.MusicNote, null, tint = Color(0xB3F5F2EC), modifier = Modifier.size(22.u))
+                else Icon(Icons.Rounded.MusicNote, null, tint = Color(0xCCF5F2EC), modifier = Modifier.size(18.u))
             }
-            Spacer(Modifier.height(5.u))
-            Text(next.title.toString(), fontSize = 12.us, fontWeight = FontWeight.SemiBold,
+            Spacer(Modifier.height(3.u))
+            Text(next.title.toString(), fontSize = 10.us, fontWeight = FontWeight.SemiBold,
                 color = Color.White, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             next.subtitle?.takeIf { it.isNotBlank() }?.let {
-                Text(it.toString(), fontSize = 10.us, color = Color(0xB3F5F2EC),
+                Text(it.toString(), fontSize = 9.us, color = Color(0xCCF5F2EC),
                     textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Spacer(Modifier.height(6.u))
-            Box(Modifier.width(72.u).height(3.u).clip(RoundedCornerShape(100))
-                .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xFF79DCFF),
-                    Color(0xFF9B7CFF), Color.Transparent))))
         }
     }
 
