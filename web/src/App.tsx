@@ -4,6 +4,7 @@ import { useNowPlaying, type NowPlaying as Now } from './spotify/nowPlaying'
 import type { Track } from './spotify/playback'
 import { LyricsPanel, ModeButtons } from './lyrics/LyricsPanel'
 import { useLyrics } from './lyrics/useLyrics'
+import { useVocalStartSync } from './lyrics/useVocalStartSync'
 import { useSettings } from './settings'
 import { accentOf, css, useCoverColors, type Rgb } from './ui/colors'
 import { useVideos } from './video/useVideos'
@@ -134,7 +135,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const autoHide = settings.autoHide && !settingsOpen
   const problem = playerProblemText(now)
   const lyrics = useLyrics(track)
-  const coverColors = useCoverColors(track?.coverUrl ?? null)
+  const artwork = useArtworkSwap(track?.coverUrl ?? null)
+  const coverColors = useCoverColors(artwork.current)
   const accent = accentOf(coverColors)
   const videos = useVideos(track, status === 'playing', settings.videoOn)
   const showVideo = settings.videoOn && videos.current !== null && videos.shown
@@ -152,6 +154,9 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
     trainerAuto: settings.trainerAuto, trainerReaction: settings.trainerReaction,
   })
   usePartyFx(party.engine, settings.partyFx)
+  const deviceType = now.device?.type ?? 'Computer'
+  const offsetMs = settings.lyricsOffsets[deviceType] ?? 0
+  const automaticLyricsOffset = useVocalStartSync(track?.id ?? null, lyrics, party, status === 'playing', now.positionMs, offsetMs)
   const trainer = useAnalysis()
   const zoneHeight = useZoneHeight()
   const dockHeight = useDockHeight()
@@ -200,7 +205,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       style={{ '--cover-factor': (variant?.cover ?? 100) / 100, '--title-unit': `${dp * (variant?.title ?? 100) / 100}px`,
         '--clock-unit': `${dp * (variant?.clock ?? 100) / 100}px`, '--section-a': `${variant?.split ?? 50}fr`,
         '--section-b': `${100 - (variant?.split ?? 50)}fr`, '--section-share': `${variant?.split ?? 50}%`, '--split': (variant?.split ?? 50) / 100,'--u-page' : `${dp}px`, '--u-lyrics': `${dp * settings.lyricsScale / 100}px`, '--lyrics-scale': settings.lyricsScale / 100, '--dim': settings.dim / 50 } as CSSProperties}>
-      <Backdrop url={cover} colors={coverColors} covered={showVideo} party={party.on} />
+      <Backdrop url={cover} outgoingUrl={artwork.previous} colors={coverColors} covered={showVideo} party={party.on} />
       {party.on && <PartyScene party={party} palette={coverColors} hasCover={hasCover} />}
       {settings.videoOn && videos.current && (
         <VideoLayer key={videos.current.url} url={videos.current.url} playing={status === 'playing'}
@@ -256,17 +261,15 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       : <MessageBody title="Spill noe i Spotify" text={problem ?? 'Rave viser det som spilles på PC-en eller telefonen.'} />)
   }
 
-  const deviceType = now.device?.type ?? 'Computer'
-  const offsetMs = settings.lyricsOffsets[deviceType] ?? 0
   const lyricsOn = settings.showLyrics && track.kind === 'track'
   // «Bass-puls» and the word hits follow the music while Party listens (as the app's lyricsPulse).
   const pulse = () => (party.on ? Math.max(party.engine.kick, party.engine.bass * 0.6) : 0)
   const panel = (align: 'center' | 'start') => (
-    <LyricsPanel lyrics={lyrics} positionMs={now.positionMs} offsetMs={offsetMs} settings={settings}
+    <LyricsPanel lyrics={lyrics} positionMs={now.positionMs} offsetMs={offsetMs + automaticLyricsOffset} settings={settings}
       update={updateFromLyrics} accent={accent} pulse={pulse} align={align} />
   )
   const cover = (
-    <Cover url={track.coverUrl} party={party}
+    <Cover url={artwork.current} outgoingUrl={artwork.previous} party={party}
       fx={party.on && <PartyCoverFx party={party} palette={coverColors} hasCover={hasCover} dp={dp} />} />
   )
 
@@ -313,7 +316,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
         <button className="pill banner" onClick={now.controls.unlock}>Trykk for å starte lyden</button>
       )}
     </>,
-    track.coverUrl,
+    artwork.current,
   )
 }
 
@@ -328,11 +331,12 @@ const GEAR = 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a
  * 32 s round), three soft lights in the cover's colours drifting on their own paths, and a
  * vignette. All CSS animation, so it costs next to nothing to draw.
  */
-function Backdrop({ url, colors, covered, party }: { url: string | null; colors: Rgb[]; covered: boolean; party: boolean }) {
+function Backdrop({ url, outgoingUrl, colors, covered, party }: { url: string | null; outgoingUrl: string | null; colors: Rgb[]; covered: boolean; party: boolean }) {
   // Under a playing video the background can't be seen: stop its animations (saves the GPU).
   return (
-    <div className={`backdrop${url ? ' with-cover' : ''}${covered ? ' covered' : ''}${party ? ' party' : ''}`} data-shake="overscan" aria-hidden>
-      {url && <img src={url} alt="" />}
+    <div className={`backdrop${url || outgoingUrl ? ' with-cover' : ''}${covered ? ' covered' : ''}${party ? ' party' : ''}`} data-shake="overscan" aria-hidden>
+      {url && <div className="backdrop-art"><img src={url} alt="" /></div>}
+      {outgoingUrl && <div className="backdrop-art outgoing" key={outgoingUrl}><img src={outgoingUrl} alt="" /></div>}
       <div className="lights">
         {colors.slice(0, 3).map((c, i) => (
           // Same phase offset per light as the app (a = t + i·2.1 over a 32 s round).
@@ -347,7 +351,7 @@ function Backdrop({ url, colors, covered, party }: { url: string | null; colors:
   )
 }
 
-function Cover({ url, party, fx }: { url: string | null; party?: Party; fx?: ReactNode }) {
+function Cover({ url, outgoingUrl, party, fx }: { url: string | null; outgoingUrl: string | null; party?: Party; fx?: ReactNode }) {
   // 5 quick taps on the cover switch Party on/off, as in the app.
   const taps = useRef({ count: 0, first: 0 })
   const tap = () => {
@@ -360,10 +364,36 @@ function Cover({ url, party, fx }: { url: string | null; party?: Party; fx?: Rea
     <div className="cover-wrap" data-party-cover data-shake={party?.on ? '' : undefined} onClick={tap}>
       {fx}
       <div className="cover">
-        {url ? <img src={url} alt="" /> : <div className="cover-empty">♪</div>}
+        {url ? <img key={url} className={outgoingUrl ? 'cover-arriving' : undefined} src={url} alt="" /> : <div className="cover-empty">♪</div>}
+        {outgoingUrl && <img className="cover-outgoing" key={outgoingUrl} src={outgoingUrl} alt="" />}
       </div>
     </div>
   )
+}
+
+/** Keep the old artwork visible until the next image is loaded, then blend the two. */
+function useArtworkSwap(url: string | null) {
+  const [artwork, setArtwork] = useState<{ current: string | null; previous: string | null }>({ current: url, previous: null })
+  useEffect(() => {
+    if (artwork.current === url) return
+    let cancelled = false
+    const show = () => { if (!cancelled) setArtwork(old => old.current === url ? old : { current: url, previous: old.current }) }
+    if (!url) show()
+    else {
+      const image = new Image()
+      image.onload = show
+      image.onerror = show
+      image.src = url
+    }
+    return () => { cancelled = true }
+  }, [url, artwork.current])
+  useEffect(() => {
+    if (!artwork.previous) return
+    const previous = artwork.previous
+    const timer = window.setTimeout(() => setArtwork(old => old.previous === previous ? { ...old, previous: null } : old), 850)
+    return () => clearTimeout(timer)
+  }, [artwork.previous])
+  return artwork
 }
 
 /**

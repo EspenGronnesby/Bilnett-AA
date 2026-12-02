@@ -135,13 +135,13 @@ initMetadataForClass(AbstractCollection, 'AbstractCollection', VOID, VOID, [Coll
 initMetadataForClass(AbstractMutableCollection, 'AbstractMutableCollection', VOID, AbstractCollection, [Collection]);
 initMetadataForClass(IteratorImpl, 'IteratorImpl');
 initMetadataForClass(ListIteratorImpl, 'ListIteratorImpl', VOID, IteratorImpl);
-initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [Collection, KtList]);
+initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [KtList, Collection]);
 initMetadataForInterface(RandomAccess, 'RandomAccess');
 initMetadataForClass(SubList, 'SubList', VOID, AbstractMutableList, [RandomAccess]);
-initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [Collection, KtSet]);
+initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [KtSet, Collection]);
 initMetadataForCompanion(Companion_1);
-initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [Collection, KtList, RandomAccess]);
-initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [Collection, KtSet]);
+initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [KtList, Collection, RandomAccess]);
+initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [KtSet, Collection]);
 initMetadataForCompanion(Companion_2);
 initMetadataForClass(Itr, 'Itr');
 initMetadataForClass(KeysItr, 'KeysItr', VOID, Itr);
@@ -184,7 +184,7 @@ function containsAllEntries(m) {
 }
 initMetadataForInterface(InternalMap, 'InternalMap');
 initMetadataForClass(InternalHashMap, 'InternalHashMap', InternalHashMap_init_$Create$, VOID, [InternalMap]);
-initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [Collection, KtSet]);
+initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [KtSet, Collection]);
 initMetadataForClass(Exception, 'Exception', Exception_init_$Create$, Error);
 initMetadataForClass(RuntimeException, 'RuntimeException', RuntimeException_init_$Create$, Exception);
 initMetadataForClass(UnsupportedOperationException, 'UnsupportedOperationException', UnsupportedOperationException_init_$Create$, RuntimeException);
@@ -268,9 +268,11 @@ initMetadataForClass(PartySettings, 'PartySettings', PartySettings);
 initMetadataForClass(PcmFft, 'PcmFft');
 initMetadataForObject(RaveLog, 'RaveLog');
 initMetadataForClass(SongListener, 'SongListener', SongListener);
+initMetadataForClass(VocalStartAligner, 'VocalStartAligner', VocalStartAligner);
 initMetadataForClass(GenreLook, 'GenreLook', GenreLook);
 initMetadataForObject(GenreRules, 'GenreRules');
 initMetadataForClass(WebPartyEngine, 'WebPartyEngine', WebPartyEngine);
+initMetadataForClass(WebVocalStartAligner, 'WebVocalStartAligner', WebVocalStartAligner);
 //endregion
 function CharSequence() {
 }
@@ -3297,6 +3299,9 @@ function arrayCopyResize(source, newSize, defaultValue) {
     }
   }
   return result;
+}
+function abs_0(n) {
+  return compare(n, new Long(0, 0)) < 0 ? negate(n) : n;
 }
 function roundToLong(_this__u8e3s4) {
   var tmp;
@@ -9738,6 +9743,74 @@ function _init_properties_SongListener_kt__8i8fex() {
     MODEL_LAGS = new Int32Array([2, 4, 8]);
   }
 }
+function VocalStartAligner() {
+  this.zo_1 = 0;
+  this.ap_1 = false;
+  this.bp_1 = new Long(-1, -1);
+  this.cp_1 = new Long(-1, -1);
+  this.dp_1 = new Long(-1, -1);
+  this.ep_1 = false;
+}
+protoOf(VocalStartAligner).d9 = function () {
+  this.zo_1 = 0;
+  this.ap_1 = false;
+  this.bp_1 = new Long(-1, -1);
+  this.cp_1 = new Long(-1, -1);
+  this.dp_1 = new Long(-1, -1);
+  this.ep_1 = false;
+};
+protoOf(VocalStartAligner).fp = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
+  if (this.ap_1 || compare(firstLineMs, new Long(0, 0)) < 0)
+    return this.zo_1;
+  if (compare(this.dp_1, new Long(0, 0)) >= 0 && compare(abs_0(subtract(positionMs, this.dp_1)), new Long(1500, 0)) > 0) {
+    this.ap_1 = true;
+    return this.zo_1;
+  }
+  this.dp_1 = positionMs;
+  var hit = vocalHit >= 0.8;
+  var credible = vocal >= 0.35 && screech < 0.25;
+  var onset = hit && !this.ep_1 && credible;
+  this.ep_1 = hit;
+  if (compare(positionMs, subtract(firstLineMs, new Long(600, 0))) < 0)
+    return this.zo_1;
+  if (compare(positionMs, add(firstLineMs, new Long(4500, 0))) > 0) {
+    this.ap_1 = true;
+    return this.zo_1;
+  }
+  if (compare(positionMs, add(firstLineMs, new Long(350, 0))) <= 0 && credible && (onset || vocal >= 0.6)) {
+    this.ap_1 = true;
+    return this.zo_1;
+  }
+  if (compare(positionMs, add(firstLineMs, new Long(350, 0))) < 0)
+    return this.zo_1;
+  if (compare(this.bp_1, new Long(0, 0)) < 0) {
+    if (onset)
+      this.bp_1 = positionMs;
+    return this.zo_1;
+  }
+  if (vocal >= 0.65 && screech < 0.25) {
+    if (compare(this.cp_1, new Long(0, 0)) < 0)
+      this.cp_1 = positionMs;
+  } else
+    this.cp_1 = new Long(-1, -1);
+  var tmp;
+  if (onset) {
+    var containsArg = subtract(positionMs, this.bp_1);
+    tmp = compare(new Long(120, 0), containsArg) <= 0 ? compare(containsArg, new Long(1200, 0)) <= 0 : false;
+  } else {
+    tmp = false;
+  }
+  var secondOnset = tmp;
+  var sustainedVoice = compare(this.cp_1, new Long(0, 0)) >= 0 && compare(subtract(positionMs, this.cp_1), new Long(250, 0)) >= 0;
+  if (secondOnset || sustainedVoice) {
+    this.zo_1 = convertToInt(coerceIn(subtract(this.bp_1, firstLineMs), new Long(0, 0), new Long(4000, 0)));
+    this.ap_1 = true;
+  } else if (compare(subtract(positionMs, this.bp_1), new Long(1200, 0)) > 0) {
+    this.bp_1 = new Long(-1, -1);
+    this.cp_1 = new Long(-1, -1);
+  }
+  return this.zo_1;
+};
 function volumeGain(volume) {
   // Inline function 'kotlin.math.pow' call
   var this_0 = coerceIn_0(volume, 0.0, 1.0);
@@ -9762,29 +9835,29 @@ function GenreLook(kick, spike, particles, shake, strobe, swayX, swayRot, bounce
   swayRot = swayRot === VOID ? 0.0 : swayRot;
   bounceY = bounceY === VOID ? 0.0 : bounceY;
   warmth = warmth === VOID ? 0.0 : warmth;
-  this.zo_1 = kick;
-  this.ap_1 = spike;
-  this.bp_1 = particles;
-  this.cp_1 = shake;
-  this.dp_1 = strobe;
-  this.ep_1 = swayX;
-  this.fp_1 = swayRot;
-  this.gp_1 = bounceY;
-  this.hp_1 = warmth;
+  this.gp_1 = kick;
+  this.hp_1 = spike;
+  this.ip_1 = particles;
+  this.jp_1 = shake;
+  this.kp_1 = strobe;
+  this.lp_1 = swayX;
+  this.mp_1 = swayRot;
+  this.np_1 = bounceY;
+  this.op_1 = warmth;
 }
 protoOf(GenreLook).toString = function () {
-  return 'GenreLook(kick=' + this.zo_1 + ', spike=' + this.ap_1 + ', particles=' + this.bp_1 + ', shake=' + this.cp_1 + ', strobe=' + this.dp_1 + ', swayX=' + this.ep_1 + ', swayRot=' + this.fp_1 + ', bounceY=' + this.gp_1 + ', warmth=' + this.hp_1 + ')';
+  return 'GenreLook(kick=' + this.gp_1 + ', spike=' + this.hp_1 + ', particles=' + this.ip_1 + ', shake=' + this.jp_1 + ', strobe=' + this.kp_1 + ', swayX=' + this.lp_1 + ', swayRot=' + this.mp_1 + ', bounceY=' + this.np_1 + ', warmth=' + this.op_1 + ')';
 };
 protoOf(GenreLook).hashCode = function () {
-  var result = this.zo_1 == null ? 0 : getNumberHashCode(this.zo_1);
-  result = imul_0(result, 31) + getNumberHashCode(this.ap_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.bp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.cp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.dp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.ep_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.fp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.gp_1) | 0;
+  var result = this.gp_1 == null ? 0 : getNumberHashCode(this.gp_1);
   result = imul_0(result, 31) + getNumberHashCode(this.hp_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.ip_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.jp_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.kp_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.lp_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.mp_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.np_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.op_1) | 0;
   return result;
 };
 protoOf(GenreLook).equals = function (other) {
@@ -9792,30 +9865,30 @@ protoOf(GenreLook).equals = function (other) {
     return true;
   if (!(other instanceof GenreLook))
     return false;
-  if (!equals(this.zo_1, other.zo_1))
-    return false;
-  if (!equals(this.ap_1, other.ap_1))
-    return false;
-  if (!equals(this.bp_1, other.bp_1))
-    return false;
-  if (!equals(this.cp_1, other.cp_1))
-    return false;
-  if (!equals(this.dp_1, other.dp_1))
-    return false;
-  if (!equals(this.ep_1, other.ep_1))
-    return false;
-  if (!equals(this.fp_1, other.fp_1))
-    return false;
   if (!equals(this.gp_1, other.gp_1))
     return false;
   if (!equals(this.hp_1, other.hp_1))
     return false;
+  if (!equals(this.ip_1, other.ip_1))
+    return false;
+  if (!equals(this.jp_1, other.jp_1))
+    return false;
+  if (!equals(this.kp_1, other.kp_1))
+    return false;
+  if (!equals(this.lp_1, other.lp_1))
+    return false;
+  if (!equals(this.mp_1, other.mp_1))
+    return false;
+  if (!equals(this.np_1, other.np_1))
+    return false;
+  if (!equals(this.op_1, other.op_1))
+    return false;
   return true;
 };
 function GenreRules() {
-  this.ip_1 = 0.25;
+  this.pp_1 = 0.25;
 }
-protoOf(GenreRules).jp = function (f, now) {
+protoOf(GenreRules).qp = function (f, now) {
   var p = f.fa_1;
   if (p <= 0.0 || compare(f.ea_1, new Long(0, 0)) <= 0 || toNumber(subtract(now, f.ea_1)) > p * 2.0)
     return null;
@@ -9823,8 +9896,8 @@ protoOf(GenreRules).jp = function (f, now) {
   var this_0 = subtract(now, f.ea_1);
   return (toNumber(this_0) / p % 1.0 + 1.0) % 1.0;
 };
-protoOf(GenreRules).kp = function (f, now) {
-  var tmp0_safe_receiver = this.jp(f, now);
+protoOf(GenreRules).rp = function (f, now) {
+  var tmp0_safe_receiver = this.qp(f, now);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
@@ -9834,7 +9907,7 @@ protoOf(GenreRules).kp = function (f, now) {
   }
   return tmp;
 };
-protoOf(GenreRules).lp = function (genre, edm, f, halfPulse, fullPulse, now) {
+protoOf(GenreRules).sp = function (genre, edm, f, halfPulse, fullPulse, now) {
   var tmp;
   switch (genre.z_1) {
     case 1:
@@ -9842,7 +9915,7 @@ protoOf(GenreRules).lp = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook((halfPulse == null ? f.k9_1 : halfPulse) * strong, VOID, 1.0 + 0.6 * f.q9_1, VOID, 0.0);
       break;
     case 6:
-      var ph = this.kp(f, now);
+      var ph = this.rp(f, now);
       var tmp_0;
       if (ph == null) {
         tmp_0 = 0.0;
@@ -9857,7 +9930,7 @@ protoOf(GenreRules).lp = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook(VOID, VOID, VOID, 0.0, 0.0, s, tmp2_swayRot, VOID, 1.0);
       break;
     case 7:
-      var ph_0 = this.kp(f, now);
+      var ph_0 = this.rp(f, now);
       var tmp4_bounceY = fullPulse == null ? f.k9_1 : fullPulse;
       var tmp_1;
       if (ph_0 == null) {
@@ -9875,7 +9948,7 @@ protoOf(GenreRules).lp = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook(VOID, VOID, VOID, 0.0, 0.0);
       break;
     case 3:
-      tmp = edm == null ? new GenreLook() : new GenreLook(edm.pp_1 ? halfPulse : null, edm.sp_1, edm.qp_1, edm.rp_1, edm.tp_1);
+      tmp = edm == null ? new GenreLook() : new GenreLook(edm.wp_1 ? halfPulse : null, edm.zp_1, edm.xp_1, edm.yp_1, edm.aq_1);
       break;
     default:
       tmp = new GenreLook();
@@ -9883,7 +9956,7 @@ protoOf(GenreRules).lp = function (genre, edm, f, halfPulse, fullPulse, now) {
   }
   return tmp;
 };
-protoOf(GenreRules).up = function (strength) {
+protoOf(GenreRules).bq = function (strength) {
   return 0.4 + 1.2 * coerceIn_0(strength, 0.0, 1.0);
 };
 var GenreRules_instance;
@@ -9961,7 +10034,7 @@ function raveCoreVersion() {
   return 1;
 }
 function _get_strength__jhduay($this) {
-  var tmp0_elvis_lhs = $this.qq_1;
+  var tmp0_elvis_lhs = $this.xq_1;
   return tmp0_elvis_lhs == null ? 0.5 : tmp0_elvis_lhs;
 }
 function tick$blend(mix, a, b) {
@@ -9978,39 +10051,39 @@ function tick$eased(dt, from, goal, attackS, releaseS) {
 }
 function WebPartyEngine(fftSize) {
   fftSize = fftSize === VOID ? 2048 : fftSize;
-  this.vp_1 = new PcmFft(fftSize);
-  this.wp_1 = new HardstyleAudio();
-  this.xp_1 = new GenreDetector();
-  this.yp_1 = new HardstyleStructure();
-  this.zp_1 = new SongListener();
-  this.aq_1 = new HardSubDetector();
-  this.bq_1 = new BeatClock();
-  this.cq_1 = new BeatClock();
-  this.dq_1 = new FlashBudget();
-  this.eq_1 = Random_0(7);
-  this.fq_1 = new HardstyleFrame();
-  this.gq_1 = new Long(0, 0);
-  this.hq_1 = new HardstyleFrame();
-  this.iq_1 = new Float32Array(48);
-  this.jq_1 = 0.0;
-  this.kq_1 = new OrbGeometry();
-  this.lq_1 = new Float32Array(96);
-  this.mq_1 = 0.0;
-  this.nq_1 = 0.0;
-  this.oq_1 = 0.0;
-  this.pq_1 = 1.0;
-  this.qq_1 = null;
-  this.rq_1 = null;
-  this.sq_1 = HardSub_RAW_getInstance();
+  this.cq_1 = new PcmFft(fftSize);
+  this.dq_1 = new HardstyleAudio();
+  this.eq_1 = new GenreDetector();
+  this.fq_1 = new HardstyleStructure();
+  this.gq_1 = new SongListener();
+  this.hq_1 = new HardSubDetector();
+  this.iq_1 = new BeatClock();
+  this.jq_1 = new BeatClock();
+  this.kq_1 = new FlashBudget();
+  this.lq_1 = Random_0(7);
+  this.mq_1 = new HardstyleFrame();
+  this.nq_1 = new Long(0, 0);
+  this.oq_1 = new HardstyleFrame();
+  this.pq_1 = new Float32Array(48);
+  this.qq_1 = 0.0;
+  this.rq_1 = new OrbGeometry();
+  this.sq_1 = new Float32Array(96);
   this.tq_1 = 0.0;
-  this.uq_1 = SongPart_INTRO_getInstance();
-  this.vq_1 = new Long(0, 0);
-  this.wq_1 = false;
-  this.xq_1 = new Long(-10000, -1);
-  this.yq_1 = new Long(-10000, -1);
-  this.zq_1 = 0;
-  this.ar_1 = new PartySettings();
-  this.br_1 = 0.0;
+  this.uq_1 = 0.0;
+  this.vq_1 = 0.0;
+  this.wq_1 = 1.0;
+  this.xq_1 = null;
+  this.yq_1 = null;
+  this.zq_1 = HardSub_RAW_getInstance();
+  this.ar_1 = 0.0;
+  this.br_1 = SongPart_INTRO_getInstance();
+  this.cr_1 = new Long(0, 0);
+  this.dr_1 = false;
+  this.er_1 = new Long(-10000, -1);
+  this.fr_1 = new Long(-10000, -1);
+  this.gr_1 = 0;
+  this.hr_1 = new PartySettings();
+  this.ir_1 = 0.0;
   this.genre = 'HARDSTYLE';
   this.genreLabel = Genre_HARDSTYLE_getInstance().ua_1;
   this.genreAnnouncedAt = 0.0;
@@ -10051,142 +10124,142 @@ function WebPartyEngine(fftSize) {
   this.dropOn = false;
   this.particleDrift = 1.0;
   this.edgeGlow = 0.0;
-  this.cr_1 = 0.0;
+  this.jr_1 = 0.0;
   this.hearing = false;
   this.coverScale = 1.0;
-  this.dr_1 = new KokoHakken();
-  this.er_1 = new DancerDirector();
+  this.kr_1 = new KokoHakken();
+  this.lr_1 = new DancerDirector();
 }
-protoOf(WebPartyEngine).fr = function () {
-  return this.vp_1.tm_1;
-};
-protoOf(WebPartyEngine).gr = function () {
-  return this.genre;
-};
-protoOf(WebPartyEngine).hr = function () {
-  return this.genreLabel;
-};
-protoOf(WebPartyEngine).ir = function () {
-  return this.genreAnnouncedAt;
-};
-protoOf(WebPartyEngine).jr = function () {
-  return this.partName;
-};
-protoOf(WebPartyEngine).kr = function () {
-  return this.partLabel;
-};
-protoOf(WebPartyEngine).lr = function () {
-  return this.partLabelAt;
-};
 protoOf(WebPartyEngine).mr = function () {
-  return this.vibe;
+  return this.cq_1.tm_1;
 };
 protoOf(WebPartyEngine).nr = function () {
-  return this.vibeLive;
+  return this.genre;
 };
 protoOf(WebPartyEngine).or = function () {
-  return this.vibeAuto;
+  return this.genreLabel;
 };
 protoOf(WebPartyEngine).pr = function () {
-  return this.rockness;
+  return this.genreAnnouncedAt;
 };
 protoOf(WebPartyEngine).qr = function () {
-  return this.phaseLevel;
+  return this.partName;
 };
 protoOf(WebPartyEngine).rr = function () {
-  return this.visualTime;
+  return this.partLabel;
 };
 protoOf(WebPartyEngine).sr = function () {
-  return this.audioIntensity;
+  return this.partLabelAt;
 };
 protoOf(WebPartyEngine).tr = function () {
-  return this.dropLook;
+  return this.vibe;
 };
 protoOf(WebPartyEngine).ur = function () {
-  return this.warmth;
+  return this.vibeLive;
 };
 protoOf(WebPartyEngine).vr = function () {
-  return this.dip;
+  return this.vibeAuto;
 };
 protoOf(WebPartyEngine).wr = function () {
-  return this.dropHit;
+  return this.rockness;
 };
 protoOf(WebPartyEngine).xr = function () {
-  return this.breath;
+  return this.phaseLevel;
 };
 protoOf(WebPartyEngine).yr = function () {
-  return this.grade;
+  return this.visualTime;
 };
 protoOf(WebPartyEngine).zr = function () {
-  return this.shakeX;
+  return this.audioIntensity;
 };
 protoOf(WebPartyEngine).as = function () {
-  return this.shakeY;
+  return this.dropLook;
 };
 protoOf(WebPartyEngine).bs = function () {
-  return this.shakeRotation;
+  return this.warmth;
 };
 protoOf(WebPartyEngine).cs = function () {
-  return this.bounceY;
+  return this.dip;
 };
 protoOf(WebPartyEngine).ds = function () {
+  return this.dropHit;
+};
+protoOf(WebPartyEngine).es = function () {
+  return this.breath;
+};
+protoOf(WebPartyEngine).fs = function () {
+  return this.grade;
+};
+protoOf(WebPartyEngine).gs = function () {
+  return this.shakeX;
+};
+protoOf(WebPartyEngine).hs = function () {
+  return this.shakeY;
+};
+protoOf(WebPartyEngine).is = function () {
+  return this.shakeRotation;
+};
+protoOf(WebPartyEngine).js = function () {
+  return this.bounceY;
+};
+protoOf(WebPartyEngine).ks = function () {
   return this.aberration;
 };
 protoOf(WebPartyEngine).om = function () {
   return this.strobe;
 };
-protoOf(WebPartyEngine).es = function () {
+protoOf(WebPartyEngine).ls = function () {
   return this.strobeColor;
 };
-protoOf(WebPartyEngine).fs = function () {
+protoOf(WebPartyEngine).ms = function () {
   return this.heavyFlash;
 };
-protoOf(WebPartyEngine).gs = function () {
+protoOf(WebPartyEngine).ns = function () {
   return this.partyHit;
 };
-protoOf(WebPartyEngine).hs = function () {
+protoOf(WebPartyEngine).os = function () {
   return this.subGlow;
 };
-protoOf(WebPartyEngine).is = function () {
+protoOf(WebPartyEngine).ps = function () {
   return this.screechTint;
 };
-protoOf(WebPartyEngine).js = function () {
+protoOf(WebPartyEngine).qs = function () {
   return this.flashesPerSecond;
 };
-protoOf(WebPartyEngine).ks = function () {
+protoOf(WebPartyEngine).rs = function () {
   return this.spike;
 };
-protoOf(WebPartyEngine).ls = function () {
+protoOf(WebPartyEngine).ss = function () {
   return this.particles;
 };
-protoOf(WebPartyEngine).ms = function () {
+protoOf(WebPartyEngine).ts = function () {
   return this.shakeAmount;
 };
-protoOf(WebPartyEngine).ns = function () {
+protoOf(WebPartyEngine).us = function () {
   return this.strobeAmount;
 };
-protoOf(WebPartyEngine).os = function () {
+protoOf(WebPartyEngine).vs = function () {
   return this.density;
 };
-protoOf(WebPartyEngine).ps = function () {
+protoOf(WebPartyEngine).ws = function () {
   return this.softness;
 };
-protoOf(WebPartyEngine).qs = function () {
+protoOf(WebPartyEngine).xs = function () {
   return this.dropOn;
 };
-protoOf(WebPartyEngine).rs = function () {
+protoOf(WebPartyEngine).ys = function () {
   return this.particleDrift;
 };
-protoOf(WebPartyEngine).ss = function () {
+protoOf(WebPartyEngine).zs = function () {
   return 60;
 };
-protoOf(WebPartyEngine).ts = function () {
+protoOf(WebPartyEngine).at = function () {
   return 120;
 };
 protoOf(WebPartyEngine).mm = function () {
-  return convertToInt(this.ar_1.mm());
+  return convertToInt(this.hr_1.mm());
 };
-protoOf(WebPartyEngine).us = function () {
+protoOf(WebPartyEngine).bt = function () {
   // Inline function 'kotlin.collections.map' call
   var this_0 = get_entries_0();
   // Inline function 'kotlin.collections.mapTo' call
@@ -10206,7 +10279,7 @@ protoOf(WebPartyEngine).setPartyFx = function (key, value) {
     null;
   else {
     // Inline function 'kotlin.let' call
-    this.ar_1.im(tmp0_safe_receiver, value);
+    this.hr_1.im(tmp0_safe_receiver, value);
   }
 };
 protoOf(WebPartyEngine).partyFx = function (key) {
@@ -10216,7 +10289,7 @@ protoOf(WebPartyEngine).partyFx = function (key) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = this.ar_1.hm(tmp0_safe_receiver);
+    tmp = this.hr_1.hm(tmp0_safe_receiver);
   }
   var tmp1_elvis_lhs = tmp;
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
@@ -10227,7 +10300,7 @@ protoOf(WebPartyEngine).partyFxDefault = function (key) {
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).resetPartyFx = function () {
-  return this.ar_1.d9();
+  return this.hr_1.d9();
 };
 protoOf(WebPartyEngine).partyFxFromSlider = function (key, position) {
   var tmp0_safe_receiver = Companion_instance_10.vl(key);
@@ -10239,183 +10312,183 @@ protoOf(WebPartyEngine).partyFxToSlider = function (key, value) {
   var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.fm(value);
   return tmp1_elvis_lhs == null ? 0.5 : tmp1_elvis_lhs;
 };
-protoOf(WebPartyEngine).vs = function (value, key) {
+protoOf(WebPartyEngine).ct = function (value, key) {
   return partyFxText(value, Companion_instance_10.vl(key));
 };
 protoOf(WebPartyEngine).partyFxText = function (value, key, $super) {
   key = key === VOID ? '' : key;
-  return $super === VOID ? this.vs(value, key) : $super.vs.call(this, value, key);
-};
-protoOf(WebPartyEngine).ws = function () {
-  return this.edgeGlow;
-};
-protoOf(WebPartyEngine).xs = function () {
-  return 0.03;
-};
-protoOf(WebPartyEngine).ys = function () {
-  return 32.0;
-};
-protoOf(WebPartyEngine).zs = function () {
-  return 3.4;
-};
-protoOf(WebPartyEngine).at = function () {
-  return 2.5;
-};
-protoOf(WebPartyEngine).bt = function () {
-  return 0.12;
-};
-protoOf(WebPartyEngine).ct = function () {
-  return 0.3;
+  return $super === VOID ? this.ct(value, key) : $super.ct.call(this, value, key);
 };
 protoOf(WebPartyEngine).dt = function () {
-  return 0.1;
+  return this.edgeGlow;
 };
 protoOf(WebPartyEngine).et = function () {
-  return 0.3;
+  return 0.03;
 };
 protoOf(WebPartyEngine).ft = function () {
-  return 40.0;
+  return 32.0;
 };
 protoOf(WebPartyEngine).gt = function () {
-  return 24.0;
+  return 3.4;
 };
 protoOf(WebPartyEngine).ht = function () {
-  return 0.42;
+  return 2.5;
 };
 protoOf(WebPartyEngine).it = function () {
-  return 4.0;
+  return 0.12;
 };
 protoOf(WebPartyEngine).jt = function () {
-  return 16.0;
+  return 0.3;
 };
 protoOf(WebPartyEngine).kt = function () {
-  return 7;
+  return 0.1;
 };
 protoOf(WebPartyEngine).lt = function () {
-  return 3;
+  return 0.3;
 };
 protoOf(WebPartyEngine).mt = function () {
-  return 0.3;
+  return 40.0;
 };
 protoOf(WebPartyEngine).nt = function () {
-  return 0.35;
+  return 24.0;
 };
 protoOf(WebPartyEngine).ot = function () {
-  return 0.6;
+  return 0.42;
 };
 protoOf(WebPartyEngine).pt = function () {
-  return 0.09;
+  return 4.0;
 };
 protoOf(WebPartyEngine).qt = function () {
-  return 0.45;
+  return 16.0;
 };
 protoOf(WebPartyEngine).rt = function () {
-  return 0.3;
+  return 7;
 };
 protoOf(WebPartyEngine).st = function () {
-  return 1900;
+  return 3;
 };
 protoOf(WebPartyEngine).tt = function () {
+  return 0.3;
+};
+protoOf(WebPartyEngine).ut = function () {
+  return 0.35;
+};
+protoOf(WebPartyEngine).vt = function () {
+  return 0.6;
+};
+protoOf(WebPartyEngine).wt = function () {
+  return 0.09;
+};
+protoOf(WebPartyEngine).xt = function () {
+  return 0.45;
+};
+protoOf(WebPartyEngine).yt = function () {
+  return 0.3;
+};
+protoOf(WebPartyEngine).zt = function () {
+  return 1900;
+};
+protoOf(WebPartyEngine).au = function () {
   return 0.75;
 };
 protoOf(WebPartyEngine).km = function () {
-  return this.ar_1.km();
+  return this.hr_1.km();
 };
 protoOf(WebPartyEngine).lm = function () {
-  return this.ar_1.lm();
+  return this.hr_1.lm();
 };
 protoOf(WebPartyEngine).jm = function () {
-  return this.ar_1.jm();
-};
-protoOf(WebPartyEngine).ut = function () {
-  return 0.6;
-};
-protoOf(WebPartyEngine).vt = function () {
-  return 0.5;
-};
-protoOf(WebPartyEngine).wt = function () {
-  return 0.72;
-};
-protoOf(WebPartyEngine).xt = function () {
-  return 1.2;
-};
-protoOf(WebPartyEngine).yt = function () {
-  return 0.96;
-};
-protoOf(WebPartyEngine).zt = function () {
-  return 1.25;
-};
-protoOf(WebPartyEngine).au = function () {
-  return 12.0;
+  return this.hr_1.jm();
 };
 protoOf(WebPartyEngine).bu = function () {
-  return 1.2;
+  return 0.6;
 };
 protoOf(WebPartyEngine).cu = function () {
-  return 0.22;
-};
-protoOf(WebPartyEngine).du = function () {
-  return 0.85;
-};
-protoOf(WebPartyEngine).eu = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).fu = function () {
-  return 0.17;
-};
-protoOf(WebPartyEngine).gu = function () {
-  return 0.7;
-};
-protoOf(WebPartyEngine).hu = function () {
-  return 0.35;
-};
-protoOf(WebPartyEngine).iu = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).ju = function () {
-  return 0.45;
-};
-protoOf(WebPartyEngine).ku = function () {
-  return 8;
-};
-protoOf(WebPartyEngine).lu = function () {
-  return 0.72;
-};
-protoOf(WebPartyEngine).mu = function () {
-  return 0.35;
-};
-protoOf(WebPartyEngine).nu = function () {
   return 0.5;
 };
+protoOf(WebPartyEngine).du = function () {
+  return 0.72;
+};
+protoOf(WebPartyEngine).eu = function () {
+  return 1.2;
+};
+protoOf(WebPartyEngine).fu = function () {
+  return 0.96;
+};
+protoOf(WebPartyEngine).gu = function () {
+  return 1.25;
+};
+protoOf(WebPartyEngine).hu = function () {
+  return 12.0;
+};
+protoOf(WebPartyEngine).iu = function () {
+  return 1.2;
+};
+protoOf(WebPartyEngine).ju = function () {
+  return 0.22;
+};
+protoOf(WebPartyEngine).ku = function () {
+  return 0.85;
+};
+protoOf(WebPartyEngine).lu = function () {
+  return 0.3;
+};
+protoOf(WebPartyEngine).mu = function () {
+  return 0.17;
+};
+protoOf(WebPartyEngine).nu = function () {
+  return 0.7;
+};
 protoOf(WebPartyEngine).ou = function () {
-  return 0.04;
+  return 0.35;
 };
 protoOf(WebPartyEngine).pu = function () {
-  return 2.2;
+  return 0.3;
 };
 protoOf(WebPartyEngine).qu = function () {
-  return 7.0;
+  return 0.45;
 };
 protoOf(WebPartyEngine).ru = function () {
-  return 3.0;
+  return 8;
 };
 protoOf(WebPartyEngine).su = function () {
-  return 9;
+  return 0.72;
 };
 protoOf(WebPartyEngine).tu = function () {
-  return 0.25;
+  return 0.35;
 };
 protoOf(WebPartyEngine).uu = function () {
-  return 9.0;
+  return 0.5;
 };
 protoOf(WebPartyEngine).vu = function () {
-  return 1.0;
+  return 0.04;
 };
 protoOf(WebPartyEngine).wu = function () {
+  return 2.2;
+};
+protoOf(WebPartyEngine).xu = function () {
+  return 7.0;
+};
+protoOf(WebPartyEngine).yu = function () {
+  return 3.0;
+};
+protoOf(WebPartyEngine).zu = function () {
+  return 9;
+};
+protoOf(WebPartyEngine).av = function () {
+  return 0.25;
+};
+protoOf(WebPartyEngine).bv = function () {
+  return 9.0;
+};
+protoOf(WebPartyEngine).cv = function () {
+  return 1.0;
+};
+protoOf(WebPartyEngine).dv = function () {
   return 0.9;
 };
 protoOf(WebPartyEngine).auraLayerAlpha = function (layer) {
-  return auraLayerAlpha(layer, this.ar_1.rm());
+  return auraLayerAlpha(layer, this.hr_1.rm());
 };
 protoOf(WebPartyEngine).auraLayerColorShift = function (layer) {
   return auraLayerColorShift(layer);
@@ -10423,125 +10496,125 @@ protoOf(WebPartyEngine).auraLayerColorShift = function (layer) {
 protoOf(WebPartyEngine).auraLayerDrift = function (layer) {
   return auraLayerDrift(layer);
 };
-protoOf(WebPartyEngine).xu = function () {
+protoOf(WebPartyEngine).ev = function () {
   return 2;
 };
-protoOf(WebPartyEngine).yu = function () {
+protoOf(WebPartyEngine).fv = function () {
   return 11.0;
 };
-protoOf(WebPartyEngine).zu = function () {
+protoOf(WebPartyEngine).gv = function () {
   return 16775404;
 };
-protoOf(WebPartyEngine).av = function () {
+protoOf(WebPartyEngine).hv = function () {
   return 0.22;
 };
-protoOf(WebPartyEngine).bv = function () {
+protoOf(WebPartyEngine).iv = function () {
   return 0.33;
 };
-protoOf(WebPartyEngine).cv = function () {
+protoOf(WebPartyEngine).jv = function () {
   return 56;
 };
-protoOf(WebPartyEngine).dv = function () {
+protoOf(WebPartyEngine).kv = function () {
   return 1.3;
 };
-protoOf(WebPartyEngine).ev = function () {
-  return auraBloomBlurDp(this.ar_1.rm());
-};
-protoOf(WebPartyEngine).fv = function () {
-  return 9.0;
-};
-protoOf(WebPartyEngine).gv = function () {
-  return 2.5;
-};
-protoOf(WebPartyEngine).hv = function () {
-  return 1;
-};
-protoOf(WebPartyEngine).iv = function () {
-  return auraBloomBackAlpha(this.ar_1.rm());
-};
-protoOf(WebPartyEngine).jv = function () {
-  return auraBloomBackOpen(this.ar_1.rm());
-};
-protoOf(WebPartyEngine).kv = function () {
-  return 0;
-};
 protoOf(WebPartyEngine).lv = function () {
-  return 0.45;
+  return auraBloomBlurDp(this.hr_1.rm());
 };
 protoOf(WebPartyEngine).mv = function () {
-  return 0.25;
+  return 9.0;
 };
 protoOf(WebPartyEngine).nv = function () {
-  return 0.6;
+  return 2.5;
 };
 protoOf(WebPartyEngine).ov = function () {
-  return 4.0;
+  return 1;
 };
 protoOf(WebPartyEngine).pv = function () {
-  return 0.85999995;
+  return auraBloomBackAlpha(this.hr_1.rm());
 };
 protoOf(WebPartyEngine).qv = function () {
-  return this.hearing;
+  return auraBloomBackOpen(this.hr_1.rm());
 };
 protoOf(WebPartyEngine).rv = function () {
-  return this.zp_1.bn_1.y_1;
+  return 0;
 };
 protoOf(WebPartyEngine).sv = function () {
-  return this.zp_1.fn_1;
+  return 0.45;
 };
 protoOf(WebPartyEngine).tv = function () {
-  return this.zp_1.gn_1;
+  return 0.25;
 };
 protoOf(WebPartyEngine).uv = function () {
-  return this.zp_1.hn_1;
+  return 0.6;
 };
 protoOf(WebPartyEngine).vv = function () {
-  return this.zp_1.kn_1;
+  return 4.0;
 };
 protoOf(WebPartyEngine).wv = function () {
-  return this.zp_1.nn_1;
+  return 0.85999995;
 };
 protoOf(WebPartyEngine).xv = function () {
-  return this.zp_1.in_1;
+  return this.hearing;
 };
 protoOf(WebPartyEngine).yv = function () {
-  return this.zp_1.yo();
-};
-protoOf(WebPartyEngine).xo = function () {
-  return this.zp_1.xo();
+  return this.gq_1.bn_1.y_1;
 };
 protoOf(WebPartyEngine).zv = function () {
-  return this.zp_1.mn_1;
+  return this.gq_1.fn_1;
 };
 protoOf(WebPartyEngine).aw = function () {
-  return this.zp_1.jn_1;
+  return this.gq_1.gn_1;
 };
 protoOf(WebPartyEngine).bw = function () {
-  return this.zp_1.qn_1;
+  return this.gq_1.hn_1;
 };
 protoOf(WebPartyEngine).cw = function () {
+  return this.gq_1.kn_1;
+};
+protoOf(WebPartyEngine).dw = function () {
+  return this.gq_1.nn_1;
+};
+protoOf(WebPartyEngine).ew = function () {
+  return this.gq_1.in_1;
+};
+protoOf(WebPartyEngine).fw = function () {
+  return this.gq_1.yo();
+};
+protoOf(WebPartyEngine).xo = function () {
+  return this.gq_1.xo();
+};
+protoOf(WebPartyEngine).gw = function () {
+  return this.gq_1.mn_1;
+};
+protoOf(WebPartyEngine).hw = function () {
+  return this.gq_1.jn_1;
+};
+protoOf(WebPartyEngine).iw = function () {
+  return this.gq_1.qn_1;
+};
+protoOf(WebPartyEngine).jw = function () {
   // Inline function 'kotlin.collections.toTypedArray' call
   var this_0 = get_LISTENER_FEATURES();
   return copyToArray(this_0);
 };
-protoOf(WebPartyEngine).dw = function () {
-  return this.zp_1.ln_1;
+protoOf(WebPartyEngine).kw = function () {
+  return this.gq_1.ln_1;
 };
-protoOf(WebPartyEngine).ew = function () {
+protoOf(WebPartyEngine).lw = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
   while (tmp < tmp_0) {
     var tmp_2 = tmp;
-    tmp_1[tmp_2] = BuildUpModel_getInstance().d8(this.zp_1.ln_1, tmp_2);
+    tmp_1[tmp_2] = BuildUpModel_getInstance().d8(this.gq_1.ln_1, tmp_2);
     tmp = tmp + 1 | 0;
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).fw = function () {
+protoOf(WebPartyEngine).mw = function () {
   return BuildUpModel_getInstance().e8();
 };
-protoOf(WebPartyEngine).gw = function () {
+protoOf(WebPartyEngine).nw = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -10552,7 +10625,7 @@ protoOf(WebPartyEngine).gw = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).hw = function () {
+protoOf(WebPartyEngine).ow = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -10563,7 +10636,7 @@ protoOf(WebPartyEngine).hw = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).iw = function () {
+protoOf(WebPartyEngine).pw = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -10574,172 +10647,172 @@ protoOf(WebPartyEngine).iw = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).jw = function () {
+protoOf(WebPartyEngine).qw = function () {
   // Inline function 'kotlin.collections.toTypedArray' call
   var this_0 = BuildUpModel_getInstance().y7_1;
   return copyToArray(this_0);
 };
-protoOf(WebPartyEngine).kw = function () {
-  return this.yp_1.td_1.ad_1;
-};
-protoOf(WebPartyEngine).lw = function () {
-  return this.yp_1.td_1.vc_1;
-};
-protoOf(WebPartyEngine).mw = function () {
-  return this.yp_1.td_1.xc_1;
-};
-protoOf(WebPartyEngine).nw = function () {
-  return this.hq_1.j9_1;
-};
-protoOf(WebPartyEngine).ow = function () {
-  return this.hq_1.k9_1;
-};
-protoOf(WebPartyEngine).pw = function () {
-  return this.hq_1.l9_1;
-};
-protoOf(WebPartyEngine).qw = function () {
-  return this.hq_1.m9_1;
-};
 protoOf(WebPartyEngine).rw = function () {
-  return this.hq_1.n9_1;
+  return this.fq_1.td_1.ad_1;
 };
 protoOf(WebPartyEngine).sw = function () {
-  return this.hq_1.o9_1;
+  return this.fq_1.td_1.vc_1;
 };
 protoOf(WebPartyEngine).tw = function () {
-  return this.hq_1.q9_1;
+  return this.fq_1.td_1.xc_1;
 };
 protoOf(WebPartyEngine).uw = function () {
-  return this.hq_1.r9_1;
+  return this.oq_1.j9_1;
 };
 protoOf(WebPartyEngine).vw = function () {
-  return this.hq_1.s9_1;
+  return this.oq_1.k9_1;
 };
 protoOf(WebPartyEngine).ww = function () {
-  return this.hq_1.u9_1;
+  return this.oq_1.l9_1;
 };
 protoOf(WebPartyEngine).xw = function () {
-  return this.hq_1.v9_1;
+  return this.oq_1.m9_1;
 };
 protoOf(WebPartyEngine).yw = function () {
-  return this.hq_1.w9_1;
+  return this.oq_1.n9_1;
 };
 protoOf(WebPartyEngine).zw = function () {
-  return this.hq_1.y9_1;
+  return this.oq_1.o9_1;
 };
 protoOf(WebPartyEngine).ax = function () {
-  return this.hq_1.ka_1;
+  return this.oq_1.q9_1;
 };
 protoOf(WebPartyEngine).bx = function () {
-  return this.hq_1.la_1;
+  return this.oq_1.r9_1;
 };
 protoOf(WebPartyEngine).cx = function () {
-  return this.hq_1.t9_1;
+  return this.oq_1.s9_1;
 };
 protoOf(WebPartyEngine).dx = function () {
-  return this.iq_1;
+  return this.oq_1.u9_1;
 };
 protoOf(WebPartyEngine).ex = function () {
-  return this.coverScale;
+  return this.oq_1.v9_1;
 };
 protoOf(WebPartyEngine).fx = function () {
-  return this.dr_1.bj_1;
+  return this.oq_1.w9_1;
 };
 protoOf(WebPartyEngine).gx = function () {
-  return this.dr_1.cj_1;
+  return this.oq_1.y9_1;
 };
 protoOf(WebPartyEngine).hx = function () {
-  return 144;
+  return this.oq_1.ka_1;
 };
 protoOf(WebPartyEngine).ix = function () {
-  return !this.er_1.k8_1.equals(Phase_HIDDEN_getInstance());
+  return this.oq_1.la_1;
 };
 protoOf(WebPartyEngine).jx = function () {
-  return this.er_1.q8_1;
+  return this.oq_1.t9_1;
 };
 protoOf(WebPartyEngine).kx = function () {
-  return this.er_1.t8();
+  return this.pq_1;
+};
+protoOf(WebPartyEngine).lx = function () {
+  return this.coverScale;
+};
+protoOf(WebPartyEngine).mx = function () {
+  return this.kr_1.bj_1;
+};
+protoOf(WebPartyEngine).nx = function () {
+  return this.kr_1.cj_1;
+};
+protoOf(WebPartyEngine).ox = function () {
+  return 144;
+};
+protoOf(WebPartyEngine).px = function () {
+  return !this.lr_1.k8_1.equals(Phase_HIDDEN_getInstance());
+};
+protoOf(WebPartyEngine).qx = function () {
+  return this.lr_1.q8_1;
+};
+protoOf(WebPartyEngine).rx = function () {
+  return this.lr_1.t8();
 };
 protoOf(WebPartyEngine).resetKoko = function (quick) {
-  this.er_1 = quick ? new DancerDirector(new Long(2000, 0)) : new DancerDirector();
-  this.dr_1 = new KokoHakken();
+  this.lr_1 = quick ? new DancerDirector(new Long(2000, 0)) : new DancerDirector();
+  this.kr_1 = new KokoHakken();
 };
 protoOf(WebPartyEngine).updateKoko = function (nowMs, playing) {
   var now = numberToLong(nowMs);
-  var visibility = this.er_1.u8(now, playing, this.heavy, this.genre === 'HARDSTYLE', this.yp_1.pd_1);
+  var visibility = this.lr_1.u8(now, playing, this.heavy, this.genre === 'HARDSTYLE', this.fq_1.pd_1);
   if (this.kokoVisible) {
-    this.dr_1.jj(now, playing && this.dropOn, this.heavy, this.kick, this.bpm, this.kokoSelected, playing && this.yp_1.pd_1.equals(SongPart_DROP_getInstance()));
+    this.kr_1.jj(now, playing && this.dropOn, this.heavy, this.kick, this.bpm, this.kokoSelected, playing && this.fq_1.pd_1.equals(SongPart_DROP_getInstance()));
   }
   return visibility;
 };
-protoOf(WebPartyEngine).lx = function () {
-  return this.kq_1.bk_1;
+protoOf(WebPartyEngine).sx = function () {
+  return this.rq_1.bk_1;
 };
-protoOf(WebPartyEngine).mx = function () {
-  return this.kq_1.fk_1;
+protoOf(WebPartyEngine).tx = function () {
+  return this.rq_1.fk_1;
 };
-protoOf(WebPartyEngine).nx = function () {
-  return this.kq_1.gk_1;
+protoOf(WebPartyEngine).ux = function () {
+  return this.rq_1.gk_1;
 };
 protoOf(WebPartyEngine).setOrbSize = function (side, cornerRadius) {
-  this.mq_1 = side;
-  this.nq_1 = cornerRadius;
+  this.tq_1 = side;
+  this.uq_1 = cornerRadius;
 };
 protoOf(WebPartyEngine).orbPoints = function (layer) {
-  return this.kq_1.sl(layer);
+  return this.rq_1.sl(layer);
 };
 protoOf(WebPartyEngine).orbCurves = function (layer) {
-  return this.kq_1.tl(layer);
+  return this.rq_1.tl(layer);
 };
 protoOf(WebPartyEngine).orbAlpha = function (layer) {
-  return this.kq_1.ul(layer);
+  return this.rq_1.ul(layer);
 };
-protoOf(WebPartyEngine).ox = function () {
-  return this.kq_1.ik_1;
+protoOf(WebPartyEngine).vx = function () {
+  return this.rq_1.ik_1;
 };
 protoOf(WebPartyEngine).pushPcm = function (samples, rateHz, nowMs) {
   var now = numberToLong(nowMs);
-  var fft = this.vp_1.an(samples, rateHz);
-  this.fq_1 = this.wp_1.xi(fft, rateHz, now);
-  this.gq_1 = now;
+  var fft = this.cq_1.an(samples, rateHz);
+  this.mq_1 = this.dq_1.xi(fft, rateHz, now);
+  this.nq_1 = now;
   return fft;
 };
 protoOf(WebPartyEngine).newTrack = function (nowMs) {
   this.resetKoko(false);
   var now = numberToLong(nowMs);
-  this.wp_1.d9();
-  this.kq_1.d9();
-  this.oq_1 = 0.0;
-  this.fq_1 = new HardstyleFrame();
-  this.xp_1.lc(now);
-  this.yp_1.lc(now);
-  this.zp_1.lc(now);
-  this.aq_1.zg();
-  this.tq_1 = 0.0;
-  this.bq_1.d9();
-  this.cq_1.d9();
+  this.dq_1.d9();
+  this.rq_1.d9();
+  this.vq_1 = 0.0;
+  this.mq_1 = new HardstyleFrame();
+  this.eq_1.lc(now);
+  this.fq_1.lc(now);
+  this.gq_1.lc(now);
+  this.hq_1.zg();
+  this.ar_1 = 0.0;
+  this.iq_1.d9();
+  this.jq_1.d9();
   this.dip = 0.0;
   this.dropHit = 0.0;
-  this.br_1 = 0.0;
-  this.uq_1 = SongPart_INTRO_getInstance();
+  this.ir_1 = 0.0;
+  this.br_1 = SongPart_INTRO_getInstance();
   this.dropLook = 0;
-  this.vq_1 = new Long(0, 0);
-  this.wq_1 = false;
+  this.cr_1 = new Long(0, 0);
+  this.dr_1 = false;
 };
 protoOf(WebPartyEngine).setMetadata = function (appleGenre, appleExact, deezerGenres, nowMs) {
-  this.xp_1.mc(appleGenre, appleExact, toList_0(deezerGenres), null, numberToLong(nowMs));
-  this.genre = this.xp_1.cb_1.y_1;
+  this.eq_1.mc(appleGenre, appleExact, toList_0(deezerGenres), null, numberToLong(nowMs));
+  this.genre = this.eq_1.cb_1.y_1;
 };
 protoOf(WebPartyEngine).setStrength = function (value) {
   var tmp = this;
-  tmp.qq_1 = value == null ? null : coerceIn_0(value, 0.0, 1.0);
+  tmp.xq_1 = value == null ? null : coerceIn_0(value, 0.0, 1.0);
 };
 protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durationMs, volume) {
   var now = numberToLong(nowMs);
   var dt = coerceIn_0(dtS, 0.0, 0.05);
-  var fresh = compare(subtract(now, this.gq_1), new Long(300, 0)) < 0;
+  var fresh = compare(subtract(now, this.nq_1), new Long(300, 0)) < 0;
   this.hearing = fresh;
-  var rawTarget = playing && fresh ? this.fq_1 : new HardstyleFrame();
+  var rawTarget = playing && fresh ? this.mq_1 : new HardstyleFrame();
   var pos = numberToLong(positionMs);
   var dur = durationMs > 0 ? numberToLong(durationMs) : new Long(-1, -1);
   var tmp0_elvis_lhs = maxOrNull_0(rawTarget.p9_1);
@@ -10750,15 +10823,15 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.exp' call
   var x = -dt / (playing ? 0.025 : 0.12);
   var mix = 1.0 - Math.exp(x);
-  var g = playing && fresh ? this.xp_1.nc(rawTarget, now) : this.xp_1.cb_1;
+  var g = playing && fresh ? this.eq_1.nc(rawTarget, now) : this.eq_1.cb_1;
   this.genre = g.y_1;
-  this.genreAnnouncedAt = toNumber(this.xp_1.fb_1);
+  this.genreAnnouncedAt = toNumber(this.eq_1.fb_1);
   var tmp = this;
   // Inline function 'kotlin.math.round' call
-  var x_0 = this.xp_1.hc_1 * 100.0;
+  var x_0 = this.eq_1.hc_1 * 100.0;
   tmp.rockness = round(x_0) / 100.0;
-  this.vibeAuto = this.qq_1 == null;
-  var vibeGoal = this.xp_1.kc() ? 1.0 : vibeTarget(g);
+  this.vibeAuto = this.xq_1 == null;
+  var vibeGoal = this.eq_1.kc() ? 1.0 : vibeTarget(g);
   var tmp_0 = this.vibe;
   var tmp_1 = vibeGoal - this.vibe;
   // Inline function 'kotlin.math.exp' call
@@ -10778,41 +10851,41 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var r = this.rockness;
   var hardW = hardWeight(v);
   if (!playing || !fresh) {
-    this.bq_1.d9();
-    this.cq_1.d9();
+    this.iq_1.d9();
+    this.jq_1.d9();
   }
   var clockOn = v >= 0.4;
-  var clockPulse = playing && fresh ? this.bq_1.oa(rawTarget, now, 70.0) : null;
+  var clockPulse = playing && fresh ? this.iq_1.oa(rawTarget, now, 70.0) : null;
   var clockKick = clockOn ? clockPulse : null;
-  var halfPulse = playing && fresh ? this.cq_1.i9(rawTarget, now, 70.0, true, 350.0) : null;
-  var look = GenreRules_instance.lp(g, this.rq_1, rawTarget, halfPulse, clockPulse, now);
-  var strengthMul = GenreRules_instance.up(_get_strength__jhduay(this));
+  var halfPulse = playing && fresh ? this.jq_1.i9(rawTarget, now, 70.0, true, 350.0) : null;
+  var look = GenreRules_instance.sp(g, this.yq_1, rawTarget, halfPulse, clockPulse, now);
+  var strengthMul = GenreRules_instance.bq(_get_strength__jhduay(this));
   var clocked = !(clockKick == null) ? rawTarget.bb(VOID, clockKick) : rawTarget;
-  var visualInput = this.yp_1.pd_1.equals(SongPart_BUILDUP_getInstance()) ? clocked.bb(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, clocked.u9_1 * 0.3) : clocked;
+  var visualInput = this.fq_1.pd_1.equals(SongPart_BUILDUP_getInstance()) ? clocked.bb(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, clocked.u9_1 * 0.3) : clocked;
   var shapedFull = vibeShape(forEffects(visualInput), v, r);
-  var phaseIntensity = playing && fresh ? this.yp_1.cg(rawTarget, now, pos, dur) : 1.0;
+  var phaseIntensity = playing && fresh ? this.fq_1.cg(rawTarget, now, pos, dur) : 1.0;
   if (playing && fresh) {
-    this.zp_1.cg(rawTarget, now, pos, dur);
+    this.gq_1.cg(rawTarget, now, pos, dur);
   }
-  this.partName = this.yp_1.pd_1.y_1;
-  this.partLabel = this.yp_1.rd_1;
-  this.partLabelAt = toNumber(this.yp_1.sd_1);
+  this.partName = this.fq_1.pd_1.y_1;
+  this.partLabel = this.fq_1.rd_1;
+  this.partLabelAt = toNumber(this.fq_1.sd_1);
   if (playing && fresh && hardW > 0.0)
-    this.sq_1 = this.aq_1.nc(rawTarget, now);
+    this.zq_1 = this.hq_1.nc(rawTarget, now);
   var tmp_4 = this;
   var tmp_5;
   switch (g.z_1) {
     case 0:
-      tmp_5 = this.rockness >= 0.5 ? 'ROCK' : 'HARDSTYLE \xB7 ' + this.sq_1.fg_1;
+      tmp_5 = this.rockness >= 0.5 ? 'ROCK' : 'HARDSTYLE \xB7 ' + this.zq_1.fg_1;
       break;
     case 3:
-      var tmp2_safe_receiver = this.rq_1;
+      var tmp2_safe_receiver = this.yq_1;
       var tmp_6;
       if (tmp2_safe_receiver == null) {
         tmp_6 = null;
       } else {
         // Inline function 'kotlin.let' call
-        tmp_6 = 'EDM \xB7 ' + tmp2_safe_receiver.op_1;
+        tmp_6 = 'EDM \xB7 ' + tmp2_safe_receiver.vp_1;
       }
 
       var tmp3_elvis_lhs = tmp_6;
@@ -10824,22 +10897,22 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   }
   tmp_4.genreLabel = tmp_5;
   var sw = structureWeight(v) * (1.0 - hardW * r);
-  var heldOnPurpose = this.yp_1.pd_1.equals(SongPart_DROP_getInstance()) || this.yp_1.pd_1.equals(SongPart_BUILDUP_getInstance()) || this.yp_1.pd_1.equals(SongPart_BREAKDOWN_getInstance()) || this.yp_1.pd_1.equals(SongPart_ANTI_CLIMAX_getInstance());
+  var heldOnPurpose = this.fq_1.pd_1.equals(SongPart_DROP_getInstance()) || this.fq_1.pd_1.equals(SongPart_BUILDUP_getInstance()) || this.fq_1.pd_1.equals(SongPart_BREAKDOWN_getInstance()) || this.fq_1.pd_1.equals(SongPart_ANTI_CLIMAX_getInstance());
   if (!playing || heldOnPurpose || rawTarget.m9_1 < 0.3)
-    this.tq_1 = 0.0;
+    this.ar_1 = 0.0;
   else if (rawTarget.m9_1 > 0.55)
-    this.tq_1 = this.tq_1 + dt;
-  var missedDrop = coerceIn_0((this.tq_1 - 20.0) / 10.0, 0.0, 1.0);
+    this.ar_1 = this.ar_1 + dt;
+  var missedDrop = coerceIn_0((this.ar_1 - 20.0) / 10.0, 0.0, 1.0);
   var remainingMs = compare(dur, new Long(0, 0)) > 0 ? subtract(dur, pos) : new Long(-1, -1);
   var outroFade = (compare(new Long(0, 0), remainingMs) <= 0 ? compare(remainingMs, new Long(20000, 0)) < 0 : false) ? 0.3 + (1.0 - 0.3) * (toNumber(remainingMs) / toNumber(new Long(20000, 0))) : 1.0;
   var tmp0 = 1.0 + (phaseIntensity - 1.0) * sw;
   // Inline function 'kotlin.math.max' call
   var b = 0.9 * missedDrop;
   var pi = Math.max(tmp0, b) * outroFade;
-  var inDrop = sw > 0.0 && this.yp_1.pd_1.equals(SongPart_DROP_getInstance());
-  var effectsOn = sw <= 0.5 || this.yp_1.ag() || missedDrop >= 1.0;
+  var inDrop = sw > 0.0 && this.fq_1.pd_1.equals(SongPart_DROP_getInstance());
+  var effectsOn = sw <= 0.5 || this.fq_1.ag() || missedDrop >= 1.0;
   var hsW = hardW * (1.0 - r);
-  var sub = this.sq_1;
+  var sub = this.zq_1;
   this.phaseLevel = coerceAtMost_0(pi, 1.0);
   var live = !playing ? 0.0 : coerceIn_0(sw * coerceAtMost_0(pi, 1.0) + (1.0 - sw) * coerceIn_0(rawTarget.m9_1, 0.0, 1.0), 0.0, 1.0);
   var liveGoal = coerceIn_0(_get_strength__jhduay(this) * (0.35 + 0.65 * live), 0.0, 1.0);
@@ -10851,7 +10924,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.round' call
   var x_4 = (tmp_8 + tmp_9 * (1.0 - Math.exp(x_3))) * 200.0;
   tmp_7.vibeLive = round(x_4) / 200.0;
-  var screechShake = hsW * (this.yp_1.pd_1.equals(SongPart_DROP_getInstance()) && effectsOn ? sub.kg_1 * (this.yp_1.qd_1.equals(DropKind_LAST_getInstance()) ? 1.3 : 1.0) : this.yp_1.pd_1.equals(SongPart_DROP_getInstance()) ? 0.5 * sub.kg_1 : 0.0);
+  var screechShake = hsW * (this.fq_1.pd_1.equals(SongPart_DROP_getInstance()) && effectsOn ? sub.kg_1 * (this.fq_1.qd_1.equals(DropKind_LAST_getInstance()) ? 1.3 : 1.0) : this.fq_1.pd_1.equals(SongPart_DROP_getInstance()) ? 0.5 * sub.kg_1 : 0.0);
   var tmp_10;
   if (sw <= 0.0) {
     tmp_10 = shapedFull;
@@ -10869,17 +10942,17 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   }
   var shaped = tmp_10;
   var showW = structureWeight(v) * (1.0 - 0.7 * r * hardW);
-  var hud = this.yp_1.td_1;
-  var part = this.yp_1.pd_1;
+  var hud = this.fq_1.td_1;
+  var part = this.fq_1.pd_1;
   var buildRise = part.equals(SongPart_BUILDUP_getInstance()) ? coerceIn_0(hud.ad_1, 0.0, 1.0) * showW : 0.0;
-  var hadDip = this.dip > 0.3 || compare(this.vq_1, new Long(0, 0)) > 0 || this.wq_1;
+  var hadDip = this.dip > 0.3 || compare(this.cr_1, new Long(0, 0)) > 0 || this.dr_1;
   if (!part.equals(SongPart_BUILDUP_getInstance())) {
-    this.vq_1 = new Long(0, 0);
-    this.wq_1 = false;
+    this.cr_1 = new Long(0, 0);
+    this.dr_1 = false;
   }
   var tmp_11;
-  if (part.equals(SongPart_BUILDUP_getInstance()) && hud.xc_1 && !this.wq_1) {
-    var tmp0_1 = this.yp_1.bg() >= 1 && hud.vc_1 === 8 ? 1.0 : 0.0;
+  if (part.equals(SongPart_BUILDUP_getInstance()) && hud.xc_1 && !this.dr_1) {
+    var tmp0_1 = this.fq_1.bg() >= 1 && hud.vc_1 === 8 ? 1.0 : 0.0;
     // Inline function 'kotlin.comparisons.maxOf' call
     var b_1 = coerceIn_0((hud.ad_1 - 0.75) / (1.0 - 0.75), 0.0, 1.0);
     tmp_11 = showW * Math.max(tmp0_1, b_1);
@@ -10887,11 +10960,11 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     tmp_11 = 0.0;
   }
   var dipWanted = tmp_11;
-  if (dipWanted > 0.3 && equalsLong(this.vq_1, new Long(0, 0)))
-    this.vq_1 = now;
-  if (compare(this.vq_1, new Long(0, 0)) > 0 && compare(subtract(now, this.vq_1), new Long(2500, 0)) > 0)
-    this.wq_1 = true;
-  var dipGoal = this.wq_1 ? 0.0 : dipWanted;
+  if (dipWanted > 0.3 && equalsLong(this.cr_1, new Long(0, 0)))
+    this.cr_1 = now;
+  if (compare(this.cr_1, new Long(0, 0)) > 0 && compare(subtract(now, this.cr_1), new Long(2500, 0)) > 0)
+    this.dr_1 = true;
+  var dipGoal = this.dr_1 ? 0.0 : dipWanted;
   var tmp_12;
   if (part.equals(SongPart_DROP_getInstance())) {
     tmp_12 = 0.0;
@@ -10907,21 +10980,21 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.round' call
   var x_6 = dipNext * 100.0;
   tmp_15.dip = round(x_6) / 100.0;
-  if (part.equals(SongPart_DROP_getInstance()) && !this.uq_1.equals(SongPart_DROP_getInstance()) && showW > 0.3 && this.ar_1.pm() > 0.0 && this.dq_1.qa(now))
-    this.br_1 = hadDip ? 1.0 : 0.5;
-  else if (this.br_1 > 0.0) {
+  if (part.equals(SongPart_DROP_getInstance()) && !this.br_1.equals(SongPart_DROP_getInstance()) && showW > 0.3 && this.hr_1.pm() > 0.0 && this.kq_1.qa(now))
+    this.ir_1 = hadDip ? 1.0 : 0.5;
+  else if (this.ir_1 > 0.0) {
     var tmp_16 = this;
-    var tmp_17 = this.br_1;
+    var tmp_17 = this.ir_1;
     // Inline function 'kotlin.math.exp' call
     var x_7 = -dt / 0.2;
     // Inline function 'kotlin.let' call
     var it = tmp_17 * Math.exp(x_7);
-    tmp_16.br_1 = it < 0.01 ? 0.0 : it;
+    tmp_16.ir_1 = it < 0.01 ? 0.0 : it;
   }
-  this.dropHit = this.br_1 * this.ar_1.pm();
-  this.uq_1 = part;
+  this.dropHit = this.ir_1 * this.hr_1.pm();
+  this.br_1 = part;
   var inShowDrop = part.equals(SongPart_DROP_getInstance()) && showW > 0.0;
-  this.dropLook = inShowDrop ? (hud.wc_1 + this.yp_1.bg() | 0) % 3 | 0 : 0;
+  this.dropLook = inShowDrop ? (hud.wc_1 + this.fq_1.bg() | 0) % 3 | 0 : 0;
   var tmp_18;
   if (!inShowDrop) {
     tmp_18 = 1.0;
@@ -10947,13 +11020,13 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   }
   var lookShake = tmp_19;
   var lookParticles = inShowDrop && this.dropLook === 1 ? 1.1 : 1.0;
-  this.flashesPerSecond = this.dq_1.ra(now);
+  this.flashesPerSecond = this.kq_1.ra(now);
   var tune = 1.0;
   var p = vibeProfile(v, r);
-  this.spike = p.va_1 * (0.75 + 0.25 * pi) * tick$subMul(hsW, sub.ig_1) * lookSpike * tune * look.ap_1 * strengthMul;
-  this.particles = p.wa_1 * (0.6 + 0.4 * pi) * tick$subMul(hsW, sub.jg_1) * (1.0 + 0.25 * buildRise) * lookParticles * tune * look.bp_1 * strengthMul;
-  this.shakeAmount = p.xa_1 * pi * tick$subMul(hsW, sub.gg_1) * lookShake * tune * look.cp_1 * strengthMul;
-  this.strobeAmount = p.ya_1 * (effectsOn && pi >= 0.9 ? 1.0 : 0.0) * tick$subMul(hsW, sub.hg_1) * look.dp_1 * (_get_strength__jhduay(this) < 0.25 ? 0.0 : 1.0);
+  this.spike = p.va_1 * (0.75 + 0.25 * pi) * tick$subMul(hsW, sub.ig_1) * lookSpike * tune * look.hp_1 * strengthMul;
+  this.particles = p.wa_1 * (0.6 + 0.4 * pi) * tick$subMul(hsW, sub.jg_1) * (1.0 + 0.25 * buildRise) * lookParticles * tune * look.ip_1 * strengthMul;
+  this.shakeAmount = p.xa_1 * pi * tick$subMul(hsW, sub.gg_1) * lookShake * tune * look.jp_1 * strengthMul;
+  this.strobeAmount = p.ya_1 * (effectsOn && pi >= 0.9 ? 1.0 : 0.0) * tick$subMul(hsW, sub.hg_1) * look.kp_1 * (_get_strength__jhduay(this) < 0.25 ? 0.0 : 1.0);
   this.density = p.za_1 * (1.0 + 0.2 * buildRise);
   this.dropOn = (playing && effectsOn && pi >= 0.9);
   this.particleDrift = this.dropOn ? 1.0 : 0.7;
@@ -10961,7 +11034,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.let' call
   var it_0 = p.ab_1;
   tmp_20.softness = it_0 <= 1.2 ? coerceAtMost_0(it_0, 1.15) : it_0;
-  var popLift = g.equals(Genre_POP_getInstance()) || g.equals(Genre_REGGAE_getInstance()) || g.equals(Genre_REGGAETON_getInstance()) ? this.xp_1.lb_1 : 0.0;
+  var popLift = g.equals(Genre_POP_getInstance()) || g.equals(Genre_REGGAE_getInstance()) || g.equals(Genre_REGGAETON_getInstance()) ? this.eq_1.lb_1 : 0.0;
   if (popLift > 0.0) {
     this.spike = this.spike * (1.0 + 0.35 * popLift);
     this.particles = this.particles * (1.0 + 0.4 * popLift);
@@ -10986,7 +11059,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     tmp_22 = shapedPop;
   }
   var untuned = tmp_22;
-  var tmp11_safe_receiver = look.zo_1;
+  var tmp11_safe_receiver = look.gp_1;
   var tmp_23;
   if (tmp11_safe_receiver == null) {
     tmp_23 = null;
@@ -11003,7 +11076,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
       var goal = liveSpectrum ? target.p9_1.n(i) : 0.0;
-      var current = this.iq_1[i];
+      var current = this.pq_1[i];
       var tau = goal > current ? 0.022 : 0.13;
       var tmp_24 = goal - current;
       // Inline function 'kotlin.math.exp' call
@@ -11011,27 +11084,27 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
       var value = current + tmp_24 * (1.0 - Math.exp(x_8));
       if (value < 1.0E-4)
         value = 0.0;
-      this.iq_1[i] = value;
+      this.pq_1[i] = value;
     }
      while (inductionVariable < 48);
-  this.hq_1 = new HardstyleFrame(tick$blend(mix, this.hq_1.j9_1, target.j9_1), clockOn ? target.k9_1 : tick$blend(mix, this.hq_1.k9_1, target.k9_1), tick$blend(mix, this.hq_1.l9_1, target.l9_1), tick$blend(mix, this.hq_1.m9_1, target.m9_1), clockOn ? target.n9_1 : tick$blend(mix, this.hq_1.n9_1, target.n9_1), tick$blend(mix, this.hq_1.o9_1, target.o9_1), toList(this.iq_1), tick$blend(mix, this.hq_1.q9_1, playing && fresh ? target.q9_1 : 0.0), tick$blend(mix, this.hq_1.r9_1, target.r9_1), tick$blend(mix, this.hq_1.s9_1, target.s9_1), target.t9_1, target.u9_1, target.v9_1, target.w9_1, target.x9_1, tick$blend(mix, this.hq_1.y9_1, target.y9_1), target.z9_1, target.aa_1, target.ba_1, target.ca_1, target.da_1, VOID, VOID, VOID, VOID, VOID, VOID, tick$blend(mix, this.hq_1.ka_1, target.ka_1), target.la_1);
-  var f = this.hq_1;
+  this.oq_1 = new HardstyleFrame(tick$blend(mix, this.oq_1.j9_1, target.j9_1), clockOn ? target.k9_1 : tick$blend(mix, this.oq_1.k9_1, target.k9_1), tick$blend(mix, this.oq_1.l9_1, target.l9_1), tick$blend(mix, this.oq_1.m9_1, target.m9_1), clockOn ? target.n9_1 : tick$blend(mix, this.oq_1.n9_1, target.n9_1), tick$blend(mix, this.oq_1.o9_1, target.o9_1), toList(this.pq_1), tick$blend(mix, this.oq_1.q9_1, playing && fresh ? target.q9_1 : 0.0), tick$blend(mix, this.oq_1.r9_1, target.r9_1), tick$blend(mix, this.oq_1.s9_1, target.s9_1), target.t9_1, target.u9_1, target.v9_1, target.w9_1, target.x9_1, tick$blend(mix, this.oq_1.y9_1, target.y9_1), target.z9_1, target.aa_1, target.ba_1, target.ca_1, target.da_1, VOID, VOID, VOID, VOID, VOID, VOID, tick$blend(mix, this.oq_1.ka_1, target.ka_1), target.la_1);
+  var f = this.oq_1;
   var ramp = loudRamp(volume);
   var punch = this.dropOn ? this.shakeAmount * f.k9_1 * volumeGain(volume) * f.r9_1 * (5.0 + loudness(volume) * 2.0) * (1.0 + ramp * 0.8) : 0.0;
   var tremble = this.dropOn ? screechShake * f.y9_1 * 3.5 * volumeGain(volume) * f.k9_1 : 0.0;
   if (f.k9_1 < 0.3)
-    this.pq_1 = 1.0;
-  if (f.k9_1 > 0.55 && this.pq_1 === 1.0) {
-    this.pq_1 = 0.0;
-    this.jq_1 = this.eq_1.x6() * 2 * 3.141592653589793;
+    this.wq_1 = 1.0;
+  if (f.k9_1 > 0.55 && this.wq_1 === 1.0) {
+    this.wq_1 = 0.0;
+    this.qq_1 = this.lq_1.x6() * 2 * 3.141592653589793;
   }
-  var push = (punch + tremble) * this.ar_1.nm();
+  var push = (punch + tremble) * this.hr_1.nm();
   var big = push > 0.2;
   var tmp_25 = this;
   var tmp_26;
   if (big) {
     // Inline function 'kotlin.math.cos' call
-    var x_9 = this.jq_1;
+    var x_9 = this.qq_1;
     tmp_26 = Math.cos(x_9) * push;
   } else {
     tmp_26 = 0.0;
@@ -11041,24 +11114,24 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var tmp_28;
   if (big) {
     // Inline function 'kotlin.math.sin' call
-    var x_10 = this.jq_1;
+    var x_10 = this.qq_1;
     tmp_28 = Math.sin(x_10) * push;
   } else {
     tmp_28 = 0.0;
   }
   tmp_27.shakeY = tmp_28;
-  this.shakeRotation = big ? f.r9_1 * f.k9_1 * 0.4 * this.ar_1.nm() * (this.jq_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
+  this.shakeRotation = big ? f.r9_1 * f.k9_1 * 0.4 * this.hr_1.nm() * (this.qq_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
   var split = f.r9_1 * f.k9_1 * this.shakeAmount;
   this.aberration = effectsOn && split > 0.25 ? coerceAtMost_0((split - 0.25) / 0.75, 1.0) * 5.0 : 0.0;
-  this.bounceY = -look.gp_1 * 10.0 * strengthMul;
-  this.warmth = look.hp_1;
+  this.bounceY = -look.np_1 * 10.0 * strengthMul;
+  this.warmth = look.op_1;
   var lowBands = 0.0;
   var inductionVariable_0 = 0;
   if (inductionVariable_0 < 24)
     do {
       var i_0 = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      lowBands = lowBands + this.iq_1[i_0];
+      lowBands = lowBands + this.pq_1[i_0];
     }
      while (inductionVariable_0 < 24);
   lowBands = lowBands / 24;
@@ -11078,7 +11151,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var tmp_33;
   if (sw > 0.5) {
     var tmp_34;
-    switch (this.yp_1.pd_1.z_1) {
+    switch (this.fq_1.pd_1.z_1) {
       case 0:
       case 2:
       case 6:
@@ -11101,7 +11174,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     }
     tmp_33 = tmp_34;
   } else {
-    tmp_33 = coerceIn_0(-0.4 + this.hq_1.m9_1 * 1.2, -0.6, 0.8);
+    tmp_33 = coerceIn_0(-0.4 + this.oq_1.m9_1 * 1.2, -0.6, 0.8);
   }
   var gradeTarget = tmp_33;
   var tmp_35 = this;
@@ -11116,7 +11189,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.comparisons.maxOf' call
   var c = f.q9_1 * 0.2;
   var tmp_39 = Math.max(tmp0_3, tmp2, c) + f.r9_1 * f.k9_1 * 0.4;
-  var tmp14_elvis_lhs = maxOrNull(this.iq_1);
+  var tmp14_elvis_lhs = maxOrNull(this.pq_1);
   var hitGoal = coerceAtMost_0(tmp_38 * (tmp_39 + (tmp14_elvis_lhs == null ? 0.0 : tmp14_elvis_lhs) * 0.25 * volumeGain(volume)), 1.6);
   var tmp_40 = this;
   // Inline function 'kotlin.let' call
@@ -11125,10 +11198,10 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var heavyRaw = f.r9_1 * f.k9_1 * (0.6 + 0.4 * loudness(volume));
   var showOn = structureWeight(v);
   this.subGlow = tick$eased(dt, this.subGlow, 0.12 * f.w9_1 * f.j9_1 * showOn, 0.07, 0.3);
-  this.cr_1 = tick$eased(dt, this.cr_1, coerceIn_0(f.u9_1, 0.0, 1.0) * showOn, 0.04, 0.25);
+  this.jr_1 = tick$eased(dt, this.jr_1, coerceIn_0(f.u9_1, 0.0, 1.0) * showOn, 0.04, 0.25);
   var tmp_41 = this;
   // Inline function 'kotlin.let' call
-  var it_2 = 0.3 * this.cr_1;
+  var it_2 = 0.3 * this.jr_1;
   tmp_41.edgeGlow = it_2 < 0.004 ? 0.0 : it_2;
   this.screechTint = coerceAtMost_0(f.y9_1 * 0.7 * showOn, 0.7);
   var tmp0_4 = f.k9_1 * f.r9_1;
@@ -11137,152 +11210,161 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var strobeSource = Math.max(tmp0_4, b_3);
   var strobeFrom = 0.85 - 0.15 * hardWeight(v);
   var strobeRaw = this.strobeAmount * strobeSource * coerceIn_0((volume - strobeFrom) / 0.15, 0.0, 1.0);
-  if (this.ar_1.om() > 0.0 && strobeRaw > 0.3 && compare(subtract(now, this.xq_1), new Long(400, 0)) >= 0 && this.dq_1.qa(now)) {
-    this.xq_1 = now;
-    this.zq_1 = this.zq_1 + 1 | 0;
+  if (this.hr_1.om() > 0.0 && strobeRaw > 0.3 && compare(subtract(now, this.er_1), new Long(400, 0)) >= 0 && this.kq_1.qa(now)) {
+    this.er_1 = now;
+    this.gr_1 = this.gr_1 + 1 | 0;
   }
-  this.strobe = compare(subtract(now, this.xq_1), new Long(120, 0)) < 0 ? strobeRaw * this.ar_1.om() : 0.0;
-  this.strobeColor = this.zq_1;
-  if (this.ar_1.pm() > 0.0 && heavyRaw > 0.3 && compare(subtract(now, this.yq_1), new Long(400, 0)) >= 0 && compare(subtract(now, this.xq_1), new Long(120, 0)) >= 0 && this.dq_1.qa(now))
-    this.yq_1 = now;
-  this.heavyFlash = heavyRaw > 0.02 && compare(subtract(now, this.yq_1), new Long(120, 0)) < 0 ? heavyRaw * this.ar_1.pm() : 0.0;
-  this.oq_1 = easeCoverKick(this.oq_1, f.k9_1, dtS);
-  this.coverScale = coverPulseScale(this.breath, this.oq_1, f.r9_1, volume, this.phaseLevel);
-  this.kq_1.dk_1 = this.ar_1.qm();
-  this.kq_1.ek_1 = this.ar_1.rm();
-  this.kq_1.rl(dtS, playing, this.lq_1, this.wp_1.fi(this.lq_1), this.mq_1, this.nq_1, this.coverScale, this.phaseLevel, this.spike, volume, f.r9_1, f.k9_1, clockKick);
+  this.strobe = compare(subtract(now, this.er_1), new Long(120, 0)) < 0 ? strobeRaw * this.hr_1.om() : 0.0;
+  this.strobeColor = this.gr_1;
+  if (this.hr_1.pm() > 0.0 && heavyRaw > 0.3 && compare(subtract(now, this.fr_1), new Long(400, 0)) >= 0 && compare(subtract(now, this.er_1), new Long(120, 0)) >= 0 && this.kq_1.qa(now))
+    this.fr_1 = now;
+  this.heavyFlash = heavyRaw > 0.02 && compare(subtract(now, this.fr_1), new Long(120, 0)) < 0 ? heavyRaw * this.hr_1.pm() : 0.0;
+  this.vq_1 = easeCoverKick(this.vq_1, f.k9_1, dtS);
+  this.coverScale = coverPulseScale(this.breath, this.vq_1, f.r9_1, volume, this.phaseLevel);
+  this.rq_1.dk_1 = this.hr_1.qm();
+  this.rq_1.ek_1 = this.hr_1.rm();
+  this.rq_1.rl(dtS, playing, this.sq_1, this.dq_1.fi(this.sq_1), this.tq_1, this.uq_1, this.coverScale, this.phaseLevel, this.spike, volume, f.r9_1, f.k9_1, clockKick);
+};
+function WebVocalStartAligner() {
+  this.wx_1 = new VocalStartAligner();
+}
+protoOf(WebVocalStartAligner).reset = function () {
+  return this.wx_1.d9();
+};
+protoOf(WebVocalStartAligner).observe = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
+  return this.wx_1.fp(numberToLong(positionMs), numberToLong(firstLineMs), vocal, vocalHit, screech);
 };
 //region block: post-declaration
 protoOf(InternalHashMap).e3 = containsAllEntries;
-defineProp(protoOf(WebPartyEngine), 'hop', protoOf(WebPartyEngine).fr);
-defineProp(protoOf(WebPartyEngine), 'particleBase', protoOf(WebPartyEngine).ss);
-defineProp(protoOf(WebPartyEngine), 'particleMax', protoOf(WebPartyEngine).ts);
+defineProp(protoOf(WebPartyEngine), 'hop', protoOf(WebPartyEngine).mr);
+defineProp(protoOf(WebPartyEngine), 'particleBase', protoOf(WebPartyEngine).zs);
+defineProp(protoOf(WebPartyEngine), 'particleMax', protoOf(WebPartyEngine).at);
 defineProp(protoOf(WebPartyEngine), 'rippleGapMs', protoOf(WebPartyEngine).mm);
-defineProp(protoOf(WebPartyEngine), 'partyFxKeys', protoOf(WebPartyEngine).us);
-defineProp(protoOf(WebPartyEngine), 'backlightHitTravel', protoOf(WebPartyEngine).xs);
-defineProp(protoOf(WebPartyEngine), 'backlightCycleS', protoOf(WebPartyEngine).ys);
-defineProp(protoOf(WebPartyEngine), 'haloWidth', protoOf(WebPartyEngine).zs);
-defineProp(protoOf(WebPartyEngine), 'haloHeight', protoOf(WebPartyEngine).at);
-defineProp(protoOf(WebPartyEngine), 'haloRest', protoOf(WebPartyEngine).bt);
-defineProp(protoOf(WebPartyEngine), 'haloGain', protoOf(WebPartyEngine).ct);
-defineProp(protoOf(WebPartyEngine), 'haloSwell', protoOf(WebPartyEngine).dt);
-defineProp(protoOf(WebPartyEngine), 'haloOffset', protoOf(WebPartyEngine).et);
-defineProp(protoOf(WebPartyEngine), 'haloRoundS', protoOf(WebPartyEngine).ft);
-defineProp(protoOf(WebPartyEngine), 'dustDriftS', protoOf(WebPartyEngine).gt);
-defineProp(protoOf(WebPartyEngine), 'dustReach', protoOf(WebPartyEngine).ht);
-defineProp(protoOf(WebPartyEngine), 'dustSmallDp', protoOf(WebPartyEngine).it);
-defineProp(protoOf(WebPartyEngine), 'dustBigDp', protoOf(WebPartyEngine).jt);
-defineProp(protoOf(WebPartyEngine), 'dustBigEvery', protoOf(WebPartyEngine).kt);
-defineProp(protoOf(WebPartyEngine), 'dustWhiteEvery', protoOf(WebPartyEngine).lt);
-defineProp(protoOf(WebPartyEngine), 'dustBigAlpha', protoOf(WebPartyEngine).mt);
-defineProp(protoOf(WebPartyEngine), 'dustRest', protoOf(WebPartyEngine).nt);
-defineProp(protoOf(WebPartyEngine), 'dustCalmShare', protoOf(WebPartyEngine).ot);
-defineProp(protoOf(WebPartyEngine), 'dustAttackS', protoOf(WebPartyEngine).pt);
-defineProp(protoOf(WebPartyEngine), 'dustReleaseS', protoOf(WebPartyEngine).qt);
-defineProp(protoOf(WebPartyEngine), 'dustSway', protoOf(WebPartyEngine).rt);
-defineProp(protoOf(WebPartyEngine), 'waveLifeMs', protoOf(WebPartyEngine).st);
-defineProp(protoOf(WebPartyEngine), 'waveReach', protoOf(WebPartyEngine).tt);
+defineProp(protoOf(WebPartyEngine), 'partyFxKeys', protoOf(WebPartyEngine).bt);
+defineProp(protoOf(WebPartyEngine), 'backlightHitTravel', protoOf(WebPartyEngine).et);
+defineProp(protoOf(WebPartyEngine), 'backlightCycleS', protoOf(WebPartyEngine).ft);
+defineProp(protoOf(WebPartyEngine), 'haloWidth', protoOf(WebPartyEngine).gt);
+defineProp(protoOf(WebPartyEngine), 'haloHeight', protoOf(WebPartyEngine).ht);
+defineProp(protoOf(WebPartyEngine), 'haloRest', protoOf(WebPartyEngine).it);
+defineProp(protoOf(WebPartyEngine), 'haloGain', protoOf(WebPartyEngine).jt);
+defineProp(protoOf(WebPartyEngine), 'haloSwell', protoOf(WebPartyEngine).kt);
+defineProp(protoOf(WebPartyEngine), 'haloOffset', protoOf(WebPartyEngine).lt);
+defineProp(protoOf(WebPartyEngine), 'haloRoundS', protoOf(WebPartyEngine).mt);
+defineProp(protoOf(WebPartyEngine), 'dustDriftS', protoOf(WebPartyEngine).nt);
+defineProp(protoOf(WebPartyEngine), 'dustReach', protoOf(WebPartyEngine).ot);
+defineProp(protoOf(WebPartyEngine), 'dustSmallDp', protoOf(WebPartyEngine).pt);
+defineProp(protoOf(WebPartyEngine), 'dustBigDp', protoOf(WebPartyEngine).qt);
+defineProp(protoOf(WebPartyEngine), 'dustBigEvery', protoOf(WebPartyEngine).rt);
+defineProp(protoOf(WebPartyEngine), 'dustWhiteEvery', protoOf(WebPartyEngine).st);
+defineProp(protoOf(WebPartyEngine), 'dustBigAlpha', protoOf(WebPartyEngine).tt);
+defineProp(protoOf(WebPartyEngine), 'dustRest', protoOf(WebPartyEngine).ut);
+defineProp(protoOf(WebPartyEngine), 'dustCalmShare', protoOf(WebPartyEngine).vt);
+defineProp(protoOf(WebPartyEngine), 'dustAttackS', protoOf(WebPartyEngine).wt);
+defineProp(protoOf(WebPartyEngine), 'dustReleaseS', protoOf(WebPartyEngine).xt);
+defineProp(protoOf(WebPartyEngine), 'dustSway', protoOf(WebPartyEngine).yt);
+defineProp(protoOf(WebPartyEngine), 'waveLifeMs', protoOf(WebPartyEngine).zt);
+defineProp(protoOf(WebPartyEngine), 'waveReach', protoOf(WebPartyEngine).au);
 defineProp(protoOf(WebPartyEngine), 'waveWidthFrom', protoOf(WebPartyEngine).km);
 defineProp(protoOf(WebPartyEngine), 'waveWidthTo', protoOf(WebPartyEngine).lm);
 defineProp(protoOf(WebPartyEngine), 'waveAlpha', protoOf(WebPartyEngine).jm);
-defineProp(protoOf(WebPartyEngine), 'haloSquash', protoOf(WebPartyEngine).ut);
-defineProp(protoOf(WebPartyEngine), 'haloGainCalm', protoOf(WebPartyEngine).vt);
-defineProp(protoOf(WebPartyEngine), 'videoLightDim', protoOf(WebPartyEngine).wt);
-defineProp(protoOf(WebPartyEngine), 'dustPaceEaseS', protoOf(WebPartyEngine).xt);
-defineProp(protoOf(WebPartyEngine), 'dustStart', protoOf(WebPartyEngine).yt);
-defineProp(protoOf(WebPartyEngine), 'dustPathCurve', protoOf(WebPartyEngine).zt);
-defineProp(protoOf(WebPartyEngine), 'dustFadeIn', protoOf(WebPartyEngine).au);
-defineProp(protoOf(WebPartyEngine), 'dustFadeOutCurve', protoOf(WebPartyEngine).bu);
-defineProp(protoOf(WebPartyEngine), 'dustShimmer', protoOf(WebPartyEngine).cu);
-defineProp(protoOf(WebPartyEngine), 'dustWhiteMix', protoOf(WebPartyEngine).du);
-defineProp(protoOf(WebPartyEngine), 'dustTintMix', protoOf(WebPartyEngine).eu);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleShare', protoOf(WebPartyEngine).fu);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleMin', protoOf(WebPartyEngine).gu);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleDecayS', protoOf(WebPartyEngine).hu);
-defineProp(protoOf(WebPartyEngine), 'dustBandGain', protoOf(WebPartyEngine).iu);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleGain', protoOf(WebPartyEngine).ju);
-defineProp(protoOf(WebPartyEngine), 'waveCount', protoOf(WebPartyEngine).ku);
-defineProp(protoOf(WebPartyEngine), 'waveBassFrom', protoOf(WebPartyEngine).lu);
-defineProp(protoOf(WebPartyEngine), 'waveGritFrom', protoOf(WebPartyEngine).mu);
-defineProp(protoOf(WebPartyEngine), 'waveRearmBass', protoOf(WebPartyEngine).nu);
-defineProp(protoOf(WebPartyEngine), 'waveStart', protoOf(WebPartyEngine).ou);
-defineProp(protoOf(WebPartyEngine), 'waveSlowdown', protoOf(WebPartyEngine).pu);
-defineProp(protoOf(WebPartyEngine), 'waveFadeIn', protoOf(WebPartyEngine).qu);
-defineProp(protoOf(WebPartyEngine), 'waveFadeOutCurve', protoOf(WebPartyEngine).ru);
-defineProp(protoOf(WebPartyEngine), 'waveStrokes', protoOf(WebPartyEngine).su);
-defineProp(protoOf(WebPartyEngine), 'waveWhiteMix', protoOf(WebPartyEngine).tu);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowBlurDp', protoOf(WebPartyEngine).uu);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowSpreadDp', protoOf(WebPartyEngine).vu);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowAlpha', protoOf(WebPartyEngine).wu);
-defineProp(protoOf(WebPartyEngine), 'auraColorRounds', protoOf(WebPartyEngine).xu);
-defineProp(protoOf(WebPartyEngine), 'coreReachDp', protoOf(WebPartyEngine).yu);
-defineProp(protoOf(WebPartyEngine), 'coreColor', protoOf(WebPartyEngine).zu);
-defineProp(protoOf(WebPartyEngine), 'coreRest', protoOf(WebPartyEngine).av);
-defineProp(protoOf(WebPartyEngine), 'coreGain', protoOf(WebPartyEngine).bv);
-defineProp(protoOf(WebPartyEngine), 'coreStrokes', protoOf(WebPartyEngine).cv);
-defineProp(protoOf(WebPartyEngine), 'coreDensity', protoOf(WebPartyEngine).dv);
-defineProp(protoOf(WebPartyEngine), 'bloomBlurDp', protoOf(WebPartyEngine).ev);
-defineProp(protoOf(WebPartyEngine), 'bloomRoomDp', protoOf(WebPartyEngine).fv);
-defineProp(protoOf(WebPartyEngine), 'bloomRoomBlurs', protoOf(WebPartyEngine).gv);
-defineProp(protoOf(WebPartyEngine), 'bloomBackColor', protoOf(WebPartyEngine).hv);
-defineProp(protoOf(WebPartyEngine), 'bloomBackAlpha', protoOf(WebPartyEngine).iv);
-defineProp(protoOf(WebPartyEngine), 'bloomBackOpen', protoOf(WebPartyEngine).jv);
-defineProp(protoOf(WebPartyEngine), 'bloomMainColor', protoOf(WebPartyEngine).kv);
-defineProp(protoOf(WebPartyEngine), 'bloomMainAlpha', protoOf(WebPartyEngine).lv);
-defineProp(protoOf(WebPartyEngine), 'bloomMainOpen', protoOf(WebPartyEngine).mv);
-defineProp(protoOf(WebPartyEngine), 'bloomRimAlpha', protoOf(WebPartyEngine).nv);
-defineProp(protoOf(WebPartyEngine), 'bloomRimDp', protoOf(WebPartyEngine).ov);
-defineProp(protoOf(WebPartyEngine), 'orbExtent', protoOf(WebPartyEngine).pv);
-defineProp(protoOf(WebPartyEngine), 'listenerPart', protoOf(WebPartyEngine).rv);
-defineProp(protoOf(WebPartyEngine), 'listenerLevel', protoOf(WebPartyEngine).sv);
-defineProp(protoOf(WebPartyEngine), 'pBuild', protoOf(WebPartyEngine).tv);
-defineProp(protoOf(WebPartyEngine), 'pDrop', protoOf(WebPartyEngine).uv);
-defineProp(protoOf(WebPartyEngine), 'pBuildModel', protoOf(WebPartyEngine).vv);
-defineProp(protoOf(WebPartyEngine), 'pBuildModelRaw', protoOf(WebPartyEngine).wv);
-defineProp(protoOf(WebPartyEngine), 'listenerDrops', protoOf(WebPartyEngine).xv);
-defineProp(protoOf(WebPartyEngine), 'listenerSlots', protoOf(WebPartyEngine).yv);
+defineProp(protoOf(WebPartyEngine), 'haloSquash', protoOf(WebPartyEngine).bu);
+defineProp(protoOf(WebPartyEngine), 'haloGainCalm', protoOf(WebPartyEngine).cu);
+defineProp(protoOf(WebPartyEngine), 'videoLightDim', protoOf(WebPartyEngine).du);
+defineProp(protoOf(WebPartyEngine), 'dustPaceEaseS', protoOf(WebPartyEngine).eu);
+defineProp(protoOf(WebPartyEngine), 'dustStart', protoOf(WebPartyEngine).fu);
+defineProp(protoOf(WebPartyEngine), 'dustPathCurve', protoOf(WebPartyEngine).gu);
+defineProp(protoOf(WebPartyEngine), 'dustFadeIn', protoOf(WebPartyEngine).hu);
+defineProp(protoOf(WebPartyEngine), 'dustFadeOutCurve', protoOf(WebPartyEngine).iu);
+defineProp(protoOf(WebPartyEngine), 'dustShimmer', protoOf(WebPartyEngine).ju);
+defineProp(protoOf(WebPartyEngine), 'dustWhiteMix', protoOf(WebPartyEngine).ku);
+defineProp(protoOf(WebPartyEngine), 'dustTintMix', protoOf(WebPartyEngine).lu);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleShare', protoOf(WebPartyEngine).mu);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleMin', protoOf(WebPartyEngine).nu);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleDecayS', protoOf(WebPartyEngine).ou);
+defineProp(protoOf(WebPartyEngine), 'dustBandGain', protoOf(WebPartyEngine).pu);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleGain', protoOf(WebPartyEngine).qu);
+defineProp(protoOf(WebPartyEngine), 'waveCount', protoOf(WebPartyEngine).ru);
+defineProp(protoOf(WebPartyEngine), 'waveBassFrom', protoOf(WebPartyEngine).su);
+defineProp(protoOf(WebPartyEngine), 'waveGritFrom', protoOf(WebPartyEngine).tu);
+defineProp(protoOf(WebPartyEngine), 'waveRearmBass', protoOf(WebPartyEngine).uu);
+defineProp(protoOf(WebPartyEngine), 'waveStart', protoOf(WebPartyEngine).vu);
+defineProp(protoOf(WebPartyEngine), 'waveSlowdown', protoOf(WebPartyEngine).wu);
+defineProp(protoOf(WebPartyEngine), 'waveFadeIn', protoOf(WebPartyEngine).xu);
+defineProp(protoOf(WebPartyEngine), 'waveFadeOutCurve', protoOf(WebPartyEngine).yu);
+defineProp(protoOf(WebPartyEngine), 'waveStrokes', protoOf(WebPartyEngine).zu);
+defineProp(protoOf(WebPartyEngine), 'waveWhiteMix', protoOf(WebPartyEngine).av);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowBlurDp', protoOf(WebPartyEngine).bv);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowSpreadDp', protoOf(WebPartyEngine).cv);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowAlpha', protoOf(WebPartyEngine).dv);
+defineProp(protoOf(WebPartyEngine), 'auraColorRounds', protoOf(WebPartyEngine).ev);
+defineProp(protoOf(WebPartyEngine), 'coreReachDp', protoOf(WebPartyEngine).fv);
+defineProp(protoOf(WebPartyEngine), 'coreColor', protoOf(WebPartyEngine).gv);
+defineProp(protoOf(WebPartyEngine), 'coreRest', protoOf(WebPartyEngine).hv);
+defineProp(protoOf(WebPartyEngine), 'coreGain', protoOf(WebPartyEngine).iv);
+defineProp(protoOf(WebPartyEngine), 'coreStrokes', protoOf(WebPartyEngine).jv);
+defineProp(protoOf(WebPartyEngine), 'coreDensity', protoOf(WebPartyEngine).kv);
+defineProp(protoOf(WebPartyEngine), 'bloomBlurDp', protoOf(WebPartyEngine).lv);
+defineProp(protoOf(WebPartyEngine), 'bloomRoomDp', protoOf(WebPartyEngine).mv);
+defineProp(protoOf(WebPartyEngine), 'bloomRoomBlurs', protoOf(WebPartyEngine).nv);
+defineProp(protoOf(WebPartyEngine), 'bloomBackColor', protoOf(WebPartyEngine).ov);
+defineProp(protoOf(WebPartyEngine), 'bloomBackAlpha', protoOf(WebPartyEngine).pv);
+defineProp(protoOf(WebPartyEngine), 'bloomBackOpen', protoOf(WebPartyEngine).qv);
+defineProp(protoOf(WebPartyEngine), 'bloomMainColor', protoOf(WebPartyEngine).rv);
+defineProp(protoOf(WebPartyEngine), 'bloomMainAlpha', protoOf(WebPartyEngine).sv);
+defineProp(protoOf(WebPartyEngine), 'bloomMainOpen', protoOf(WebPartyEngine).tv);
+defineProp(protoOf(WebPartyEngine), 'bloomRimAlpha', protoOf(WebPartyEngine).uv);
+defineProp(protoOf(WebPartyEngine), 'bloomRimDp', protoOf(WebPartyEngine).vv);
+defineProp(protoOf(WebPartyEngine), 'orbExtent', protoOf(WebPartyEngine).wv);
+defineProp(protoOf(WebPartyEngine), 'listenerPart', protoOf(WebPartyEngine).yv);
+defineProp(protoOf(WebPartyEngine), 'listenerLevel', protoOf(WebPartyEngine).zv);
+defineProp(protoOf(WebPartyEngine), 'pBuild', protoOf(WebPartyEngine).aw);
+defineProp(protoOf(WebPartyEngine), 'pDrop', protoOf(WebPartyEngine).bw);
+defineProp(protoOf(WebPartyEngine), 'pBuildModel', protoOf(WebPartyEngine).cw);
+defineProp(protoOf(WebPartyEngine), 'pBuildModelRaw', protoOf(WebPartyEngine).dw);
+defineProp(protoOf(WebPartyEngine), 'listenerDrops', protoOf(WebPartyEngine).ew);
+defineProp(protoOf(WebPartyEngine), 'listenerSlots', protoOf(WebPartyEngine).fw);
 defineProp(protoOf(WebPartyEngine), 'slotLengthMs', protoOf(WebPartyEngine).xo);
-defineProp(protoOf(WebPartyEngine), 'jumpNeeded', protoOf(WebPartyEngine).zv);
-defineProp(protoOf(WebPartyEngine), 'listenerFeatures', protoOf(WebPartyEngine).aw);
-defineProp(protoOf(WebPartyEngine), 'listenerLevels', protoOf(WebPartyEngine).bw);
-defineProp(protoOf(WebPartyEngine), 'featureNames', protoOf(WebPartyEngine).cw);
-defineProp(protoOf(WebPartyEngine), 'modelInput', protoOf(WebPartyEngine).dw);
-defineProp(protoOf(WebPartyEngine), 'modelContrib', protoOf(WebPartyEngine).ew);
-defineProp(protoOf(WebPartyEngine), 'modelBias', protoOf(WebPartyEngine).fw);
-defineProp(protoOf(WebPartyEngine), 'modelCoef', protoOf(WebPartyEngine).gw);
-defineProp(protoOf(WebPartyEngine), 'modelMean', protoOf(WebPartyEngine).hw);
-defineProp(protoOf(WebPartyEngine), 'modelScale', protoOf(WebPartyEngine).iw);
-defineProp(protoOf(WebPartyEngine), 'modelFeatureNames', protoOf(WebPartyEngine).jw);
-defineProp(protoOf(WebPartyEngine), 'hudBuild', protoOf(WebPartyEngine).kw);
-defineProp(protoOf(WebPartyEngine), 'hudBar', protoOf(WebPartyEngine).lw);
-defineProp(protoOf(WebPartyEngine), 'hudReady', protoOf(WebPartyEngine).mw);
-defineProp(protoOf(WebPartyEngine), 'bass', protoOf(WebPartyEngine).nw);
-defineProp(protoOf(WebPartyEngine), 'kick', protoOf(WebPartyEngine).ow);
-defineProp(protoOf(WebPartyEngine), 'highs', protoOf(WebPartyEngine).pw);
-defineProp(protoOf(WebPartyEngine), 'energy', protoOf(WebPartyEngine).qw);
-defineProp(protoOf(WebPartyEngine), 'burst', protoOf(WebPartyEngine).rw);
-defineProp(protoOf(WebPartyEngine), 'build', protoOf(WebPartyEngine).sw);
-defineProp(protoOf(WebPartyEngine), 'highMotion', protoOf(WebPartyEngine).tw);
-defineProp(protoOf(WebPartyEngine), 'heavy', protoOf(WebPartyEngine).uw);
-defineProp(protoOf(WebPartyEngine), 'grit', protoOf(WebPartyEngine).vw);
-defineProp(protoOf(WebPartyEngine), 'snare', protoOf(WebPartyEngine).ww);
-defineProp(protoOf(WebPartyEngine), 'crash', protoOf(WebPartyEngine).xw);
-defineProp(protoOf(WebPartyEngine), 'sub', protoOf(WebPartyEngine).yw);
-defineProp(protoOf(WebPartyEngine), 'screech', protoOf(WebPartyEngine).zw);
-defineProp(protoOf(WebPartyEngine), 'vocal', protoOf(WebPartyEngine).ax);
-defineProp(protoOf(WebPartyEngine), 'vocalHit', protoOf(WebPartyEngine).bx);
-defineProp(protoOf(WebPartyEngine), 'bpm', protoOf(WebPartyEngine).cx);
-defineProp(protoOf(WebPartyEngine), 'spectrum', protoOf(WebPartyEngine).dx);
-defineProp(protoOf(WebPartyEngine), 'hakkenOn', protoOf(WebPartyEngine).fx);
-defineProp(protoOf(WebPartyEngine), 'hakkenFrame', protoOf(WebPartyEngine).gx);
-defineProp(protoOf(WebPartyEngine), 'hakkenFrameCount', protoOf(WebPartyEngine).hx);
-defineProp(protoOf(WebPartyEngine), 'kokoVisible', protoOf(WebPartyEngine).ix);
-defineProp(protoOf(WebPartyEngine), 'kokoSide', protoOf(WebPartyEngine).jx);
-defineProp(protoOf(WebPartyEngine), 'kokoSelected', protoOf(WebPartyEngine).kx);
-defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).lx);
-defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).mx);
-defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).nx);
-defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).ox);
+defineProp(protoOf(WebPartyEngine), 'jumpNeeded', protoOf(WebPartyEngine).gw);
+defineProp(protoOf(WebPartyEngine), 'listenerFeatures', protoOf(WebPartyEngine).hw);
+defineProp(protoOf(WebPartyEngine), 'listenerLevels', protoOf(WebPartyEngine).iw);
+defineProp(protoOf(WebPartyEngine), 'featureNames', protoOf(WebPartyEngine).jw);
+defineProp(protoOf(WebPartyEngine), 'modelInput', protoOf(WebPartyEngine).kw);
+defineProp(protoOf(WebPartyEngine), 'modelContrib', protoOf(WebPartyEngine).lw);
+defineProp(protoOf(WebPartyEngine), 'modelBias', protoOf(WebPartyEngine).mw);
+defineProp(protoOf(WebPartyEngine), 'modelCoef', protoOf(WebPartyEngine).nw);
+defineProp(protoOf(WebPartyEngine), 'modelMean', protoOf(WebPartyEngine).ow);
+defineProp(protoOf(WebPartyEngine), 'modelScale', protoOf(WebPartyEngine).pw);
+defineProp(protoOf(WebPartyEngine), 'modelFeatureNames', protoOf(WebPartyEngine).qw);
+defineProp(protoOf(WebPartyEngine), 'hudBuild', protoOf(WebPartyEngine).rw);
+defineProp(protoOf(WebPartyEngine), 'hudBar', protoOf(WebPartyEngine).sw);
+defineProp(protoOf(WebPartyEngine), 'hudReady', protoOf(WebPartyEngine).tw);
+defineProp(protoOf(WebPartyEngine), 'bass', protoOf(WebPartyEngine).uw);
+defineProp(protoOf(WebPartyEngine), 'kick', protoOf(WebPartyEngine).vw);
+defineProp(protoOf(WebPartyEngine), 'highs', protoOf(WebPartyEngine).ww);
+defineProp(protoOf(WebPartyEngine), 'energy', protoOf(WebPartyEngine).xw);
+defineProp(protoOf(WebPartyEngine), 'burst', protoOf(WebPartyEngine).yw);
+defineProp(protoOf(WebPartyEngine), 'build', protoOf(WebPartyEngine).zw);
+defineProp(protoOf(WebPartyEngine), 'highMotion', protoOf(WebPartyEngine).ax);
+defineProp(protoOf(WebPartyEngine), 'heavy', protoOf(WebPartyEngine).bx);
+defineProp(protoOf(WebPartyEngine), 'grit', protoOf(WebPartyEngine).cx);
+defineProp(protoOf(WebPartyEngine), 'snare', protoOf(WebPartyEngine).dx);
+defineProp(protoOf(WebPartyEngine), 'crash', protoOf(WebPartyEngine).ex);
+defineProp(protoOf(WebPartyEngine), 'sub', protoOf(WebPartyEngine).fx);
+defineProp(protoOf(WebPartyEngine), 'screech', protoOf(WebPartyEngine).gx);
+defineProp(protoOf(WebPartyEngine), 'vocal', protoOf(WebPartyEngine).hx);
+defineProp(protoOf(WebPartyEngine), 'vocalHit', protoOf(WebPartyEngine).ix);
+defineProp(protoOf(WebPartyEngine), 'bpm', protoOf(WebPartyEngine).jx);
+defineProp(protoOf(WebPartyEngine), 'spectrum', protoOf(WebPartyEngine).kx);
+defineProp(protoOf(WebPartyEngine), 'hakkenOn', protoOf(WebPartyEngine).mx);
+defineProp(protoOf(WebPartyEngine), 'hakkenFrame', protoOf(WebPartyEngine).nx);
+defineProp(protoOf(WebPartyEngine), 'hakkenFrameCount', protoOf(WebPartyEngine).ox);
+defineProp(protoOf(WebPartyEngine), 'kokoVisible', protoOf(WebPartyEngine).px);
+defineProp(protoOf(WebPartyEngine), 'kokoSide', protoOf(WebPartyEngine).qx);
+defineProp(protoOf(WebPartyEngine), 'kokoSelected', protoOf(WebPartyEngine).rx);
+defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).sx);
+defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).tx);
+defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).ux);
+defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).vx);
 //endregion
 //region block: init
 Companion_instance = new Companion();
@@ -11301,6 +11383,7 @@ GenreRules_instance = new GenreRules();
 export {
   raveCoreVersion as raveCoreVersion,
   WebPartyEngine as WebPartyEngine,
+  WebVocalStartAligner as WebVocalStartAligner,
 };
 //endregion
 

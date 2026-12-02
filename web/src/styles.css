@@ -67,6 +67,9 @@ body {
   /* zoom 1.2 + .04·sin t, drift 3 % in a slow circle; one round = 32 s (the app's light cycle). */
   animation: ken-burns 32s linear infinite;
 }
+.backdrop-art { position: absolute; inset: 0; }
+.backdrop-art.outgoing { animation: artwork-backdrop-out 850ms var(--ease-out) both; }
+@keyframes artwork-backdrop-out { to { opacity: 0; } }
 @keyframes ken-burns {
   0%    { transform: translate(3%, 0) scale(1.2); }
   25%   { transform: translate(0, 3%) scale(1.24); }
@@ -133,6 +136,7 @@ body {
 .stage.tall .cover { --size: min(75vw, calc(340 * var(--u))); }
 
 .cover {
+  position: relative;
   width: var(--size); height: var(--size);
   border-radius: var(--radius-cover);
   overflow: hidden;
@@ -140,6 +144,14 @@ body {
   box-shadow: 0 calc(12 * var(--u)) calc(40 * var(--u)) hsl(0 0% 0% / 0.45);
 }
 .cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover img.cover-arriving { animation: artwork-cover-in 700ms var(--ease-out) both; }
+.cover img.cover-outgoing { position: absolute; inset: 0; z-index: 2; animation: artwork-cover-out 700ms var(--ease-out) both; }
+@keyframes artwork-cover-in { from { opacity: .2; transform: scale(1.035); } to { opacity: 1; transform: scale(1); } }
+@keyframes artwork-cover-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-art.outgoing, .cover img.cover-arriving, .cover img.cover-outgoing { animation-duration: 300ms; }
+  .cover img.cover-arriving { animation-name: fade-in; }
+}
 .cover-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--faint); font-size: calc(64 * var(--u)); }
 
 .info { text-align: center; max-width: min(90vw, calc(680 * var(--u))); }
@@ -195,6 +207,10 @@ body {
 /* Top-right corner: a generous area around the buttons, so they show as the mouse comes near. */
 .corner-zone { position: absolute; top: 0; right: 0; z-index: 6; padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(32 * var(--u)) calc(48 * var(--u)); }
 .corner-buttons { display: flex; gap: calc(10 * var(--u)); }
+@media (hover: hover) and (pointer: fine) {
+  .corner-zone .corner-buttons { opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease-out); }
+  .corner-zone:hover .corner-buttons, .corner-zone:focus-within .corner-buttons { opacity: 1; pointer-events: auto; }
+}
 .icon-pill.small-icon { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .hideable { transition: opacity 250ms var(--ease-out); }
 .screen.idle { cursor: none; }
@@ -762,10 +778,10 @@ select option { background: #211827; color: white; }
 .next-song small, .next-song strong, .next-song span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .next-song strong { font-size: calc(10 * var(--u)); }
 .next-song span { font-size: calc(9 * var(--u)); color: #ccf5f2ec; }
-.track-afterglow { position: absolute; inset: 0; pointer-events: none; animation: afterglow 950ms ease-out both; }
-.track-afterglow.ring { box-shadow: inset 0 0 8vw currentColor; }
-@keyframes afterglow { from { opacity: .26; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .track-afterglow.ring { box-shadow: none; } }
+.track-afterglow { position: absolute; inset: 0; pointer-events: none; --wash-opacity: .14; animation: afterglow 850ms ease-out both; }
+.track-afterglow.strong { --wash-opacity: .22; }
+@keyframes afterglow { from { opacity: var(--wash-opacity); } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .track-afterglow { --wash-opacity: .08; } }
 
 .preset-editor { width:100%; height:min(66dvh,680px); border:0; border-radius:12px }
 .screen[data-custom] .cover { width:min(calc(var(--size) * var(--cover-factor)), 74vw, var(--cover-max, 56dvh)); height:auto; aspect-ratio:1 }

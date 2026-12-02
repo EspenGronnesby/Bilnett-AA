@@ -15,6 +15,11 @@ import android.os.SystemClock
 import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -411,7 +416,6 @@ class RaveActivity : ComponentActivity() {
     private var trackChangedAt by mutableLongStateOf(0L)
     private var outgoingColor = Color.Transparent
     private var incomingColor: Color? = null
-    private var outgoingDrop = false
     private var nextPreview: android.media.MediaDescription? by mutableStateOf(null)
     private var queue = emptyList<android.media.session.MediaSession.QueueItem>()
 
@@ -424,13 +428,22 @@ class RaveActivity : ComponentActivity() {
     private fun introDone() = trackChangedAt == 0L || SystemClock.uptimeMillis() - trackChangedAt > 900L
     /** Heavily blurred copy of the cover for the background, made once per song. */
     private var blurredArt by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    private var outgoingBlurredArt by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    private var blurredArtChangedAt by mutableLongStateOf(0L)
     private var blurGeneration = 0
+
+    private fun swapBlurredArt(next: androidx.compose.ui.graphics.ImageBitmap?) {
+        if (blurredArt === next) return
+        outgoingBlurredArt = blurredArt
+        blurredArt = next
+        blurredArtChangedAt = SystemClock.uptimeMillis()
+    }
 
     /** Background blur without a per-frame cost: shrink the cover to a few pixels and scale it
      * back up in several filtered steps, once per song, off the UI thread. */
     private fun makeBlurredArt(src: Bitmap?) {
         val generation = ++blurGeneration
-        if (src == null) { blurredArt = null; return }
+        if (src == null) { swapBlurredArt(null); return }
         Thread {
             val result = try {
                 // Hardware bitmaps can't be scaled directly; copy to a normal bitmap first.
@@ -441,7 +454,7 @@ class RaveActivity : ComponentActivity() {
                 b = scaled(b, 32); b = scaled(b, 64); b = scaled(b, 128); b = scaled(b, 256)
                 b.asImageBitmap()
             } catch (_: Exception) { null }
-            runOnUiThread { if (generation == blurGeneration) blurredArt = result }
+            runOnUiThread { if (generation == blurGeneration) swapBlurredArt(result) }
         }.start()
     }
     private var controls by mutableStateOf(RaveControls())
@@ -587,8 +600,11 @@ class RaveActivity : ComponentActivity() {
     private var vocalSylPerSec by mutableStateOf(0f)
     /** Lyrics sync for the car: + shows the words later, − earlier (ms). Separate from the beat «Synk». */
     private var lyricsOffsetMs by mutableIntStateOf(0)
+    private var autoLyricsOffsetMs by mutableIntStateOf(0)
+    private val vocalStartAligner = VocalStartAligner()
     private fun stepLyricsOffset(dir: Int) {
         lyricsOffsetMs = (lyricsOffsetMs + dir * LYRICS_OFFSET_STEP_MS).coerceIn(-LYRICS_OFFSET_LIMIT_MS, LYRICS_OFFSET_LIMIT_MS)
+        vocalStartAligner.reset(); autoLyricsOffsetMs = 0
         showLyricsToast("Tekst-synk ${if (lyricsOffsetMs > 0) "+" else ""}$lyricsOffsetMs ms")
         try { getSharedPreferences("rave", MODE_PRIVATE).edit().putInt("lyricsOffsetMs", lyricsOffsetMs).apply() } catch (_: Exception) { }
     }
@@ -812,10 +828,10 @@ class RaveActivity : ComponentActivity() {
         // Cleaned artist: a badge switching mid-song («• Lossless» on/off) is not a new song.
         val identity = "${m?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)}|${m?.getString(MediaMetadata.METADATA_KEY_TITLE)}|${cleanArtist(m?.getString(MediaMetadata.METADATA_KEY_ARTIST))}"
         if (identity != trackIdentity) {
+            vocalStartAligner.reset(); autoLyricsOffsetMs = 0
             val newTitle = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
             if (title.isNotBlank() && newTitle.isNotBlank()) {
                 outgoingColor = colors.first()
-                outgoingDrop = partyDropOn
                 incomingColor = nextPreview?.takeIf { it.mediaId != null && it.mediaId == m?.description?.mediaId }
                     ?.iconBitmap?.let { extractColors(it).first() }
                 trackChangedAt = SystemClock.uptimeMillis()
@@ -916,9 +932,10 @@ class RaveActivity : ComponentActivity() {
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
         val old = art
-        if (bmp == null || old == null || bmp.width != old.width || bmp.height != old.height ||
-            (bmp !== old && !bmp.sameAs(old))) makeBlurredArt(bmp)
-        art = bmp
+        val artChanged = bmp == null || old == null || bmp.width != old.width || bmp.height != old.height ||
+            (bmp !== old && !bmp.sameAs(old))
+        if (artChanged) makeBlurredArt(bmp)
+        art = if (artChanged) bmp else old
         colors = extractColors(bmp)
         fetchLyrics(m)
         fetchSpotifyVideo(title, artist, m?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
@@ -1077,6 +1094,7 @@ class RaveActivity : ComponentActivity() {
         val key = "$a|$t"
         if (key == lyricsKey) return
         lyricsKey = key
+        vocalStartAligner.reset(); autoLyricsOffsetMs = 0
         lyrics = emptyList()
         plainLyrics = null
         lyricsTiming = null
@@ -1451,6 +1469,17 @@ class RaveActivity : ComponentActivity() {
                         bassLevel = target.bassLevel, air = target.air, subLevel = target.subLevel,
                         presence = target.presence, beat = target.beat,
                         vocal = blend(displayedFrame.vocal, target.vocal), vocalHit = target.vocalHit)
+                    if (playing && fresh && lyrics.isNotEmpty()) {
+                        val firstSung = lyrics.firstOrNull { it.words.isNotEmpty() && !it.text.trimStart().startsWith("[") }
+                        if (firstSung != null) {
+                            val corrected = vocalStartAligner.observe(positionMs() - lyricsOffsetMs, firstSung.startMs,
+                                rawTarget.vocal, rawTarget.vocalHit, rawTarget.screech)
+                            if (corrected != autoLyricsOffsetMs) {
+                                autoLyricsOffsetMs = corrected
+                                android.util.Log.d("RaveLyrics", "Vokalstart: tekst forsinket automatisk ${corrected}ms")
+                            }
+                        }
+                    }
                     // Camera shake (same rules as the website's WebPartyEngine.tick): calmer since 2026-11-20 — only in
                     // the drop, only driven by heavy, no fast tremble. Each heavy kick gives one soft push in a new random
                     // direction that settles with the kick; a screech adds a little to that push (no tremble of its own).
@@ -1593,6 +1622,17 @@ class RaveActivity : ComponentActivity() {
         val energy by animateFloatAsState(raw, tween(80), label = "energy")
         val beatNow = beat
         lyricsPulse = { if (hardstyleOn) max(displayedFrame.kick, displayedFrame.bass * .6f) else beat }
+        val backdropBlend = remember(blurredArtChangedAt) { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(blurredArtChangedAt) {
+            if (outgoingBlurredArt == null || !android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                backdropBlend.snapTo(1f)
+                outgoingBlurredArt = null
+            }
+            else {
+                backdropBlend.animateTo(1f, tween(850, easing = androidx.compose.animation.core.EaseOutCubic))
+                outgoingBlurredArt = null
+            }
+        }
 
         Box(
             Modifier.fillMaxSize().background(Color(0xFF050505)).pointerInput(Unit) {
@@ -1636,18 +1676,25 @@ class RaveActivity : ComponentActivity() {
                 // Blurred album cover fills the background and drifts slowly (Ken Burns), both modes.
                 val g = if (hardstyleOn) grade else 0f
                 val bg = blurredArt
-                if (bg != null) {
+                val oldBg = outgoingBlurredArt
+                val blend = if (oldBg == null) 1f else backdropBlend.value
+                fun drawBackdrop(image: androidx.compose.ui.graphics.ImageBitmap, alpha: Float) {
+                    if (alpha <= 0f) return
                     val zoom = 1.2f + .04f * sin(t) + (if (hardstyleOn) breath * .03f else 0f)
-                    val fit = max(w / bg.width, h / bg.height) * zoom
-                    val dw = bg.width * fit; val dh = bg.height * fit
+                    val fit = max(w / image.width, h / image.height) * zoom
+                    val dw = image.width * fit; val dh = image.height * fit
                     val ox = (w - dw) / 2f + w * .03f * cos(t); val oy = (h - dh) / 2f + h * .03f * sin(t)
-                    drawImage(bg, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(bg.width, bg.height),
+                    drawImage(image, srcOffset = androidx.compose.ui.unit.IntOffset.Zero, srcSize = androidx.compose.ui.unit.IntSize(image.width, image.height),
                         dstOffset = androidx.compose.ui.unit.IntOffset(ox.toInt(), oy.toInt()), dstSize = androidx.compose.ui.unit.IntSize(dw.toInt(), dh.toInt()),
-                        alpha = .6f, colorFilter = gradeFilter(g), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+                        alpha = alpha, colorFilter = gradeFilter(g), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium)
+                }
+                if (oldBg != null) drawBackdrop(oldBg, .6f * (1f - blend))
+                if (bg != null) drawBackdrop(bg, .6f * blend)
+                if (bg != null || oldBg != null) {
                     // Dark toning so the cover, ring and text stay on top (a bit lighter on the drop).
                     drawRect(Color.Black.copy(alpha = (.38f - g * .08f).coerceIn(.25f, .5f)))
                 }
-                val blobAlpha = if (bg != null) .55f else 1f
+                val blobAlpha = if (bg != null || oldBg != null) .55f else 1f
                 // Each light is one cached unit-radius gradient, moved and scaled while drawing (none made per frame).
                 val partyEnergy = if (hardstyleOn) 0f else energy
                 palette.forEachIndexed { i, _ ->
@@ -2039,7 +2086,6 @@ class RaveActivity : ComponentActivity() {
         if (introDone()) return
         val fade = remember(trackChangedAt) { androidx.compose.animation.core.Animatable(1f) }
         LaunchedEffect(trackChangedAt) { fade.animateTo(0f, tween(900)) }
-        val ring = outgoingDrop && android.animation.ValueAnimator.areAnimatorsEnabled()
         Canvas(Modifier.fillMaxSize()) {
             val strength = fade.value
             if (strength <= 0f) return@Canvas
@@ -2047,9 +2093,7 @@ class RaveActivity : ComponentActivity() {
             val origin = center ?: this.center
             val radius = size.minDimension * .48f
             drawCircle(androidx.compose.ui.graphics.Brush.radialGradient(listOf(tint, Color.Transparent), origin, radius),
-                radius, origin, alpha = .28f * strength)
-            if (ring) drawCircle(tint, radius * .7f, origin, alpha = .12f * strength,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(radius * .025f))
+                radius, origin, alpha = .24f * strength)
         }
     }
 
@@ -2225,12 +2269,25 @@ class RaveActivity : ComponentActivity() {
     private fun Cover(size: Dp, scale: Float = 1f) {
         val mod = Modifier.size(size).graphicsLayer { scaleX=scale; scaleY=scale }
             .clip(RoundedCornerShape(20.u))
-        val bmp = art
-        if (bmp != null) {
-            Image(bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = mod)
-        } else {
-            Box(mod.background(Color(0xFF161616)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.MusicNote, null, tint = Color(0x66FFFFFF), modifier = Modifier.size(size / 3))
+        val motionEnabled = android.animation.ValueAnimator.areAnimatorsEnabled()
+        AnimatedContent(
+            targetState = art,
+            modifier = mod,
+            transitionSpec = {
+                if (motionEnabled) {
+                    (fadeIn(tween(650, easing = androidx.compose.animation.core.EaseOutCubic)) +
+                        scaleIn(initialScale = 1.035f, animationSpec = tween(650, easing = androidx.compose.animation.core.EaseOutCubic)))
+                        .togetherWith(fadeOut(tween(500)))
+                } else fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
+            },
+            label = "songArtwork"
+        ) { bitmap ->
+            if (bitmap != null) {
+                Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            } else {
+                Box(Modifier.fillMaxSize().background(Color(0xFF161616)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.MusicNote, null, tint = Color(0x66FFFFFF), modifier = Modifier.size(size / 3))
+                }
             }
         }
     }
@@ -3135,7 +3192,7 @@ class RaveActivity : ComponentActivity() {
                 lyricsState == "loading" -> Text("Henter tekst …", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = BodyFont)
                 lyrics.isNotEmpty() -> {
                     // Song time as heard: + Tekst-synk shows the words later (car speakers lag behind).
-                    val now = pos - lyricsOffsetMs
+                    val now = pos - lyricsOffsetMs - autoLyricsOffsetMs
                     // The line switches a little early so it can be read; the words fill on their own time.
                     val idx = lyrics.indexOfLast { it.startMs <= now + LINE_LEAD_MS }.coerceAtLeast(0)
                     // A known pause: the line is sung out and the next one is still a while away (or the intro / outro).
@@ -3145,13 +3202,13 @@ class RaveActivity : ComponentActivity() {
                     val after = if (lyricsTiming == LyricsTiming.GUESSED) PAUSE_AFTER_GUESSED_MS else PAUSE_AFTER_MS
                     val farFromNext = nextStart == null || nextStart - now > PAUSE_BEFORE_NEXT_MS
                     val intro = now + LINE_LEAD_MS < lyrics[0].startMs
-                    val pause = if (intro) lyrics[0].startMs - now > PAUSE_BEFORE_NEXT_MS
+                    val pause = if (intro) true
                         else farFromNext && (cur.words.isEmpty() || now > cur.endMs + after)
-                    val upcoming = if (intro) lyrics[0].text else lyrics.getOrNull(idx + 1)?.text
+                    val upcoming = if (intro) null else lyrics.getOrNull(idx + 1)?.text
                     // Text colour from the cover, lifted so it reads on a dark background.
                     val accent = remember(colors) { colors.maxByOrNull { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }?.let { brighten(it) } ?: Color(0xFFFF7A3D) }
                     StyledLyrics(lyricsStyle, lyrics, idx, now, align, accent, lyricsPulse, if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(260.u),
-                        pause = pause, upcoming = upcoming?.takeIf { it != "♪" })
+                        pause = pause, intro = intro, upcoming = upcoming?.takeIf { it != "♪" })
                 }
                 plainLyrics != null -> Text(
                     plainLyrics.orEmpty(), color = Color(0xCCF5F2EC), fontSize = 20.us, fontFamily = FontFamily.Default, lineHeight = 28.us, textAlign = ta,

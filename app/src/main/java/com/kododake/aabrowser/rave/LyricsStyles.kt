@@ -105,6 +105,8 @@ internal fun StyledLyrics(
     sizeModifier: Modifier,
     /** A known pause in the singing: show a music note instead of the old line. */
     pause: Boolean = false,
+    /** Before the first sung line, the scrolling layout also waits instead of highlighting it early. */
+    intro: Boolean = false,
     /** The line that comes after the pause (shown faintly under the note). */
     upcoming: String? = null
 ) {
@@ -112,8 +114,8 @@ internal fun StyledLyrics(
         val h = sizeModifier
         val ta = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
         Box(h, contentAlignment = if (align == Alignment.CenterHorizontally) Alignment.Center else Alignment.CenterStart) {
-            // The scrolling list keeps its own context, so it gets no pause note.
-            val showPause = pause && style != LyricsStyle.SCROLL
+            // The scrolling list keeps context during pauses, but waits for the first voice.
+            val showPause = pause && (style != LyricsStyle.SCROLL || intro)
             AnimatedContent(showPause, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) }, label = "pause") { p ->
                 if (p) PauseNote(upcoming, align, ta, accent, pulse)
                 else when (style) {

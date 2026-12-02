@@ -104,11 +104,11 @@ export function LyricsView({ lyrics, positionMs, offsetMs, style, accent, pulse,
   const after = timing === 'guessed' ? PAUSE_AFTER_GUESSED_MS : PAUSE_AFTER_MS
   const farFromNext = nextStart === undefined || nextStart - now > PAUSE_BEFORE_NEXT_MS
   const intro = now + LINE_LEAD_MS < lines[0].startMs
-  const pause = intro ? lines[0].startMs - now > PAUSE_BEFORE_NEXT_MS
+  const pause = intro ? true
     : farFromNext && (cur.words.length === 0 || now > cur.endMs + after)
-  const upcoming = intro ? lines[0].text : lines[idx + 1]?.text
-  // The scrolling list keeps its own context, so it gets no pause note.
-  const showPause = pause && style !== 'scroll'
+  const upcoming = intro ? null : lines[idx + 1]?.text
+  // Even the scrolling layout waits for the first voice; later pauses keep its context.
+  const showPause = pause && (style !== 'scroll' || intro)
   const vars = { '--accent-ly': css(accent) } as CSSProperties
   fitKey.current = `${showPause ? 'pause' : style}|${idx}|${boxHeight}`
 

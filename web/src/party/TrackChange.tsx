@@ -55,8 +55,8 @@ export function TrackChange({ now, color, energetic, remoteQueue }: {
     previous.current = { id, color, energetic, nextId: next?.id, nextColor: css(accentOf(previewColors)) }
   }, [id, color, energetic, next, previewColors])
   return <>
-    {wash && wash.id === id && <div key={id} aria-hidden className={'track-afterglow' + (wash.ring ? ' ring' : '')}
-      style={{ color: wash.from, background: 'radial-gradient(ellipse, transparent 22%, ' + wash.from + ' 37%, ' + (wash.to || color) + ' 62%, transparent 82%)' }}
+    {wash && wash.id === id && <div key={id} aria-hidden className={'track-afterglow' + (wash.ring ? ' strong' : '')}
+      style={{ background: 'radial-gradient(ellipse at center, ' + wash.from + ' 0%, ' + (wash.to || color) + ' 45%, transparent 85%)' }}
       onAnimationEnd={() => setWash(null)} />}
     {next && <aside className="next-song">
       <small>NESTE</small>

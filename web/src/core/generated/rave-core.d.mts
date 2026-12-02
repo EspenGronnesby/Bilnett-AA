@@ -244,3 +244,14 @@ export declare namespace WebPartyEngine {
         const constructor: abstract new () => WebPartyEngine;
     }
 }
+export declare class WebVocalStartAligner {
+    constructor();
+    reset(): void;
+    observe(positionMs: number, firstLineMs: number, vocal: number, vocalHit: number, screech: number): number;
+}
+export declare namespace WebVocalStartAligner {
+    /** @deprecated $metadata$ is used for internal purposes, please don't use it in your code, because it can be removed at any moment */
+    namespace $metadata$ {
+        const constructor: abstract new () => WebVocalStartAligner;
+    }
+}
