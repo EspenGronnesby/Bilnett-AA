@@ -85,7 +85,11 @@ internal fun RaveDancer(modifier: Modifier, frameOf: () -> HardstyleFrame, dropO
             val f = frameOf()
             visible = director.update(now, currentPlaying, f.heavy, hardstyleOf(), partOf())
             // Only while he is on screen, so the clip doesn't move on unseen.
-            if (director.phase != DancerDirector.Phase.HIDDEN) hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm, director.selectedVisit, partOf() == SongPart.DROP && currentPlaying)
+            if (director.phase != DancerDirector.Phase.HIDDEN) {
+                val part = partOf()
+                hakken.update(now, currentPlaying && dropOf(), f.heavy, f.kick, f.bpm,
+                    director.selectedVisit, (part == SongPart.DROP || part == SongPart.ANTI_CLIMAX) && currentPlaying)
+            }
             val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceAtMost(.5f)
             last = now
             // The film's own timing: 12.5 frames per second, never sped up by the beat.

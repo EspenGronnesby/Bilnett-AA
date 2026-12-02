@@ -7,7 +7,7 @@ import kotlin.random.Random
 /**
  * Decides when the dancer is on screen. Only counts time while music plays:
  * first visit after 30–45 s, then every 60–120 s, sooner on a heavy drop.
- * Each visit: slide in (1.2 s), dance 8 s, slide out (1.2 s).
+ * Ordinary visits dance 8 s. In hardstyle he stays through the drop, then glides for a while.
  */
 class DancerDirector(firstWaitMs: Long = Random.nextLong(30_000L, 45_000L)) {
     enum class Phase { HIDDEN, ENTER, DANCE, EXIT }
@@ -21,6 +21,8 @@ class DancerDirector(firstWaitMs: Long = Random.nextLong(30_000L, 45_000L)) {
     private var hiddenPlayedMs = 0L
     private var waitMs = firstWaitMs
     private val danceMs = 8_000L
+    private var selectedStartAt = 0L
+    private var lastMusicalAt = 0L
     /** -1 = bottom-left corner, 1 = bottom-right corner. */
     var side = 1
         private set
@@ -29,8 +31,9 @@ class DancerDirector(firstWaitMs: Long = Random.nextLong(30_000L, 45_000L)) {
     fun update(now: Long, playing: Boolean, heavy: Float, hardstyle: Boolean, part: SongPart): Float {
         val dt = if (lastUpdate == 0L) 0L else (now - lastUpdate).coerceIn(0L, 500L)
         lastUpdate = now
-        val musicalSection = part == SongPart.BUILDUP || part == SongPart.DROP
-        if (selected && phase != Phase.EXIT && (!playing || !musicalSection)) start(Phase.EXIT, now)
+        val musicalSection = part == SongPart.BUILDUP || part == SongPart.DROP || part == SongPart.ANTI_CLIMAX
+        if (selected && musicalSection) lastMusicalAt = now
+        if (selected && phase != Phase.EXIT && !playing) start(Phase.EXIT, now)
         when (phase) {
             Phase.HIDDEN -> {
                 if (playing) hiddenPlayedMs += dt
@@ -38,12 +41,15 @@ class DancerDirector(firstWaitMs: Long = Random.nextLong(30_000L, 45_000L)) {
                 val ready = if (hardstyle) hiddenPlayedMs >= waitMs && musicalSection else hiddenPlayedMs >= waitMs || dropShortcut
                 if (playing && ready) {
                     selected = hardstyle
+                    if (selected) { selectedStartAt = now; lastMusicalAt = now }
                     side = if (Random.nextBoolean()) 1 else -1
                     start(Phase.ENTER, now)
                 }
             }
             Phase.ENTER -> if (now - phaseStart >= SLIDE_MS) start(Phase.DANCE, now)
-            Phase.DANCE -> if (!playing || (!selected && now - phaseStart >= danceMs)) start(Phase.EXIT, now)
+            Phase.DANCE -> if (!playing ||
+                (selected && !musicalSection && now - selectedStartAt >= MIN_SELECTED_VISIT_MS && now - lastMusicalAt >= AFTER_SECTION_GLIDE_MS) ||
+                (!selected && now - phaseStart >= danceMs)) start(Phase.EXIT, now)
             Phase.EXIT -> if (now - phaseStart >= SLIDE_MS) {
                 selected = false
                 hiddenPlayedMs = 0L
@@ -64,6 +70,8 @@ class DancerDirector(firstWaitMs: Long = Random.nextLong(30_000L, 45_000L)) {
 
     private companion object {
         const val SLIDE_MS = 1200L
+        const val MIN_SELECTED_VISIT_MS = 12_000L
+        const val AFTER_SECTION_GLIDE_MS = 7_000L
         fun easeOut(t: Float) = 1f - (1f - t).pow(3)
     }
 }

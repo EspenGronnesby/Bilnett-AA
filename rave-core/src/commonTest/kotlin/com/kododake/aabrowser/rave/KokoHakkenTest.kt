@@ -69,6 +69,19 @@ class KokoHakkenTest {
         assertFalse(h.active)
     }
 
+    @Test fun selectedHardstyleVisitFinishesFootworkThenGlides() {
+        val h = KokoHakken()
+        h.update(1_000L, dropOn = false, heavy = 0f, kick = 1f, bpm = 150f,
+            selectedVisit = true, sectionDrop = true)
+        assertTrue(h.active)
+        h.update(1_000L + HAKKEN_HOLD_MS - 1L, dropOn = false, heavy = 0f, kick = 0f, bpm = 150f,
+            selectedVisit = true, sectionDrop = false)
+        assertTrue(h.active, "short break: keep the hakken clip")
+        h.update(1_000L + HAKKEN_HOLD_MS + 1L, dropOn = false, heavy = 0f, kick = 0f, bpm = 150f,
+            selectedVisit = true, sectionDrop = false)
+        assertFalse(h.active, "no drop: return to the glide")
+    }
+
     @Test fun keepsDancingInTempoWhenTheKicksAreMissed() {
         val h = KokoHakken()
         val beats = mutableListOf<Int>()
