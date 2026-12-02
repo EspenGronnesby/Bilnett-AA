@@ -107,6 +107,12 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.animation.core.animateDp
+import androidx.compose.runtime.produceState
+import androidx.compose.animation.scaleOut
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.graphics.Shadow
@@ -418,6 +424,22 @@ class RaveActivity : ComponentActivity() {
     private var outgoingColor = Color.Transparent
     private var incomingColor: Color? = null
     private var nextPreview: android.media.MediaDescription? by mutableStateOf(null)
+    // Song change made visible (Espen 2026-12-02, as on the website): the «NESTE» card's cover flies to the big cover.
+    private class CoverFlight(val bitmap: androidx.compose.ui.graphics.ImageBitmap, val from: androidx.compose.ui.geometry.Rect,
+        val to: androidx.compose.ui.geometry.Rect, val fromRadius: Float, val toRadius: Float,
+        /** The big cover's picture when the flight started: only a new picture waits hidden for the landing. */
+        val fromArt: Bitmap?, val startedAt: Long = SystemClock.uptimeMillis())
+    private var coverFlight by mutableStateOf<CoverFlight?>(null)
+    private var coverFlightLanded by mutableStateOf(false)
+    /** Where the big cover and the «NESTE» card's picture are on screen (root px), and their corner radii. */
+    private var coverRectInRoot: androidx.compose.ui.geometry.Rect? = null
+    private var coverRadiusPx = 0f
+    private var nextCardRect: androidx.compose.ui.geometry.Rect? = null
+    private var nextCardRadiusPx = 0f
+    private var nextCardBitmap: Bitmap? = null
+    private var nextCardMediaId: String? = null
+    /** When the «NESTE» card was last on screen (uptime ms): the position resets a moment before the new song's metadata. */
+    private var nextCardShownAt = 0L
     /** Spotify often sends a new song's title a moment before its picture: the song we keep the old picture for. */
     private var artWaitFor: String? = null
     private val artWaitHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -834,6 +856,16 @@ class RaveActivity : ComponentActivity() {
         playing = next.playbackState?.state == PlaybackState.STATE_PLAYING
     }
 
+    /** The song the «NESTE» card announced has started: its picture flies to the big cover (if both are on screen). */
+    private fun startCoverFlight(mediaId: String?) {
+        val picture = nextCardBitmap; val from = nextCardRect; val to = coverRectInRoot
+        if (SystemClock.uptimeMillis() - nextCardShownAt > 2_000L || picture == null || mediaId == null || nextCardMediaId != mediaId) return
+        if (from == null || to == null || from.width <= 0f || to.width <= 0f) return
+        if (!android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        coverFlightLanded = false
+        coverFlight = CoverFlight(picture.asImageBitmap(), from, to, nextCardRadiusPx, coverRadiusPx, art)
+    }
+
     private fun updateMeta(m: MediaMetadata?) {
         // Cleaned artist: a badge switching mid-song («• Lossless» on/off) is not a new song.
         val identity = "${m?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)}|${m?.getString(MediaMetadata.METADATA_KEY_TITLE)}|${cleanArtist(m?.getString(MediaMetadata.METADATA_KEY_ARTIST))}"
@@ -842,6 +874,7 @@ class RaveActivity : ComponentActivity() {
             vocalStartAligner.reset(); autoLyricsOffsetMs = 0
             val newTitle = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
             if (title.isNotBlank() && newTitle.isNotBlank()) {
+                startCoverFlight(m?.description?.mediaId)
                 outgoingColor = colors.first()
                 incomingColor = nextPreview?.takeIf { it.mediaId != null && it.mediaId == m?.description?.mediaId }
                     ?.iconBitmap?.let { extractColors(it).first() }
@@ -944,6 +977,7 @@ class RaveActivity : ComponentActivity() {
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
             // The queue's picture of this song, already loaded for «NESTE».
             ?: nextPreview?.takeIf { isNewSong && it.mediaId != null && it.mediaId == m?.description?.mediaId }?.iconBitmap
+            ?: nextCardBitmap?.takeIf { isNewSong && nextCardMediaId != null && nextCardMediaId == m?.description?.mediaId }
         val old = art
         // New song without a picture yet: keep the old cover, background and colours for up to ART_WAIT_MS
         // instead of flashing the note, black and the default colours, then swapping again when the picture comes.
@@ -1861,6 +1895,7 @@ class RaveActivity : ComponentActivity() {
                     }
                 }
             }
+            ColorWave()
             // Same layout with or without video: cover, title and controls stay in place,
             // the music video just plays behind them with a dark veil for readability.
             BoxWithConstraints(
@@ -2029,6 +2064,7 @@ class RaveActivity : ComponentActivity() {
                 NextSongPreview(Modifier.align(Alignment.BottomEnd)
                     .padding(end = 12.u, bottom = (if (clockAtBottomRight) 72f else 12f).u))
             }
+            CoverFlightLayer()
             if (hardstyleOn && showSongList)
                 SongList(Modifier.align(Alignment.TopStart).padding(start = 12.u, end = 12.u, bottom = 12.u,
                     top = if (transportVisible) 96.u else 12.u))
@@ -2110,6 +2146,63 @@ class RaveActivity : ComponentActivity() {
         })
     }
 
+    /** The «NESTE» card's picture on its way to the big cover (drawn above everything). */
+    @Composable
+    private fun CoverFlightLayer() {
+        val flight = coverFlight ?: return
+        val progress = remember(flight) { androidx.compose.animation.core.Animatable(0f) }
+        val fade = remember(flight) { androidx.compose.animation.core.Animatable(1f) }
+        LaunchedEffect(flight) {
+            progress.animateTo(1f, tween(950, easing = androidx.compose.animation.core.CubicBezierEasing(.3f, 0f, .15f, 1f)))
+            coverFlightLanded = true
+            fade.animateTo(0f, tween(160))
+            if (coverFlight === flight) coverFlight = null
+        }
+        var origin by remember { mutableStateOf(Offset.Zero) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+            Image(flight.bitmap, null, contentScale = ContentScale.Crop, modifier = Modifier
+                .offset { androidx.compose.ui.unit.IntOffset((flight.to.left - origin.x).toInt(), (flight.to.top - origin.y).toInt()) }
+                .size(with(density) { flight.to.width.toDp() }, with(density) { flight.to.height.toDp() })
+                .graphicsLayer {
+                    val p = progress.value
+                    val start = flight.from.width / flight.to.width
+                    val s = start + (1f - start) * p
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
+                    translationX = (flight.from.left - flight.to.left) * (1f - p)
+                    translationY = (flight.from.top - flight.to.top) * (1f - p)
+                    scaleX = s; scaleY = s
+                    shape = RoundedCornerShape((flight.fromRadius + (flight.toRadius - flight.fromRadius) * p) / s)
+                    clip = true
+                    shadowElevation = 12.dp.toPx() * p
+                    alpha = fade.value * (.85f + .15f * (p / .25f).coerceAtMost(1f))
+                })
+        }
+    }
+
+    /** A soft band in the new song's colours sweeping across the screen, right to left (the website's color-wave). */
+    @Composable
+    private fun ColorWave() {
+        if (trackChangedAt == 0L || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        val sweep = remember(trackChangedAt) { androidx.compose.animation.core.Animatable(0f) }
+        LaunchedEffect(trackChangedAt) { sweep.animateTo(1f, tween(1_500, easing = androidx.compose.animation.core.FastOutSlowInEasing)) }
+        val waveColors = colors
+        Canvas(Modifier.fillMaxSize()) {
+            val p = sweep.value
+            if (p >= 1f) return@Canvas
+            val band = size.width * .7f
+            val left = band * (1.6f - 2.4f * p)
+            val strength = when {
+                p < .25f -> .34f * p / .25f
+                p < .75f -> .34f - .08f * (p - .25f) / .5f
+                else -> .26f * (1f - (p - .75f) / .25f)
+            }
+            val a = waveColors[0]; val b = waveColors.getOrElse(1) { a }; val c = waveColors.getOrElse(2) { a }
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, a, b, c, Color.Transparent), startX = left, endX = left + band),
+                alpha = strength, blendMode = androidx.compose.ui.graphics.BlendMode.Screen)
+        }
+    }
+
     @Composable
     private fun SongAfterglow(center: Offset?) {
         if (introDone()) return
@@ -2139,6 +2232,7 @@ class RaveActivity : ComponentActivity() {
             }
         }
         val visible = wanted && nearEnd
+        SideEffect { if (visible) nextCardShownAt = SystemClock.uptimeMillis() }
         // The card fades in, and fades out when the song changes (it keeps showing the song it announced).
         val shown = remember { arrayOfNulls<android.media.MediaDescription>(1) }
         if (visible) shown[0] = upcoming
@@ -2170,19 +2264,40 @@ class RaveActivity : ComponentActivity() {
                 }
             }
         }
+        SideEffect { nextCardBitmap = cover; nextCardMediaId = next.mediaId }
+        // A small countdown to the next song (Espen 2026-12-02): seconds left, and a thin line that fills up.
+        val leftMs by produceState(songDurationMs - positionMs(), trackIdentity) {
+            while (true) { value = songDurationMs - positionMs(); kotlinx.coroutines.delay(100) }
+        }
         val cardShape = RoundedCornerShape(12.u)
+        val pictureRadius = with(androidx.compose.ui.platform.LocalDensity.current) { 6.u.toPx() }
         Column(
             Modifier.widthIn(max = 116.u)
+                // Its picture is flying to the big cover: the card steps aside at once (no second copy).
+                .graphicsLayer { alpha = if (coverFlight != null) 0f else 1f }
                 .shadow(8.u, cardShape, ambientColor = Color(0x164E8DFF), spotColor = Color(0x334E8DFF))
                 .clip(cardShape)
                 .background(Brush.verticalGradient(listOf(Color(0x66474D5E), Color(0x80191B26))))
                 .border(1.dp, Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x16FFFFFF))), cardShape)
+                .drawWithContent {
+                    drawContent()
+                    val done = (1f - leftMs.coerceIn(0L, 8_000L) / 8_000f).coerceIn(0f, 1f)
+                    val h = 2.dp.toPx()
+                    drawRect(Color(0x26FFFFFF), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h))
+                    drawRect(Color(0xCCF5F2EC), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width * done, h))
+                }
                 .padding(horizontal = 8.u, vertical = 6.u),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("NESTE", fontSize = 9.us, fontWeight = FontWeight.SemiBold, color = Color(0xCCF5F2EC))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("NESTE", fontSize = 9.us, fontWeight = FontWeight.SemiBold, color = Color(0xCCF5F2EC))
+                Text("  ·  ${((leftMs + 999L) / 1000L).coerceIn(0L, 9L)} s", fontSize = 9.us, color = Color(0xCCF5F2EC),
+                    style = TextStyle(fontFeatureSettings = "tnum"))
+            }
             Spacer(Modifier.height(3.u))
-            Box(Modifier.size(32.u).clip(RoundedCornerShape(6.u))
+            Box(Modifier.size(32.u)
+                .onGloballyPositioned { nextCardRect = it.boundsInRoot(); nextCardRadiusPx = pictureRadius }
+                .clip(RoundedCornerShape(6.u))
                 .background(Color(0x66343439)), contentAlignment = Alignment.Center) {
                 if (cover != null) Image(cover!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Icon(Icons.Rounded.MusicNote, null, tint = Color(0xCCF5F2EC), modifier = Modifier.size(18.u))
@@ -2309,25 +2424,42 @@ class RaveActivity : ComponentActivity() {
 
     @Composable
     private fun Cover(size: Dp, scale: Float = 1f) {
+        val radius = with(androidx.compose.ui.platform.LocalDensity.current) { 20.u.toPx() }
         val mod = Modifier.size(size).graphicsLayer { scaleX=scale; scaleY=scale }
+            .onGloballyPositioned { coverRectInRoot = it.boundsInRoot(); coverRadiusPx = radius * scale }
             .clip(RoundedCornerShape(20.u))
         val motionEnabled = android.animation.ValueAnimator.areAnimatorsEnabled()
+        // Each new cover goes under the old one (lower z), so the old one can sink back on top of it.
+        val depth = remember { intArrayOf(0) }
         AnimatedContent(
             targetState = art,
             modifier = mod,
             transitionSpec = {
-                // Crossfade, same size all the way: the new cover fades in on top while the old one stays fully
-                // visible underneath (removed when the new one covers it), so there is no dark dip in the middle.
+                // Song change in depth (as the website's cover-depth-*): the old cover sinks back – smaller, blurred,
+                // fading – on top, while the new one underneath comes forward from blurred to sharp. No dark dip.
                 if (motionEnabled) {
-                    (fadeIn(tween(SWAP_MS, easing = androidx.compose.animation.core.EaseInOutCubic)) +
-                        scaleIn(initialScale = 1.015f, animationSpec = tween(SWAP_MS, easing = androidx.compose.animation.core.EaseOutCubic)))
-                        .togetherWith(fadeOut(tween(durationMillis = 0, delayMillis = SWAP_MS)))
+                    (fadeIn(tween(150)) +
+                        scaleIn(initialScale = 1.07f, animationSpec = tween(850, easing = androidx.compose.animation.core.EaseOutCubic)))
+                        .togetherWith(fadeOut(tween(750, easing = androidx.compose.animation.core.EaseInOutCubic)) +
+                            scaleOut(targetScale = .86f, animationSpec = tween(750, easing = androidx.compose.animation.core.EaseInOutCubic)))
+                        .apply { targetContentZIndex = -(++depth[0]).toFloat() }
                 } else fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
             },
             label = "songArtwork"
         ) { bitmap ->
+            val blur by transition.animateDp({ tween(800, easing = androidx.compose.animation.core.EaseOutCubic) }, label = "coverBlur") {
+                if (it == androidx.compose.animation.EnterExitState.Visible) 0.dp else 10.dp
+            }
+            // While the «NESTE» picture flies in, the new cover waits hidden; the flying one lands exactly on it.
+            val waiting = Modifier.graphicsLayer {
+                val flight = coverFlight
+                alpha = if (flight != null && !coverFlightLanded && bitmap === art && art !== flight.fromArt &&
+                    SystemClock.uptimeMillis() - flight.startedAt < 1_500L) 0f else 1f
+            }
             if (bitmap != null) {
-                Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().then(waiting)
+                        .then(if (blur > 0.dp) Modifier.blur(blur, androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle) else Modifier))
             } else {
                 Box(Modifier.fillMaxSize().background(Color(0xFF161616)), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.MusicNote, null, tint = Color(0x66FFFFFF), modifier = Modifier.size(size / 3))
@@ -2358,7 +2490,7 @@ class RaveActivity : ComponentActivity() {
         LaunchedEffect(trackChangedAt) { intro.animateTo(1f, tween(SWAP_MS, easing = androidx.compose.animation.core.EaseOutCubic)) }
         fun Modifier.introIn(delay: Float) = graphicsLayer {
             val p = ((intro.value - delay) / (1f - delay)).coerceIn(0f, 1f)
-            alpha = p; translationY = (1f - p) * 12.dp.toPx()
+            alpha = p; translationX = (1f - p) * 28.dp.toPx()   // «next»: comes in from the right, as on the website
         }
         Column(modifier, horizontalAlignment = align) {
             // Mine oppsett: title and artist bigger/smaller (only them, not the buttons).

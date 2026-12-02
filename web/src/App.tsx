@@ -7,6 +7,7 @@ import { useLyrics } from './lyrics/useLyrics'
 import { useVocalStartSync } from './lyrics/useVocalStartSync'
 import { useSettings } from './settings'
 import { accentOf, css, useCoverColors, useSmoothColors, type Rgb } from './ui/colors'
+import { ColorWave, useCoverFlight } from './ui/SongSwap'
 import { useVideos } from './video/useVideos'
 import { VideoLayer } from './video/VideoLayer'
 import { Controls, playerProblemText } from './ui/Controls'
@@ -161,7 +162,9 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   // The next song's cover is fetched ahead, so the swap starts the moment the song changes.
   usePreloadImage(now.nextSong?.coverUrl ?? null)
   const reduceMotion = useReducedMotion()
-  const coverColors = useSmoothColors(useCoverColors(artwork.current), reduceMotion)
+  const newColors = useCoverColors(artwork.current)
+  const coverColors = useSmoothColors(newColors, reduceMotion)
+  const flight = useCoverFlight(artwork.current, artwork.previous, reduceMotion)
   const accent = accentOf(coverColors)
   const videos = useVideos(track, status === 'playing', settings.videoOn)
   const showVideo = settings.videoOn && videos.current !== null && videos.shown
@@ -230,6 +233,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
         '--clock-unit': `${dp * (variant?.clock ?? 100) / 100}px`, '--section-a': `${variant?.split ?? 50}fr`,
         '--section-b': `${100 - (variant?.split ?? 50)}fr`, '--section-share': `${variant?.split ?? 50}%`, '--split': (variant?.split ?? 50) / 100,'--u-page' : `${dp}px`, '--u-lyrics': `${dp * settings.lyricsScale / 100}px`, '--lyrics-scale': settings.lyricsScale / 100, '--dim': settings.dim / 50 } as CSSProperties}>
       <Backdrop url={cover} outgoingUrl={artwork.previous} colors={coverColors} covered={showVideo} party={party.on} />
+      <ColorWave swapKey={artwork.current} colors={newColors} off={reduceMotion} />
       {party.on && <PartyScene party={party} palette={coverColors} hasCover={hasCover} />}
       {settings.videoOn && videos.current && (
         <VideoLayer key={videos.current.url} url={videos.current.url} playing={status === 'playing'}
@@ -243,6 +247,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       {party.on && <PartyGrain />}
       {party.on && <TrackChange now={now} color={css(accent)} energetic={party.engine.dropOn && !reduceMotion && !settings.noFlash} remoteQueue={!demo} />}
       {content}
+      {flight.node}
       <PartyBanner party={party} />
       {settings.clock && <Clock />}
       {settingsOpen && debug && <details style={{ position: 'fixed', bottom: 8, left: 8, zIndex: 20, background: '#111', maxWidth: '90vw' }}><summary>Feilsøking</summary>
@@ -293,7 +298,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       update={updateFromLyrics} accent={accent} pulse={pulse} align={align} />
   )
   const cover = (
-    <Cover url={artwork.current} outgoingUrl={artwork.previous} party={party}
+    <Cover url={artwork.current} outgoingUrl={artwork.previous} party={party} flying={flight.flying}
       fx={party.on && <PartyCoverFx party={party} palette={coverColors} hasCover={hasCover} dp={dp} />} />
   )
 
@@ -375,7 +380,7 @@ function Backdrop({ url, outgoingUrl, colors, covered, party }: { url: string | 
   )
 }
 
-function Cover({ url, outgoingUrl, party, fx }: { url: string | null; outgoingUrl: string | null; party?: Party; fx?: ReactNode }) {
+function Cover({ url, outgoingUrl, party, fx, flying = false }: { url: string | null; outgoingUrl: string | null; party?: Party; fx?: ReactNode; flying?: boolean }) {
   // 5 quick taps on the cover switch Party on/off, as in the app.
   const taps = useRef({ count: 0, first: 0 })
   const tap = () => {
@@ -387,7 +392,7 @@ function Cover({ url, outgoingUrl, party, fx }: { url: string | null; outgoingUr
   return (
     <div className="cover-wrap" data-party-cover data-shake={party?.on ? '' : undefined} onClick={tap}>
       {fx}
-      <div className="cover">
+      <div className={flying ? 'cover flying' : 'cover'}>
         {url ? <img key={url} className={outgoingUrl ? 'cover-arriving' : undefined} src={url} alt="" /> : <div className="cover-empty">♪</div>}
         {outgoingUrl && <img className="cover-outgoing" key={outgoingUrl} src={outgoingUrl} alt="" />}
       </div>
@@ -525,7 +530,7 @@ function HeroColumn({ autoHide, clean, top, rest }: { autoHide: boolean; clean: 
 /** The first song since the page opened gets no intro; each song change gets it once (as in the app). */
 let introPlayedFor: string | null = null
 /** The old title fades out this fast before the new one fades in (--swap-ms in total, as the cover). */
-const TITLE_OUT_MS = 180
+const TITLE_OUT_MS = 220
 
 function Info({ track, compact }: { track: Track; compact: boolean }) {
   // New song: the old title and artist fade out quickly, then the new ones fade in and glide up (artist a

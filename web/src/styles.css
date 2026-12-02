@@ -108,15 +108,17 @@ body {
 .clip.shown { opacity: 1; }
 .veil { position: absolute; inset: 0; background: hsl(0 0% 0% / min(.9, calc(.55 * var(--dim, 1)))); }
 
-/* New song: title and artist fade in and glide up 12 dp (artist a moment later), as in the app. */
+/* New song: the old title fades out to the left, the new title and artist fade in from the right (artist a moment later). */
 .intro { animation: intro-in var(--swap-ms) var(--ease-out) both; }
 .intro.late { animation-delay: 120ms; }
-.outro { animation: outro-out 180ms var(--swap-ease) both; }
-@keyframes outro-out { to { opacity: 0; } }
-@keyframes intro-in { from { opacity: 0; transform: translateY(calc(12 * var(--u))); } to { opacity: 1; transform: none; } }
+.outro { animation: outro-out 220ms var(--swap-ease) both; }
+@keyframes outro-out { to { opacity: 0; transform: translateX(calc(-20 * var(--u))); } }
+/* «Next»: the new title comes in from the right, the old one leaves to the left (.outro). */
+@keyframes intro-in { from { opacity: 0; transform: translateX(calc(28 * var(--u))); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .backdrop img, .light-x, .light-y { animation: none; }
   .intro { animation: fade-in 400ms linear both; }
+  .outro { animation: fade-out-quick 200ms linear both; }
 }
 
 .stage { position: absolute; inset: 0; padding: calc(24 * var(--u)); display: grid; place-items: center; }
@@ -150,16 +152,35 @@ body {
   box-shadow: 0 calc(12 * var(--u)) calc(40 * var(--u)) hsl(0 0% 0% / 0.45);
 }
 .cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.cover img.cover-arriving { animation: artwork-cover-settle var(--swap-ms) var(--ease-out) both; }
-/* Crossfade, same size all the way: the new cover lies fully visible underneath and the old one fades away on top
-   (never both half see-through at once, so no dark dip in the middle). The new one settles from 101.5 %. */
-.cover img.cover-outgoing { z-index: 2; animation: artwork-cover-out var(--swap-ms) var(--swap-ease) both; }
-@keyframes artwork-cover-settle { from { transform: scale(1.015); } to { transform: none; } }
-@keyframes artwork-cover-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .backdrop-art.outgoing, .cover img.cover-outgoing { animation-duration: 300ms; }
-  .cover img.cover-arriving { animation: none; }
+.cover img.cover-arriving { animation: cover-depth-in 850ms var(--ease-out) both; }
+/* Song change in depth (SongSwap.tsx): the old cover sinks back – smaller, blurred, fading – on top, while the
+   new one underneath comes forward from blurred to sharp. Both stay opaque where they meet, so no dark dip.
+   When the «NESTE» card flies in, the new picture waits hidden until the flying one lands on it. */
+.cover img.cover-outgoing { z-index: 2; animation: cover-depth-out 750ms var(--swap-ease) both; }
+.cover.flying img:not(.cover-outgoing) { visibility: hidden; }
+@keyframes cover-depth-in { from { transform: scale(1.07); filter: blur(calc(10 * var(--u))); } to { transform: none; filter: none; } }
+@keyframes cover-depth-out { to { opacity: 0; transform: scale(.86); filter: blur(calc(8 * var(--u))); } }
+.cover-flight { position: fixed; z-index: 6; object-fit: cover; transform-origin: 0 0; pointer-events: none;
+  box-shadow: 0 calc(12 * var(--u)) calc(40 * var(--u)) hsl(0 0% 0% / 0.45); }
+@keyframes fade-out-quick { to { opacity: 0; } }
+/* A soft band in the new song's colours sweeping across the screen, right to left, under cover and text. */
+.color-wave { position: absolute; top: -20%; bottom: -20%; left: 0; width: 70%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, var(--w1) 30%, var(--w2) 50%, var(--w3) 70%, transparent);
+  filter: blur(calc(48 * var(--u))); mix-blend-mode: screen; opacity: 0;
+  animation: color-wave 1500ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes color-wave {
+  0% { transform: translateX(160%); opacity: 0; }
+  25% { opacity: .34; }
+  75% { opacity: .26; }
+  100% { transform: translateX(-80%); opacity: 0; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-art.outgoing { animation-duration: 300ms; }
+  .cover img.cover-outgoing { animation: artwork-cover-out 300ms linear both; }
+  .cover img.cover-arriving { animation: none; }
+  .color-wave { display: none; }
+}
+@keyframes artwork-cover-out { to { opacity: 0; } }
 .cover-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--faint); font-size: calc(64 * var(--u)); }
 
 .info { text-align: center; max-width: min(90vw, calc(680 * var(--u))); }
@@ -780,6 +801,10 @@ select option { background: #211827; color: white; }
 
 .next-song { position: absolute; right: calc(16 * var(--u)); bottom: calc(var(--dock-h, 0px) + 16 * var(--u)); z-index: 4; display: flex; align-items: center; gap: calc(6 * var(--u)); width: min(calc(150 * var(--u)), 42vw); min-height: calc(42 * var(--u)); padding: calc(5 * var(--u)) calc(6 * var(--u)); background: linear-gradient(160deg, #8894aa55, #141a265c); border: 1px solid #ffffff55; border-bottom-color: #ffffff16; border-radius: calc(9 * var(--u)); box-shadow: 0 calc(6 * var(--u)) calc(14 * var(--u)) #0003, 0 calc(11 * var(--u)) calc(16 * var(--u)) calc(-12 * var(--u)) #a8ccff88; -webkit-backdrop-filter: blur(calc(18 * var(--u))) saturate(1.2); backdrop-filter: blur(calc(18 * var(--u))) saturate(1.2); color: #fff; text-align: left; text-shadow: 0 1px 4px #0009; pointer-events: none; animation: fade-in 400ms var(--swap-ease) both; }
 .next-song.leaving { animation: next-song-out 300ms var(--swap-ease) both; }
+.next-song { overflow: hidden; }
+.next-song small .next-song-time { display: inline; font-variant-numeric: tabular-nums; letter-spacing: 0; font-weight: 500; }
+.next-song-progress { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 2px; background: #f5f2eccc; transform-origin: 0 50%; transition: transform 100ms linear; }
+.next-song::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: #ffffff26; }
 @keyframes next-song-out { to { opacity: 0; } }
 .screen[data-clock="br"] .next-song { bottom: calc(var(--dock-h, 0px) + 72 * var(--u)); }
 .next-song img, .next-song-cover { flex: none; width: calc(28 * var(--u)); height: calc(28 * var(--u)); border-radius: calc(5 * var(--u)); }

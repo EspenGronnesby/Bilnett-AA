@@ -68,9 +68,32 @@ export function TrackChange({ now, color, energetic, remoteQueue }: {
     {wash && wash.id === id && <div key={id} aria-hidden className={'track-afterglow' + (wash.ring ? ' strong' : '')}
       style={{ background: 'radial-gradient(ellipse at center, ' + wash.from + ' 0%, ' + (wash.to || color) + ' 45%, transparent 85%)' }}
       onAnimationEnd={() => setWash(null)} />}
-    {card && <aside className={card.leaving ? 'next-song leaving' : 'next-song'}>
+    {card && <aside key={card.song.id} className={card.leaving ? 'next-song leaving' : 'next-song'}>
       {card.song.coverUrl ? <img src={card.song.coverUrl} alt="" /> : <div className="next-song-cover" aria-hidden>♫</div>}
-      <div className="next-song-info"><small>NESTE</small><strong>{card.song.title}</strong><span>{card.song.artist}</span></div>
+      <div className="next-song-info"><small>NESTE{!card.leaving && <Countdown now={latest} />}</small><strong>{card.song.title}</strong><span>{card.song.artist}</span></div>
+      {!card.leaving && <Progress now={latest} />}
     </aside>}
   </>
+}
+
+function useLeftMs(now: { current: NowPlaying }) {
+  const left = () => Math.max(0, (now.current.track?.durationMs ?? 0) - now.current.positionMs())
+  const [ms, setMs] = useState(left)
+  useEffect(() => {
+    const timer = window.setInterval(() => setMs(left()), 100)
+    return () => clearInterval(timer)
+  }, []) // reads the latest song through the ref
+  return ms
+}
+
+/** A small countdown to the next song (Espen 2026-12-02): whole seconds left. */
+function Countdown({ now }: { now: { current: NowPlaying } }) {
+  const ms = useLeftMs(now)
+  return <span className="next-song-time"> · {Math.min(9, Math.ceil(ms / 1000))} s</span>
+}
+
+/** A thin line along the card's bottom edge that fills up until the song changes. */
+function Progress({ now }: { now: { current: NowPlaying } }) {
+  const ms = useLeftMs(now)
+  return <i className="next-song-progress" aria-hidden style={{ transform: `scaleX(${Math.min(1, Math.max(0, 1 - ms / 8000))})` }} />
 }
