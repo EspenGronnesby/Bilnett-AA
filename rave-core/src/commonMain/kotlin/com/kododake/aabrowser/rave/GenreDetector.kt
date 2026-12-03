@@ -1,5 +1,6 @@
 package com.kododake.aabrowser.rave
 
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.log10
 import kotlin.math.max
@@ -1090,6 +1091,9 @@ class HardstyleStructure {
         }
         val rate = if (target > intensity && part == SongPart.DROP) .05f else .6f
         intensity += (target - intensity) * (1f - exp(-dt / rate))
+        // The easing never quite arrives, and the first drop aims at exactly SHOW_DROP_FROM: without this it stayed a hair
+        // below, so the first drop had no strobe, shake or waves (Espen OK 2026-12-03).
+        if (part == SongPart.DROP && abs(target - intensity) < .001f) intensity = target
         return intensity
     }
 

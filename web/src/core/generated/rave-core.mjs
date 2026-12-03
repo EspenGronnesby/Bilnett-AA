@@ -8379,6 +8379,16 @@ protoOf(HardstyleStructure).uj = function (f, now, positionMs, durationMs) {
   // Inline function 'kotlin.math.exp' call
   var x_3 = -dt / rate;
   tmp_28.gi_1 = tmp_29 + tmp_30 * (1.0 - Math.exp(x_3));
+  var tmp_31;
+  if (this.uf_1.equals(SongPart_DROP_getInstance())) {
+    // Inline function 'kotlin.math.abs' call
+    var x_4 = target - this.gi_1;
+    tmp_31 = Math.abs(x_4) < 0.001;
+  } else {
+    tmp_31 = false;
+  }
+  if (tmp_31)
+    this.gi_1 = target;
   return this.gi_1;
 };
 var static_init_called_4;

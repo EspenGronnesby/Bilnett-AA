@@ -234,3 +234,5 @@ kartet sier HVOR, lyden bestemmer øyeblikket (dropet starter på det ekte smell
   Espens kart 98 %, 15/16, 1, 15/16 (800 ms feil plass: 95 %). Uten kart er `replay.txt` uendret.
 - **Gate for å slå på AUTO:** ≥ 15–20 unike godkjente sanger, én utenfor om gangen: drop ±3 s ≥ live, falske ≤ halvparten,
   build-up klart bedre, 0 drops på ikke-drop-sanger, pluss 3–4 sanger spilt helt to ganger.
+- **Første drop (rettet 2026-12-03, Espens ja):** mykingen mot 0,9 stoppet på 0,8999998, så strobe/risting/bølger (`>= SHOW_DROP_FROM`)
+  uteble på første drop ved full strukturvekt. `HardstyleStructure` lander nå på målet (`theFirstDropReachesTheEffects`).

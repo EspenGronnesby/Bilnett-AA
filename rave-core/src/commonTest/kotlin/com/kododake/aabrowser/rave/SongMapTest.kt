@@ -217,6 +217,18 @@ class SongMapTest {
         assertEquals(1, s.drops)
     }
 
+    /** Regnestykket appen og nettsiden bruker for strobe, risting og bølger, ved full strukturvekt. */
+    @Test fun theFirstDropReachesTheEffects() {
+        for (step in listOf(8L, 11L, 16L, 33L)) {
+            val s = HardstyleStructure(); s.newTrack(1_000)   // uten fake drop først: det gir dropet ekstra styrke
+            s.setMap(SongMap(180_000, false, listOf(p(0, 40_000, SongPart.INTRO), p(40_000, 50_000, SongPart.BUILDUP), p(50_000, 80_000, SongPart.DROP), p(130_000, 160_000, SongPart.DROP))))
+            var pi = 0f; var t = 30_000L
+            while (t < 54_000L) { pi = 1f + (s.update(frame((t / 400).toInt()), t + 1_000, t, 180_000) - 1f) * 1f; t += step }
+            assertEquals(DropKind.FIRST, s.dropKind); assertTrue(s.effectsAllowed)
+            assertTrue(pi >= SHOW_DROP_FROM, "$step ms: $pi"); assertTrue(pi < .901f, "første drop skal ikke bli sterkere: $pi")
+        }
+    }
+
     @Test fun espensTapGoesBeforeTheMap() {
         val s = HardstyleStructure(); s.newTrack(1_000); s.setMap(song())
         for (t in 60_000L..62_000L step 20) s.update(frame(1), t, t, 180_000)
