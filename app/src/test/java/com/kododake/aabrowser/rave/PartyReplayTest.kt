@@ -574,6 +574,7 @@ class PartyReplayTest {
         val recordings = songs()
         assumeTrue("Ingen lokale opptak", recordings.isNotEmpty())
         var starts = 0
+        var qualifiedDrops = 0
         for (song in recordings) {
             val structure = HardstyleStructure()
             structure.newTrack(song.now.first())
@@ -587,8 +588,12 @@ class PartyReplayTest {
                 if (!director.selectedVisit) continue
                 val drop = structure.part == SongPart.DROP
                 val was = dance.active
-                dance.update(now, drop, frame.heavy, frame.kick, frame.bpm, true, drop)
-                org.junit.Assert.assertEquals(drop, dance.active)
+                dance.update(now, drop, frame.heavy, frame.kick, frame.bpm)
+                if (!drop) org.junit.Assert.assertFalse("Hakken utenfor drop", dance.active)
+                if (drop && frame.heavy >= HAKKEN_HEAVY_FROM) {
+                    qualifiedDrops++
+                    org.junit.Assert.assertTrue("Hakken mangler ved tungt drop", dance.active)
+                }
                 if (!was && dance.active) {
                     starts++
                     val mark = song.cleanKey.filter { it.second == "DROP" }.minByOrNull { kotlin.math.abs(it.first - song.pos[i]) }
@@ -596,7 +601,7 @@ class PartyReplayTest {
                 }
             }
         }
-        org.junit.Assert.assertTrue("Ingen valgte drop i opptakene", starts > 0)
+        if (qualifiedDrops > 0) org.junit.Assert.assertTrue("Ingen hakken ved tunge drop i opptakene", starts > 0)
     }
 
     @Test fun replayAgainstEspensAnswers() {
