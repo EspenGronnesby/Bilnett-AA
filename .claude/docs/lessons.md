@@ -5,6 +5,56 @@
 
 ---
 
+### Sangbytte i bil-appen: NESTE-kortet skal være samme liggende stripe og flyvning som på nettsiden
+**Dato:** 2026-12-03
+**Kategori:** UI / Android (Compose)
+**Berørte filer:** `app/src/main/java/com/kododake/aabrowser/rave/RaveActivity.kt` (NextSongPreview, NextSongCard, CoverFlightLayer, ColorWave, Cover, Info, isAnnounced, startCoverFlight). Fasit: `web/src/ui/SongSwap.tsx`, `web/src/party/TrackChange.tsx`, `web/src/styles.css`, `web/src/App.tsx`. Commit 57b7ea9.
+
+**Problem:** I bilen var NESTE-kortet og sangbyttet en stor, nesten kvadratisk firkant med feil proporsjoner over sangteksten. Nettsiden var riktig. Flyvningen (NESTE-bildet som flyr bort og blir det store coveret) startet aldri i testene.
+
+**Årsak** (funnet ved å filme byttet bilde for bilde):
+1. Kortet var stablet loddrett (bilde over tekst). Nettsiden har liggende stripe 150×42 u. Kortteksten var i `sp`, og telefonens `font_scale` var 1.3, så teksten ble 30 % større.
+2. `nextCardShownAt` ble satt i `SideEffect`, som bare kjører ved rekomposisjon. «Sist vist» var derfor ca. 5 s gammel når byttet kom, og vernet på 2 s stoppet flyvningen hver gang.
+3. I Party hoppet kortet til sangen etter neste. Kø og posisjon oppdateres før metadata.
+4. `BlurredEdgeTreatment.Rectangle` ga harde kanter på det gamle coveret som krymper (firkant i firkanten).
+5. Målposisjonen for flyvningen ble målt ved start. I stående flytter coveret seg når sangteksten forsvinner, så bildet landet feil.
+6. Tittelen manglet ut-animasjon. Fargebølgen hadde easing på styrken og manglet skråstilling.
+
+**Løsning:**
+- Kortet i dp (`size.toSp()`) med nettsidens mål.
+- `nextCardShownAt` oppdateres i en 200 ms-løkke. `announced` og `nextCardBitmap` settes i kortets `SideEffect` når det ikke er på vei ut.
+- `isAnnounced = id`, ellers tittel + artist, innen 2 s. Lik tittel innen 1,5 s regnes som samme sangbytte.
+- `BlurredEdgeTreatment.Unbounded` med CSS-blur × ca. 1,7 (10 px → 16, 8 px → 13).
+- Flyvningen leser `coverRectInRoot` hver frame. `coverRectInRoot` nullstilles i `DisposableEffect` (Filmvisning har ikke cover). Ny flyvning avbryter den gamle ved rask hopping.
+- CSS-keyframes: posisjon eases over hele animasjonen, styrke per keyframe-segment.
+
+**Testmetode (gjenbruk denne: bilskjerm uten bil, virker med låst telefon):**
+1. Nettsiden: `npx vite` + `/?demo&cycle=12&novideo` i 720×480 med headless Chrome (CDP): skjermbilder og `getBoundingClientRect`.
+2. Kopier repoet til en midlertidig mappe. Sett en egen `applicationId`, så blir det en egen app og Espens Party-data røres ikke. Bytt `SPOTIFY`-konstanten i `RaveActivity.kt` til samme id.
+3. Legg til en `BroadcastReceiver` i `app/src/debug` som lager en falsk `MediaSession` (kø, metadata, posisjon, ingen lyd). Bygg og installer.
+4. `adb shell cmd notification allow_listener <id>/com.kododake.aabrowser.rave.NowPlayingListener`
+5. `scrcpy --new-display=720x480/160 --no-audio --no-window --record=x.mkv --time-limit=26` (bruk mkv og tidsgrense; mp4 ble ødelagt da scrcpy ble stoppet). Skjerm-id står i loggen.
+6. `adb shell am start --display <skjerm-id> -n <id>/com.kododake.aabrowser.rave.RaveActivity` (én gang `SecurityException`, gikk på nytt forsøk). Send sang 0 nær slutten, så sang 1.
+7. Kontaktark: `ffmpeg -ss … -i x.mkv -vf "fps=10,scale=480:-1,tile=4x5" -frames:v 1 ark.png`. Avinstaller test-appen etterpå.
+
+Testet slik: 720×480, 1280×720, 480×800 og Party (720×480). Etter de siste rettelsene bare 720×480, vanlig og Party.
+
+**Ikke testet / begrensninger:**
+- Kun med falsk Spotify, ikke i ekte bil eller med ekte Spotify ennå.
+- Kantfeilene (Filmvisning, rask hopping, lik tittel) er ikke testet enkeltvis.
+- Android kan ikke backdrop-blur, så glasset er tettere enn på nettsiden. Fargebølgen mangler ekstra blur.
+
+**Forebygging:**
+- Når app og web skal være like: port mål og kurver tall for tall, og sammenlign bilde for bilde på bilens størrelse.
+- Mål faste kort i dp, ikke sp. Sjekk `font_scale` på telefonen.
+- Ikke sett tidsstempler i `SideEffect`. Bruk en egen løkke eller `LaunchedEffect`.
+- Lagre hva kortet annonserte. Kø, posisjon og metadata kommer i ulik rekkefølge.
+- Test rett på skjermstørrelsen (`scrcpy --new-display`), og test både liggende, stående og Party.
+
+**🟢 Enkelt forklart:** Sangbyttet i bilen så annerledes ut enn på nettsiden. Kortet var for høyt og for stort, og teksten var større enn planlagt fordi telefonen har større skrift. Bildet fløy heller aldri inn, fordi appen trodde kortet var borte for lenge siden. Nå har kortet samme form og størrelse som på nettsiden, og tidspunktet oppdateres jevnlig. Dette er testet med falsk musikkavspiller, så ekte bil-test gjenstår.
+
+---
+
 ### AI-video av tegnefiguren (Koko-hakken): mal først, sjekk pris med riktige innstillinger, Kling Motion Control
 **Dato:** 2026-12-01
 **Kategori:** Assets / AI-verktøy
