@@ -39,6 +39,9 @@ class WebPartyEngine(fftSize: Int = 2048) {
     private val songPhase = HardstyleStructure()
     /** «Lytt først»-lytteren (kjører ved siden av den gamle hjernen; styrer ingenting). Vises i AI-treneren. */
     private val listener = SongListener()
+    /** The automatic analysis WITHOUT a map: what the next map is made from. */
+    private val autoPhase = HardstyleStructure()
+    private val mapRecorder = SongMapRecorder()
     private val hardSubDetector = HardSubDetector()
     private val beatClock = BeatClock()
     private val halfClock = BeatClock()
@@ -349,12 +352,57 @@ class WebPartyEngine(fftSize: Int = 2048) {
         genreDetector.newTrack(now)
         songPhase.newTrack(now)
         listener.newTrack(now)
+        autoPhase.newTrack(now); mapRecorder.newTrack()
         hardSubDetector.newTrack()
         loudNoDropS = 0f
         beatClock.reset(); halfClock.reset()
         dip = 0f; dropHit = 0f; dropHitLevel = 0f; lastPart = SongPart.INTRO; dropLook = 0
         dipStartedAt = 0L; dipSpent = false
     }
+
+    // ---- Sangkart (SongMap.kt): tekstlinjer, så nettsiden bare lagrer og henter dem ----
+    /** Nøklene et kart kan ligge under, beste først. Tom = ukjent lengde. */
+    fun songMapKeys(title: String, artist: String, durationMs: Int): Array<String> = SongKey.lookups(title, artist, durationMs.toLong()).toTypedArray()
+    /** Kartet til sangen som spiller (null = ukjent). Kalles etter [newTrack]. */
+    fun setSongMap(encoded: String?) { songPhase.setMap(encoded?.let { SongMap.decode(it) }) }
+    /** Ny lydkilde: forsinkelsen måles på nytt. */
+    fun resetMapOffset() = songPhase.resetMapOffset()
+    /** Kartet styrer delen akkurat nå. */
+    val byMap: Boolean get() = songPhase.byMap
+    /** Tid til neste kjente drop (ms), -1 = ukjent. */
+    val msToDrop: Double get() = songPhase.ahead?.msToDrop?.toDouble() ?: -1.0
+    /** Automatisk kart av sangen som nettopp spilte, slått sammen med [old]. null = for lite hørt eller ingen drop-musikk. */
+    fun autoSongMap(old: String?, durationMs: Int): String? {
+        if (genre != Genre.HARDSTYLE.name && genre != Genre.EDM.name) return null
+        return SongMapper.build(mapRecorder, durationMs.toLong())?.let { SongMapper.merge(old?.let(SongMap::decode), it).encode() }
+    }
+    /**
+     * Espens merker ([at] ms, [parts]; tom del = «her slutter det jeg merket») lagt oppå [old]. [approved]:
+     * han har sett og godkjent tidene (ellers er det trykk, som er litt usikre). [complete]: hele sangen stemmer.
+     */
+    fun markedSongMap(old: String?, at: DoubleArray, parts: Array<String>, untilMs: Double, durationMs: Int, complete: Boolean, approved: Boolean): String? {
+        val list = at.indices.mapNotNull { i ->
+            val name = parts.getOrNull(i) ?: ""
+            val part = SongPart.entries.firstOrNull { it.name == name.removeSuffix(FAKE) } ?: return@mapNotNull null
+            val end = if (i + 1 < at.size) at[i + 1].toLong() else untilMs.toLong()
+            val fake = name.endsWith(FAKE) || (part == SongPart.DROP && parts.getOrNull(i + 1) == SongPart.BUILDUP.name && end - at[i].toLong() < FAKE_DROP_WINDOW_MS)
+            MapPart(at[i].toLong(), end, part, fake, 1f, if (approved) MapSource.REVIEW else MapSource.TAP)
+        }
+        val mine = SongMap(durationMs.toLong(), complete, list).takeIf { it.parts.isNotEmpty() } ?: return null
+        val before = old?.let(SongMap::decode) ?: return mine.encode()
+        return SongMap(durationMs.toLong(), complete || before.complete, before.overlay(mine).parts).encode()
+    }
+    /** Kartet lest ut for visning: start, slutt, start, slutt … (ms). Tom ved ødelagt tekst. */
+    fun songMapTimes(encoded: String): DoubleArray =
+        SongMap.decode(encoded)?.parts?.flatMap { listOf(it.startMs.toDouble(), it.endMs.toDouble()) }?.toDoubleArray() ?: DoubleArray(0)
+    /** Delnavnene til [songMapTimes]; «!» bak = fake. */
+    fun songMapNames(encoded: String): Array<String> =
+        SongMap.decode(encoded)?.parts?.map { it.part.name + if (it.fake) FAKE else "" }?.toTypedArray() ?: emptyArray()
+    /** Hele sangen er sagt av Espen (ingenting er gjettet). */
+    fun songMapComplete(encoded: String): Boolean = SongMap.decode(encoded)?.let { it.complete && !it.hasAuto } == true
+    fun songMapHasAuto(encoded: String): Boolean = SongMap.decode(encoded)?.hasAuto == true
+    /** Uten de automatiske delene. null = ingenting igjen. */
+    fun songMapWithoutAuto(encoded: String): String? = SongMap.decode(encoded)?.withoutAuto()?.encode()
 
     /** What Apple (and Deezer) say about the song, as in the app's background lookup. */
     fun setMetadata(appleGenre: String?, appleExact: Boolean, deezerGenres: Array<String>, nowMs: Double) {
@@ -411,7 +459,11 @@ class WebPartyEngine(fftSize: Int = 2048) {
         // Effects: distortion measured for today's sources (the genre rules keep grit/heavy).
         val shapedFull = vibeShape(visualInput.forEffects(), v, r)
         val phaseIntensity = if (playing && fresh) songPhase.update(rawTarget, now, pos, dur) else 1f
-        if (playing && fresh) listener.update(rawTarget, now, pos, dur)
+        if (playing && fresh) {
+            listener.update(rawTarget, now, pos, dur)
+            autoPhase.update(rawTarget, now, pos, dur)
+            if (pos >= 0L) mapRecorder.feed(rawTarget, listener, autoPhase.part, pos - songPhase.mapOffsetMs)
+        }
         partName = songPhase.part.name
         partLabel = songPhase.label
         partLabelAt = songPhase.labelAt.toDouble()
@@ -595,3 +647,6 @@ class WebPartyEngine(fftSize: Int = 2048) {
 
     }
 }
+
+/** Endelse på delnavnet til et fake drop, i tekstene mellom kjernen og nettsiden. */
+private const val FAKE = "!"

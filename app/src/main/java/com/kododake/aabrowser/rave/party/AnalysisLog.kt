@@ -31,7 +31,7 @@ internal class AnalysisLog(private val dir: File) {
         /** The new «listen first» analysis ([com.kododake.aabrowser.rave.SongListener]) running in the shadow. */
         var newPart = ""; var newLevel = 0f; var pBuild = 0f; var pDrop = 0f; var pModel = 0f
         /** Who decided the song part: "espen" (manual mode), "espen_hold" (his correction holding in
-         *  auto mode) or "auto". Only "espen" is a full answer key for training. */
+         *  auto mode), "map" (the remembered song map, [com.kododake.aabrowser.rave.SongMap]) or "auto". Only "espen" is a full answer key for training. */
         var partBy = "auto"
         var dropKind = ""
         var genre = ""

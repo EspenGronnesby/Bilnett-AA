@@ -238,6 +238,18 @@ export declare class WebPartyEngine {
     get orbDrift(): number;
     pushPcm(samples: Float32Array, rateHz: number, nowMs: number): Int8Array;
     newTrack(nowMs: number): void;
+    songMapKeys(title: string, artist: string, durationMs: number): Array<string>;
+    setSongMap(encoded: Nullable<string>): void;
+    resetMapOffset(): void;
+    get byMap(): boolean;
+    get msToDrop(): number;
+    autoSongMap(old: Nullable<string>, durationMs: number): Nullable<string>;
+    markedSongMap(old: Nullable<string>, at: Float64Array, parts: Array<string>, untilMs: number, durationMs: number, complete: boolean, approved: boolean): Nullable<string>;
+    songMapTimes(encoded: string): Float64Array;
+    songMapNames(encoded: string): Array<string>;
+    songMapComplete(encoded: string): boolean;
+    songMapHasAuto(encoded: string): boolean;
+    songMapWithoutAuto(encoded: string): Nullable<string>;
     setMetadata(appleGenre: Nullable<string>, appleExact: boolean, deezerGenres: Array<string>, nowMs: number): void;
     setStrength(value: Nullable<number>): void;
     tick(nowMs: number, dtS: number, playing: boolean, positionMs: number, durationMs: number, volume: number): void;

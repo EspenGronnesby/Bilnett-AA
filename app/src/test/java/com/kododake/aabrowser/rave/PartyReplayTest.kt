@@ -350,7 +350,7 @@ class PartyReplayTest {
      * The one evaluator (2026-11-19): replays songs through the automatic [HardstyleStructure] and scores
      * it against Espen's key — [clean] picks the cleaned key ([cleanKey]) instead of the raw one.
      */
-    private fun evaluate(songs: List<Song>, clean: Boolean = false, listener: Boolean = false): Score {
+    private fun evaluate(songs: List<Song>, clean: Boolean = false, listener: Boolean = false, maps: ((Song) -> SongMap?)? = null, delayMs: Long = 0L): Score {
         val total = HashMap<String, HashMap<String, Double>>()
         var trueDrops = 0; var found = 0; var extra = 0; var foundBar = 0; var extraBar = 0
         var buildSections = 0; var buildCaught = 0
@@ -358,11 +358,12 @@ class PartyReplayTest {
             val key = if (clean) sg.cleanKey else sg.key
             if (key.isEmpty()) continue
             val st = HardstyleStructure(); st.newTrack(sg.now[0]); st.dropPrint = sg.print
+            if (maps != null) { st.autoMapsMayControl = true; st.setMap(maps(sg)) }
             val ln = SongListener(); ln.newTrack(sg.now[0])
             var prev = sg.now[0]; var last = ""; val auto = ArrayList<Long>()
             val autoParts = ArrayList<Pair<Long, String>>()
             for (i in sg.frames.indices) {
-                if (listener) ln.update(sg.frames[i], sg.now[i], sg.pos[i], -1L) else st.update(sg.frames[i], sg.now[i], sg.pos[i], -1L)
+                if (listener) ln.update(sg.frames[i], sg.now[i], sg.pos[i], -1L) else st.update(sg.frames[i], sg.now[i], sg.pos[i] + delayMs, -1L)
                 val dt = (sg.now[i] - prev).coerceIn(0L, 200L) / 1000.0; prev = sg.now[i]
                 val a = norm((if (listener) ln.part else st.part).name)
                 if (a == "DROP" && last != "DROP") auto.add(sg.pos[i]); last = a
@@ -671,6 +672,82 @@ class PartyReplayTest {
         val baseline = File(raw.parentFile, "baseline.txt")
         if (!baseline.exists()) baseline.writeText("Dagens system før ny lytter (" +
             java.time.LocalDate.now() + "):\n\n" + report)
+    }
+
+    /** Kartet laget av hele opptaket, slik appen gjør når sangen er ferdig ([SongMapper]). */
+    private fun mapOf(sg: Song): SongMap? {
+        val live = HardstyleStructure(); live.newTrack(sg.now[0]); val ln = SongListener(); ln.newTrack(sg.now[0]); val rec = SongMapRecorder()
+        for (i in sg.frames.indices) {
+            live.update(sg.frames[i], sg.now[i], sg.pos[i], -1L); ln.update(sg.frames[i], sg.now[i], sg.pos[i], -1L)
+            rec.feed(sg.frames[i], ln, live.part, sg.pos[i])
+        }
+        return SongMapper.build(rec.ordered(), sg.pos.max(), complete = true)
+    }
+
+    /**
+     * Før/etter sangkart → sangkart.txt. MERK: kartet lages av SAMME opptak som det prøves på (ingen sang er tatt opp to ganger
+     * ennå), så tallene er på den optimistiske siden. «Espens kart» viser taket: kart laget av fasiten selv.
+     */
+    @Test fun replayWithMaps() {
+        assumeTrue("ingen opptak på denne maskinen", File(raw, "fft").isDirectory)
+        val drop = songs(all = true).filter { it.structured }
+        assumeTrue("ingen sanger med fasit", drop.isNotEmpty())
+        val sb = StringBuilder("Sangkart, drop-musikk (${drop.size} opptak, 6 ulike sanger), renset fasit. Kart fra samme opptak = optimistisk.\n")
+        fun line(name: String, sc: Score) = sb.append("%-34s enig %3.0f %%  I %3.0f B %3.0f D %3.0f Br %3.0f  drop innen takt %d/%d ±3 s %d  falske(3 s) %d  build-up %d/%d\n".format(Locale.US, name,
+            100 * sc.agree, 100 * (sc.perClass["INTRO"] ?: 0.0), 100 * (sc.perClass["BUILDUP"] ?: 0.0), 100 * (sc.perClass["DROP"] ?: 0.0), 100 * (sc.perClass["BREAKDOWN"] ?: 0.0),
+            sc.foundBar, sc.trueDrops, sc.found, sc.extra, sc.buildCaught, sc.buildSections))
+        val auto = drop.associateWith { mapOf(it) }
+        val espen = drop.associateWith { sg ->
+            val ch = sg.cleanKey.filterIndexed { i, e -> i == 0 || e.second != sg.cleanKey[i - 1].second }
+            SongMap(sg.pos.max(), false, ch.mapIndexedNotNull { i, (t, p) -> SongPart.entries.firstOrNull { it.name == p }?.let { MapPart(t, ch.getOrNull(i + 1)?.first ?: sg.pos.max(), it) } })
+        }
+        line("live (i dag)", evaluate(drop, clean = true))
+        line("automatisk kart", evaluate(drop, clean = true, maps = { auto[it] }))
+        line("Espens kart (taket)", evaluate(drop, clean = true, maps = { espen[it] }))
+        for (d in listOf(-400L, 400L, 800L)) {
+            line("automatisk kart, $d ms feil plass", evaluate(drop, clean = true, maps = { auto[it] }, delayMs = d))
+            line("Espens kart, $d ms feil plass", evaluate(drop, clean = true, maps = { espen[it] }, delayMs = d))
+        }
+        sb.append("\nPer sang (live → automatisk kart):\n")
+        for (sg in drop) { line(sg.name.take(32), evaluate(listOf(sg), clean = true)); line("   → kart", evaluate(listOf(sg), clean = true, maps = { auto[it] })) }
+        println(sb)
+        File(raw.parentFile, "sangkart.txt").writeText(sb.toString())
+    }
+
+    /**
+     * Espens merkede opptak → `song-maps-mac.txt` (pushes til telefonen av sync.py). Aldri «hel»: opptakene dekker ikke hele sangen.
+     * Lengden kommer fra genre-book.json; sanger uten kjent lengde hoppes over (feil versjon er verre enn ingen).
+     */
+    @Test fun buildSongMaps() {
+        assumeTrue("ingen opptak på denne maskinen", File(raw, "fft").isDirectory)
+        val gb = File(raw, "genre-book.json"); assumeTrue("mangler genre-book.json", gb.exists())
+        val arr = org.json.JSONArray(gb.readText())
+        val lengths = (0 until arr.length()).map { arr.getJSONObject(it) }.associate { it.optString("key") to it.optLong("durMs") }
+        val csvs = raw.listFiles { f -> f.name.endsWith(".csv") && f.name != "feedback.csv" && !f.name.endsWith(".events.csv") }?.toList().orEmpty().sortedBy { it.name }
+        val parts = LinkedHashMap<String, List<MapPart>>(); val dur = HashMap<String, Long>(); val fromReview = HashSet<String>(); var noLength = 0
+        for (csv in csvs) {
+            val key = cleanKey(truth(csv), csv); if (key.size < 2) continue
+            val head = csv.useLines { it.firstOrNull() }.orEmpty().removePrefix("# "); if (" – " !in head) continue
+            val (artist, title) = head.split(" – ", limit = 2)
+            val d = lengths[SongKey.base(title, artist)] ?: 0L
+            val k = SongKey.versioned(title, artist, d); if (k.isEmpty()) { noLength++; continue }
+            val ch = key.filterIndexed { i, e -> i == 0 || e.second != key[i - 1].second }
+            val review = csv.useLines { l -> l.take(3).any { it.startsWith("# kilde: review") } }
+            dur[k] = d
+            // Ett opptak per sang (de er sortert på tid): rettet av Espen først, ellers det nyeste. Aldri en blanding.
+            if (k in fromReview && !review) continue
+            if (review) fromReview += k
+            parts[k] = ch.mapIndexedNotNull { i, (t, p) ->
+                val part = SongPart.entries.firstOrNull { it.name == p } ?: return@mapIndexedNotNull null
+                val end = ch.getOrNull(i + 1)?.first ?: (key.last().first + 2_000L)
+                val fake = part == SongPart.DROP && ch.getOrNull(i + 1)?.second == "BUILDUP" && end - t < FAKE_DROP_WINDOW_MS
+                MapPart(t, end, part, fake, 1f, if (review) MapSource.REVIEW else MapSource.TAP)
+            }
+        }
+        val out = parts.mapNotNull { (k, ps) -> SongMap(dur.getValue(k), false, ps).takeIf { it.parts.isNotEmpty() }?.let { "$k\t${it.encode()}" } }
+        File(raw.parentFile, "song-maps-mac.txt").writeText(out.joinToString("") { it + "\n" })
+        println("sangkart fra Espens merker: ${out.size} sanger, uten kjent lengde: $noLength")
+        out.forEach { l -> org.junit.Assert.assertNotNull(l, SongMap.decode(l.substringAfter('\t'))) }
     }
 
     /** Gammel hjerne mot ny lytter (SongListener) på samme sanger og renset fasit → listener.txt. */

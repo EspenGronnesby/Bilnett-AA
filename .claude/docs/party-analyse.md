@@ -202,3 +202,25 @@ sammenlignbare med nye. Analysen selv (sjanger, sangdeler, `PartyReplayTest`) er
 Mål: `--tests '*PartyReplayTest.kokoShowOnTheRecordings'` → `koko.txt`. 9 opptak (færre unike sanger, modellen er trent på dem):
 vanlig dans ≥ 3 s før hakken i 6 av 12 besøk, 9 bukk, 72 % av hakken-tiden i Espens drop. Resten er drop appen hører
 feil, så bedre drop-/build-up-analyse gjør Koko bedre av seg selv.
+
+## Sangkart (2026-12-03): hukommelse om hver sang
+
+Spotify gir ikke lydfilen, og ingen tjeneste gir drop-tider per sang (Spotify Audio Analysis er stengt for nye apper). Derfor
+lager appen kartet selv: hvor delene er i AKKURAT denne sangen (bare tider, aldri lyd). Det er ikke en mal («lytt først» gjelder):
+kartet sier HVOR, lyden bestemmer øyeblikket (dropet starter på det ekte smellet).
+
+- **Kjernen:** `SongKey` (samme nøkkel som SongMarks/GenreBook), `SongMap` (deler + `encode/decode`, `fromTaps`, `overlay`),
+  `SongMapFollower` (lærer forsinkelsen per lydkilde, blokkerer aldri live utenfor et ufullstendig kart), `SongMapper` +
+  `SongMapRecorder` (automatisk kart etter avspilling). `HardstyleStructure.setMap()` / `ahead` / `byMap`.
+  Rekkefølge: Espens aktive trykk / manuell → kart → live. Fake drop vises som build-up.
+- **Kilder:** `REVIEW` (godkjent i AI-treneren) → `TAP` (husketrykk, −600 ms én gang; `exact` = «startet for N s siden») →
+  `AUTO`. **AUTO styrer ikke** (`SongMapFollower.AUTO_MAY_CONTROL = false`) før den er målt bedre enn live.
+- **App:** `party/SongMapBook.kt` (`files/song-maps.txt` egen, `song-maps-mac.txt` fra Mac). Erstatter den gamle avspillingen
+  av husketrykk. Logg `part_by=map` (ikke fasit). `autoPhase` og opptaket har aldri kart (ellers lærer kartet av seg selv).
+- **Nettside:** `web/src/party/songMaps.ts` (localStorage `rave.songmaps`), `SongMapStrip.tsx`: hele sangen, dra grenser,
+  bytt/del, «Kartet stemmer» / «Stemmer ikke», «Forrige sang». Appen og nettsiden deler IKKE lager ennå.
+- **Måling** (`PartyReplayTest.replayWithMaps` → `sangkart.txt`, 9 opptak av 6 sanger, kart fra samme opptak = optimistisk):
+  live 69 % enig, drop innen takt 10/16, falske 19, build-up 2/16 · automatisk 62 %, 7/16, 14, 9/16 (**består ikke gaten**) ·
+  Espens kart 98 %, 15/16, 1, 15/16 (800 ms feil plass: 95 %). Uten kart er `replay.txt` uendret.
+- **Gate for å slå på AUTO:** ≥ 15–20 unike godkjente sanger, én utenfor om gangen: drop ±3 s ≥ live, falske ≤ halvparten,
+  build-up klart bedre, 0 drops på ikke-drop-sanger, pluss 3–4 sanger spilt helt to ganger.

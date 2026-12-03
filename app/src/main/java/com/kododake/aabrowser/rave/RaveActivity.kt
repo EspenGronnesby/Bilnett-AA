@@ -180,7 +180,9 @@ class RaveActivity : ComponentActivity() {
     private val songMarks by lazy { com.kododake.aabrowser.rave.party.SongMarks(java.io.File(filesDir, "song-marks.json")) }
     private var songKey = ""
     private var marksForSong: List<com.kododake.aabrowser.rave.party.SongMarks.Mark> = emptyList()
-    private var lastMarkCheckPos = -1L
+    /** What we remember about the parts of each song (SongMap): the map of the song that plays steers the parts. */
+    private val songMaps by lazy { com.kododake.aabrowser.rave.party.SongMapBook(java.io.File(filesDir, "song-maps.txt"), java.io.File(filesDir, "song-maps-mac.txt")) }
+    private val mapRecorder = SongMapRecorder()
     /**
      * Espen's «for mye» / «for lite» per genre + song part (e.g. hardstyle intro): multiplies the
      * effects at once and is saved, so it holds for every song of that genre (prefs «rave», tune_*).
@@ -610,11 +612,12 @@ class RaveActivity : ComponentActivity() {
     private fun startMic() {
         if (micSource?.isRunning == true) return
         val src = MicFftSource(this, if (hardstyleOn) 2048 else 512) { fft, rate -> if (micMode) handleFft(fft, rate) }
-        if (src.start()) { micSource = src; micMode = true; reactive = true; hardstyleAudio.reset(); hardstyleAudio.setBassCutInput(src.bassCut) }
+        if (src.start()) { micSource = src; micMode = true; reactive = true; hardstyleAudio.reset(); hardstyleAudio.setBassCutInput(src.bassCut); songPhase.resetMapOffset() }
     }
 
     private fun stopMic() {
         micSource?.stop(); micSource = null; micMode = false; hardstyleAudio.setBassCutInput(false)
+        songPhase.resetMapOffset() // the microphone hears the sound later than the Visualizer
     }
 
     // Sangtekst
@@ -727,6 +730,7 @@ class RaveActivity : ComponentActivity() {
         RaveLog.sink = { tag, message -> android.util.Log.d(tag, message) }
         super.onCreate(savedInstanceState)
         YouTubeLookup.init(applicationContext)
+        songMaps.preload()
         // Open the video store off the main thread (disk + database work), so the first clip does not stutter.
         Thread { RaveVideoCache.warmUp(applicationContext) }.start()
         // Vibe stash: two videos per vibe on the phone, downloaded on Wi-Fi (last resort, works offline).
@@ -901,6 +905,7 @@ class RaveActivity : ComponentActivity() {
             }
             // The song that just ended goes into the genre list with what it actually got.
             recordGenre()
+            saveSongMap()
             trackIdentity = identity
             hardstyleAudio.reset()
             hardstyleFrame = HardstyleFrame()
@@ -908,6 +913,7 @@ class RaveActivity : ComponentActivity() {
             songPhase.newTrack(SystemClock.uptimeMillis())
             autoPhase.newTrack(SystemClock.uptimeMillis())
             listener.newTrack(SystemClock.uptimeMillis())
+            mapRecorder.newTrack()
             trainer.reset()
             loudNoDropS = 0f
             beatClock.reset(); halfClock.reset(); dip = 0f; dropHit = 0f; lastPart = SongPart.INTRO; dropLook = 0
@@ -953,11 +959,6 @@ class RaveActivity : ComponentActivity() {
                         st.styles.take(3).joinToString { "%s %.2f".format(java.util.Locale.US, it.first.substringAfter("---"), it.second) },
                         st.bpm, st.bpmConf, st.genre?.let { "${it.first.label} %.2f".format(java.util.Locale.US, it.second) } ?: "usikker"))
             }
-            val durationMs = m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-            songMarks.migrate(a, t, durationMs)
-            songKey = songMarks.key(a, t, durationMs)
-            marksForSong = songMarks.marks(songKey)
-            lastMarkCheckPos = -1L
             fftRecorder.startSong(t, a)
             songVibe = null // new song: its own vibe arrives below
             songGenre = ""
@@ -991,6 +992,7 @@ class RaveActivity : ComponentActivity() {
         songDurationMs = m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         artist = cleanArtist(m?.getString(MediaMetadata.METADATA_KEY_ARTIST))
             ?: m?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST).orEmpty()
+        resolveSongMap(isNewSong)
         val bmp = m?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
@@ -1374,20 +1376,9 @@ class RaveActivity : ComponentActivity() {
                         trainer.feed(listener, autoPhase.part, positionMs())
                     }
                     if (autoShownPart != autoPhase.part) autoShownPart = autoPhase.part
-                    // Remembered corrections for this song: switch when playback passes one (a little
-                    // early, since Espen tapped after hearing it). Only for normal playback, not seeks.
-                    if (playing && fresh && marksForSong.isNotEmpty()) {
-                        val pos = positionMs()
-                        val prev = lastMarkCheckPos
-                        if (prev >= 0L && pos > prev && pos - prev < 1_000L) marksForSong.forEach { m ->
-                            val at = m.positionMs - MARK_LEAD_MS
-                            if (at in (prev + 1)..pos) runCatching { SongPart.valueOf(m.part) }.getOrNull()
-                                ?.let { songPhase.force(it, nowMs, "husket ${"%.1f".format(m.positionMs / 1000f)} s") }
-                        }
-                        // Position jitters back a little sometimes: never move the check point backwards
-                        // for small steps (a mark would fire twice); a real seek back resets it.
-                        lastMarkCheckPos = if (pos >= prev || prev - pos > 2_000L) pos else prev
-                    }
+                    // The remembered map is followed inside songPhase; here only what this play teaches us
+                    // (from the analysis WITHOUT a map, or the map would learn from itself).
+                    if (playing && fresh) mapRecorder.feed(rawTarget, listener, autoPhase.part, positionMs() - songPhase.mapOffsetMs)
                     if (shownPart != songPhase.part) shownPart = songPhase.part
                     partLabelAt = songPhase.labelAt
                     // HUD: only while shown, at most ~7 times a second (no needless recomposition).
@@ -1626,6 +1617,7 @@ class RaveActivity : ComponentActivity() {
                         partBy = when {
                             songPhase.manual -> "espen"
                             songPhase.correctionHolding -> "espen_hold"
+                            songPhase.byMap -> "map"
                             else -> "auto"
                         }
                         this.genre = this@RaveActivity.genre.name
@@ -3203,7 +3195,34 @@ class RaveActivity : ComponentActivity() {
         analysisLog.mark("rett_${next.name.lowercase()}", atPosMs = from)
         if (back > 0L && pos >= 0L) analysisLog.relabel(next.name, from, pos)
         if (fake && logFake) analysisLog.mark("fake_drop")
-        if (songKey.isNotBlank()) { songMarks.add(songKey, from, next.name); marksForSong = songMarks.marks(songKey) }
+        if (songKey.isNotBlank()) {
+            songMarks.add(songKey, from, next.name, exact = back > 0L)
+            marksForSong = songMarks.marks(songKey)
+            // The correction applies at once and for good, not only while force() holds the part.
+            marksForSong.lastOrNull { it.positionMs == from && it.part == next.name }?.let { newest ->
+                songPhase.setMap(songMaps.correct(title, artist, songDurationMs, songPhase.map, marksForSong, newest))
+            }
+        }
+    }
+
+    /** The song that just ended: its whole timeline, for the next time it plays (only where the parts steer the show). */
+    private fun saveSongMap() {
+        if (title.isBlank() || songDurationMs <= 0L || (genre != Genre.HARDSTYLE && genre != Genre.EDM)) return
+        val map = SongMapper.build(mapRecorder, songDurationMs) ?: return
+        songMaps.saveAuto(title, artist, songDurationMs, map)
+        android.util.Log.d("RaveGenre", "sangkart laget: «$artist – $title» ${map.dropStarts.size} drop${if (map.complete) "" else " (ikke hele sangen)"}")
+    }
+
+    /** Finds the map for the song. Again when its length arrives late (the length tells versions apart). */
+    private fun resolveSongMap(isNewSong: Boolean) {
+        val key = songMarks.key(artist, title, songDurationMs)
+        if (!isNewSong && key == songKey) return
+        songMarks.migrate(artist, title, songDurationMs)
+        songKey = key
+        marksForSong = songMarks.marks(songKey)
+        val map = songMaps.lookup(title, artist, songDurationMs, marksForSong)
+        songPhase.setMap(map)
+        if (map != null) android.util.Log.d("RaveGenre", "sangkart: «$artist – $title» ${map.parts.size} deler, ${map.dropStarts.size} drop, ${map.parts.groupingBy { it.source }.eachCount()}")
     }
 
     /**

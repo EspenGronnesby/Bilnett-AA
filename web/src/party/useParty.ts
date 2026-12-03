@@ -3,6 +3,7 @@ import { WebPartyEngine } from '../core/generated/rave-core.mjs'
 import type { Track } from '../spotify/playback'
 import { appleGenreInfo } from '../video/apple'
 import { startListening, type PartyListener, type PartySource } from './audio'
+import { songMaps, type MapTrack } from './songMaps'
 import { analysis } from './analysis'
 import { timeline } from './timeline'
 import { apprentice } from './trainerModel'
@@ -99,6 +100,7 @@ export function useParty(o: Options): Party {
       activeListener.current?.stop()
       activeListener.current = l
       l.activate()
+      engine.resetMapOffset()
       setConnecting(false)
       setListening(l)
       return true
@@ -136,10 +138,24 @@ export function useParty(o: Options): Party {
   useEffect(() => () => { listening?.stop() }, [listening])
 
   // New song: fresh analysis, then what Apple says about the genre (as the app's updateMeta).
+  const lastTrack = useRef<MapTrack | null>(null)
+  useEffect(() => {
+    analysis.onSongDone = (marks, heard) => { if (lastTrack.current) songMaps.saveMarks(engine, lastTrack.current, marks, heard) }
+    return () => { analysis.onSongDone = () => {} }
+  }, [engine])
   const trackKey = o.track ? `${o.track.artist}|${o.track.title}` : ''
   useEffect(() => {
     if (!trackKey || !o.track) return
+    // Sangen som nettopp spilte: lær kartet av den (før alt nullstilles), og husk det Espen merket.
+    const before = lastTrack.current
+    if (before) {
+      void analysis.finishSong() // kaller onSongDone med en gang, før lastTrack byttes
+      songMaps.saveAuto(engine, before)
+      if (before.title !== o.track.title || before.artist !== o.track.artist) songMaps.previous = before
+    }
+    lastTrack.current = { title: o.track.title, artist: o.track.artist, durationMs: o.track.durationMs }
     engine.newTrack(performance.now())
+    engine.setSongMap(songMaps.load(engine, lastTrack.current))
     timeline.reset()
     analysis.startSong(o.track.artist, o.track.title)
     let stale = false

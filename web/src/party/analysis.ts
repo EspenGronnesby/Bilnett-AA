@@ -121,6 +121,8 @@ export class AnalysisRecorder {
   autoOpenTrainer = true
   openTrainer() { this.trainerOpen = true; this.emit() }
   closeTrainer() { this.trainerOpen = false; this.emit() }
+  /** Sangen (eller opptaket) er over: merkene før de nullstilles. Blir til sangkart (useParty). */
+  onSongDone: (marks: readonly Mark[], heardUntil: number) => void = () => {}
   note = ''
   /** Endringstelling + lyttere: komponenter abonnerer med [subscribe] / [useAnalysis]. */
   version = 0
@@ -222,6 +224,8 @@ export class AnalysisRecorder {
   get marks(): readonly Mark[] { return this.markList }
   get events(): readonly AnalysisEvent[] { return this.eventList }
   get hasRecording() { return this.startedAt > 0 }
+  /** Hvor langt ut i sangen vi har hørt (ms): det siste merket gjelder ikke lenger enn dit. */
+  get heardUntil(): number { let t = 0; for (const r of this.rows.values()) if (r.pos > t) t = r.pos; return t }
   /** Det som gjelder i posisjon [pos] (ms): siste merke ≤ pos, ellers null (ikke merket). */
   labelAt(pos: number): MarkPart | null {
     let part: MarkPart | null = null
@@ -386,6 +390,7 @@ export class AnalysisRecorder {
 
   /** Lagrer sangen i nettleseren (hvis den har nok lyd og minst ett merke). */
   async finishSong() {
+    if (this.startedAt && this.markList.length) this.onSongDone(this.markList, this.heardUntil)
     if (!this.startedAt || this.chunks.length <= 2) { this.startedAt = 0; return }
     const chunks = this.chunks, marks = this.markList.length, at = this.startedAt, nRows = this.rows.size
     this.stopCheckpoints()

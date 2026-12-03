@@ -560,6 +560,8 @@ object PartyTuning {
      */
     var usePrint = false
 }
+/** Until its last bar a known build-up stays under this, so the dip ([StructureHud.build] near the top) waits for the drop. */
+const val MAP_BUILD_CAP = .7f
 /** DROP corrected back to BUILD-UP within this time = a fake drop. */
 const val FAKE_DROP_WINDOW_MS = 10_000L
 /** A corrected build-up holds this long at most (a real drop ends it earlier). */
@@ -612,6 +614,20 @@ class HardstyleStructure {
         private set
     private var lastBarMs = 1600f
     private var lastSongFraction = -1f
+    /** What we remember about this song ([SongMap]); without a map everything below works as before. */
+    private val follower = SongMapFollower()
+    /** What is coming in this song, or null when it isn't known. */
+    val ahead: SongAhead? get() = follower.ahead
+    /** Which drop of the map we are in (0 = none), so a seek from one drop to another is noticed. */
+    private var mapDrop = 0
+    private val mapDropCount = HashMap<Int, Int>()
+    /** The sub came back at this moment (0 = it isn't up): a map drop needs the moment, not a loud part. */
+    private var subUpSince = 0L
+    /** The map picks the part right now (for the log). */
+    var byMap = false
+        private set
+    val mapRejected: Boolean get() = follower.rejected
+    val mapOffsetMs: Long get() = follower.offsetMs
     // «Fullness» (trained on Espen's answers 2026-11-06): 2 s level of sub, treble (air) and
     // presence (vocals/leads), each against a slowly falling peak of this song. A drop is full in
     // all of them; his breakdowns still have the kick but less treble/presence; a build-up has
@@ -660,7 +676,64 @@ class HardstyleStructure {
         primed = false; introOver = false; buildSince = 0L; notBuildSince = 0L; dropHitAt = 0L; dropLowSince = 0L
         realDrops = 0; boostNext = false; dropBoost = 0f; intensity = .4f; lastBannerAt = 0L
         phaseVotes.fill(0); lastBarLogged = -1; lastKickAt = 0L; snareRate = 0f; grit1 = 0f
+        follower.setMap(null); byMap = false; subUpSince = 0L; mapDrop = 0; mapDropCount.clear()
         noise1 = 0f; noise8 = 0f; lastRealDropAt = 0L; lastFakeAt = 0L
+    }
+
+    /** The remembered map of the song that plays (null = none). Call after [newTrack], or when it becomes known. */
+    fun setMap(map: SongMap?) { follower.setMap(map); byMap = false; mapDrop = 0; mapDropCount.clear() }
+    /** The map that is followed now (also one that only shadows). */
+    val map: SongMap? get() = follower.map
+    /** Another sound source: the delay between the player's position and the sound must be measured again. */
+    fun resetMapOffset() = follower.resetOffset()
+    /** Tests only: let automatic maps steer before the gate in the plan is passed. */
+    var autoMapsMayControl: Boolean
+        get() = follower.autoMayControl
+        set(v) { follower.autoMayControl = v }
+
+    /** The map decides this part: no waiting for proof, but the same bookkeeping as a part found live. */
+    private fun followMap(next: SongPart, f: HardstyleFrame, now: Long) {
+        byMap = true
+        val a = follower.ahead
+        if (next == SongPart.DROP) {
+            val number = a?.let { if (it.part == SongPart.DROP) it.dropNumber else it.dropNumber + 1 } ?: 0
+            // Already in this drop. A seek can go straight into another one: that is a new drop.
+            // A drop that began before the map was followed (live, or Espen's tap) is the same drop, not a new one.
+            if (part == SongPart.DROP && dropKind != DropKind.PENDING && dropKind != DropKind.NONE && (number == 0 || mapDrop == 0 || number == mapDrop)) {
+                if (number > 0) { mapDrop = number; mapDropCount.getOrPut(number) { realDrops } }
+                return
+            }
+            // Espen's tap has counted it already (force() leaves the kind open); PENDING is not counted yet.
+            val counted = part == SongPart.DROP && dropKind == DropKind.NONE
+            mapDrop = number
+            val early = part == SongPart.DROP   // live started it as PENDING: confirm it now
+            if (!early) { dropHitAt = now; dropBaseline = minOf(sub8, subMin + 3f); dropSubAtHit = subFast; voteBoundary(f.beat) }
+            val moreToCome = a != null && number < a.dropCount
+            // A whole map numbers its drops itself. A partial one only knows its own: those are counted on top of the ones
+            // heard live, and a drop played again (seek) gets the number it had.
+            realDrops = when {
+                number > 0 && follower.active?.complete == true -> number
+                counted -> realDrops
+                else -> mapDropCount[number] ?: (realDrops + 1)
+            }
+            if (number > 0) mapDropCount[number] = realDrops
+            lastRealDropAt = now; primed = false; introOver = true; dropLowSince = 0L; buildSince = 0L
+            dropBoost = if (boostNext) .1f else 0f; boostNext = false
+            dropKind = when {
+                lastSongFraction >= .6f && !moreToCome -> DropKind.LAST
+                realDrops == 1 -> DropKind.FIRST
+                else -> DropKind.MIDDLE
+            }
+            show(dropKind.label, now, always = true)
+            enter(SongPart.DROP, now, "sangkart")
+        } else {
+            // A known fake drop: the next real one hits a bit harder (as when one is heard live).
+            if (a?.fake == true) boostNext = true
+            dropKind = DropKind.NONE; dropBoost = 0f; dropLowSince = 0L; mapDrop = 0
+            if (part != next) enter(next, now, "sangkart")
+            if (next != SongPart.INTRO) introOver = true
+            primed = next == SongPart.BUILDUP || next == SongPart.BREAKDOWN || next == SongPart.VOCAL || next == SongPart.ANTI_CLIMAX
+        }
     }
 
     /**
@@ -815,7 +888,16 @@ class HardstyleStructure {
         else { if (notBuildSince == 0L) notBuildSince = now; if (now - notBuildSince > 1_000L) buildSince = 0L }
 
         // ---- section state machine ----
-        when (part) {
+        // The song map first (memory of this very song); Espen's own taps and manual mode go before it.
+        val subUp = (subHitRel >= 6f || (subFast - subMin >= 6f && subFast >= subRef - 3f)) && f.subLevel > 8f
+        if (!subUp) subUpSince = 0L else if (subUpSince == 0L) subUpSince = now
+        val slam = subUp && now - subUpSince < 500L && now - lastKickAt < 300L
+        val mapped = if (forced) { follower.update(-1L, false, barMs); null } else follower.update(positionMs, slam, barMs)
+        // Single taps may be incomplete: a real drop heard out of a tapped build-up still counts (as before).
+        val liveMayDrop = mapped == SongPart.BUILDUP && follower.ahead?.let { it.source == MapSource.TAP && !it.fake } == true
+        byMap = false
+        if (mapped != null && !(liveMayDrop && slam) && !(liveMayDrop && part == SongPart.DROP)) followMap(mapped, f, now)
+        else when (part) {
             SongPart.DROP -> {
                 // Confirm after one bar: the sub must still be well above where it was before.
                 if (!forced && dropKind == DropKind.PENDING && now - dropHitAt >= barMs) {
@@ -965,7 +1047,19 @@ class HardstyleStructure {
             SongPart.VOCAL -> "BREAKDOWN (SYNG?)"
             else -> part.label.uppercase()
         }
-        hud = StructureHud(partName, barInPhrase, phrase, primed, subRel, airTrend, build, grit1, f.screech,
+        // Known build-up: it rises all the way, and the breath-in comes in the last bar before a REAL drop only.
+        val a = follower.ahead.takeIf { byMap && part == SongPart.BUILDUP }
+        val toDrop = a != null && !a.fake && a.nextPart == SongPart.DROP && !a.nextFake
+        // (Also the short wait for the real slam, when the map already says drop.)
+        val lastMapBar = a != null && !a.fake && (a.part == SongPart.DROP || (toDrop && a.msToEnd <= barMs))
+        val buildShown = when {
+            a == null -> build
+            lastMapBar -> 1f
+            else -> max(build.coerceAtMost(MAP_BUILD_CAP), a.progress * MAP_BUILD_CAP)
+        }
+        val barShown = if (a == null) barInPhrase else if (lastMapBar) 8 else barInPhrase.coerceAtMost(7)
+        val readyShown = if (a == null) primed else toDrop || lastMapBar
+        hud = StructureHud(partName, barShown, phrase, readyShown, subRel, airTrend, buildShown, grit1, f.screech,
             part == SongPart.VOCAL, f.bpm)
         // One log line per bar (same picture as the HUD).
         val bar = f.beat / 4
@@ -982,7 +1076,7 @@ class HardstyleStructure {
             // Breakdown dances along with the music, just not like the drop (Espen 2026-11-06:
             // «mer som EDM der det danser, men ikke like intens»). Build-up a bit more, never the drop.
             SongPart.BREAKDOWN, SongPart.VOCAL -> .5f
-            SongPart.BUILDUP -> (.55f + build * .25f).coerceIn(.55f, .8f)
+            SongPart.BUILDUP -> (.55f + buildShown * .25f).coerceIn(.55f, .8f)
             SongPart.DROP -> when (dropKind) {
                 DropKind.PENDING -> .9f
                 DropKind.FIRST -> .9f + boost

@@ -5,7 +5,6 @@ import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
@@ -18,11 +17,7 @@ import java.util.concurrent.Executors
  * which made Apple/Deezer/lyrics/style-teacher lookups miss and rap songs fall back to the sound
  * (→ HARDSTYLE). Removes « • Lossless», « • Hi-Res Lossless», « • Dolby Atmos», « • Spatial Audio» etc.
  */
-internal fun cleanArtist(a: String?): String? =
-    a?.replace(BADGES, "")?.trim()?.takeIf { it.isNotBlank() }
-
-/** One or more trailing badges, e.g. « • Lossless • Dolby Atmos». */
-private val BADGES = Regex("""(\s*[•·]\s*(hi-?res\s+)?(lossless|dolby atmos|atmos|spatial audio|hi-?res|explicit))+\s*$""", RegexOption.IGNORE_CASE)
+internal fun cleanArtist(a: String?): String? = SongKey.cleanArtist(a)
 
 internal object GenreBook {
     internal data class Entry(
@@ -47,9 +42,8 @@ internal object GenreBook {
     /** One writer thread, so saves land in order. */
     private val writer = Executors.newSingleThreadExecutor()
 
-    private fun norm(s: String) = s.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
     /** Same key whether or not the player added a badge («Artist • Lossless»), so old entries still match. */
-    fun key(title: String, artist: String) = "${norm(cleanArtist(artist) ?: artist)}|${norm(LyricsSource.cleanTitle(title))}"
+    fun key(title: String, artist: String) = SongKey.base(title, artist)
 
     fun all(ctx: Context): List<Entry> = entries ?: synchronized(this) {
         entries ?: load(ctx).also { entries = it }

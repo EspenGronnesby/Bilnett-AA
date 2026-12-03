@@ -3,6 +3,7 @@ import type { Party } from './useParty'
 import { analysis, MARK_LABEL, useAnalysis, type MarkPart } from './analysis'
 import { snapOnset, timeline } from './timeline'
 import { apprentice } from './trainerModel'
+import { SongMapStrip } from './SongMapStrip'
 
 // «AI-trener»: egen visning som åpnes når Analyse er på. Du ser live hva hver «hjerne» tror og hvorfor, og retter den
 // med store knapper (eller på tidslinjen, også bakover i tid). Alt du gjør lagres med en gang som fasit (se analysis.ts).
@@ -250,13 +251,14 @@ export function Trainer({ party, title, artist, playing, positionMs, durationMs,
         <div className="tr-hero">
           <CoverPulse party={party} cover={cover} />
           <div className="tr-hero-text">
-            <span className="tr-hero-label">AI-en tror{status !== 'Mottar lyd' ? ` · ${status.toLowerCase()}` : ''}</span>
-            <span className="tr-hero-part">{PART_NAME[guess] ?? guess}</span>
+            <span className="tr-hero-label">{e.byMap ? `Kjent sang${e.msToDrop >= 0 && e.partName !== 'DROP' ? ` · drop om ${Math.ceil(e.msToDrop / 1000)} s` : ''}` : 'AI-en tror'}{status !== 'Mottar lyd' ? ` · ${status.toLowerCase()}` : ''}</span>
+            <span className="tr-hero-part">{PART_NAME[e.byMap ? e.partName : guess] ?? guess}</span>
           </div>
           <Equalizer party={party} />
         </div>
 
         <LiveTimeline party={party} positionMs={positionMs} selRef={selRef} detail={brain} onPick={() => redraw(n => n + 1)} />
+        <SongMapStrip party={party} track={{ title, artist, durationMs }} positionMs={positionMs} say={say} />
 
         <div className="tr-parts">
           {PARTS.map((p, i) => (

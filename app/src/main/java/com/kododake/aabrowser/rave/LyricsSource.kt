@@ -58,11 +58,9 @@ internal object LyricsSource {
     }
 
     /** Removes "(feat. …)", "- Remastered" and the like, which often make the search miss. */
-    fun cleanTitle(t: String): String =
-        t.replace(Regex("""\s*[\(\[].*?(feat|with|remaster|version|edit|live).*?[\)\]]""", RegexOption.IGNORE_CASE), "")
-            .replace(Regex("""\s+-\s+.*(remaster|version|edit|live).*$""", RegexOption.IGNORE_CASE), "").trim()
+    fun cleanTitle(t: String): String = SongKey.cleanTitle(t)
 
-    fun norm(s: String) = s.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+    fun norm(s: String) = SongKey.norm(s)
 
     // ---------- NetEase (word timing) ----------
 

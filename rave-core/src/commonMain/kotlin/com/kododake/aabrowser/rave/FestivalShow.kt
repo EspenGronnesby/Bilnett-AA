@@ -22,8 +22,6 @@ const val DROP_HEAVY_FLOOR = .35f
 /** How much a build-up adds to particles / density at full build (was .8 / .5 — more than the drop). */
 const val BUILD_PARTICLE_RISE = .25f
 const val BUILD_DENSITY_RISE = .2f
-/** Remembered part corrections switch this early (Espen taps after he hears the change). */
-const val MARK_LEAD_MS = 400L
 /** Rap's 808 pulse fades this slowly (heavy, «head-nod» feel). */
 const val PULSE_808_DECAY_MS = 350f
 /** The last part of every song fades down like an outro, to this share of the normal level. */

@@ -12,7 +12,9 @@ import java.util.concurrent.Executors
  * (phone only). Read and changed on the main thread; saved on a background thread.
  */
 internal class SongMarks(private val file: File) {
-    data class Mark(val positionMs: Long, val part: String)
+    data class Mark(val positionMs: Long, val part: String,
+        /** The time is already corrected («startet for 4 s siden»): no reaction time to subtract. */
+        val exact: Boolean = false)
 
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "song-marks").apply { isDaemon = true } }
     private val songs = LinkedHashMap<String, MutableList<Mark>>()
@@ -50,12 +52,12 @@ internal class SongMarks(private val file: File) {
     fun marks(key: String): List<Mark> { load(); return songs[key].orEmpty() }
 
     /** Adds a correction; any mark within ±4 s is replaced (the newest correction wins). */
-    fun add(key: String, positionMs: Long, part: String) {
+    fun add(key: String, positionMs: Long, part: String, exact: Boolean = false) {
         if (positionMs < 0L || key.length < 3) return
         load()
         val list = songs.getOrPut(key) { mutableListOf() }
         list.removeAll { kotlin.math.abs(it.positionMs - positionMs) < SAME_MARK_MS }
-        list.add(Mark(positionMs, part))
+        list.add(Mark(positionMs, part, exact))
         list.sortBy { it.positionMs }
         // Most recently corrected songs last; keep the newest MAX_SONGS.
         songs.remove(key); songs[key] = list
@@ -74,7 +76,7 @@ internal class SongMarks(private val file: File) {
             for (k in root.keys()) {
                 val arr = root.getJSONArray(k)
                 songs[k] = MutableList(arr.length()) { i ->
-                    val o = arr.getJSONObject(i); Mark(o.getLong("t"), o.getString("p"))
+                    val o = arr.getJSONObject(i); Mark(o.getLong("t"), o.getString("p"), o.optBoolean("x"))
                 }
             }
         } catch (_: Exception) { songs.clear() }
@@ -83,7 +85,7 @@ internal class SongMarks(private val file: File) {
     private fun save() {
         val root = JSONObject()
         for ((k, list) in songs) root.put(k, JSONArray().apply {
-            list.forEach { put(JSONObject().put("t", it.positionMs).put("p", it.part)) }
+            list.forEach { put(JSONObject().put("t", it.positionMs).put("p", it.part).apply { if (it.exact) put("x", true) }) }
         })
         val text = root.toString()
         io.execute { try { file.writeText(text) } catch (_: Exception) { } }
