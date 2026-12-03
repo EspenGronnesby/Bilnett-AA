@@ -91,6 +91,7 @@ export function useParty(o: Options): Party {
   }, [])
 
   // Open the sound; if the PC's sound can't be shared, fall back to the microphone (Espen's choice).
+  const lastTrack = useRef<MapTrack | null>(null)
   const listenTo = useCallback((kind: PartySource) => {
     setError(null)
     const mine = ++request.current
@@ -100,6 +101,8 @@ export function useParty(o: Options): Party {
       activeListener.current?.stop()
       activeListener.current = l
       l.activate()
+      // Ny lydkilde: andre nivåer og en annen forsinkelse, altså en ny avspilling.
+      if (lastTrack.current) { songMaps.saveDraft(engine, lastTrack.current); songMaps.newSession(engine, lastTrack.current) }
       engine.resetMapOffset()
       setConnecting(false)
       setListening(l)
@@ -138,10 +141,12 @@ export function useParty(o: Options): Party {
   useEffect(() => () => { listening?.stop() }, [listening])
 
   // New song: fresh analysis, then what Apple says about the genre (as the app's updateMeta).
-  const lastTrack = useRef<MapTrack | null>(null)
   useEffect(() => {
-    analysis.onSongDone = (marks, heard) => { if (lastTrack.current) songMaps.saveMarks(engine, lastTrack.current, marks, heard) }
-    return () => { analysis.onSongDone = () => {} }
+    analysis.onSongDone = (marks, heard) => { if (lastTrack.current && !songMaps.saveMarks(engine, lastTrack.current, marks, heard)) analysis.note = 'Fikk ikke lagret merkene i sangkartet' }
+    // Lukkes fanen midt i sangen, er det som er hørt likevel lagret.
+    const keep = () => { analysis.keepMarks(); if (lastTrack.current) songMaps.saveDraft(engine, lastTrack.current) }
+    window.addEventListener('pagehide', keep)
+    return () => { analysis.onSongDone = () => {}; window.removeEventListener('pagehide', keep) }
   }, [engine])
   const trackKey = o.track ? `${o.track.artist}|${o.track.title}` : ''
   useEffect(() => {
@@ -150,12 +155,12 @@ export function useParty(o: Options): Party {
     const before = lastTrack.current
     if (before) {
       void analysis.finishSong() // kaller onSongDone med en gang, før lastTrack byttes
-      songMaps.saveAuto(engine, before)
+      songMaps.saveDraft(engine, before)
       if (before.title !== o.track.title || before.artist !== o.track.artist) songMaps.previous = before
     }
     lastTrack.current = { title: o.track.title, artist: o.track.artist, durationMs: o.track.durationMs }
     engine.newTrack(performance.now())
-    engine.setSongMap(songMaps.load(engine, lastTrack.current))
+    engine.setSongMap(songMaps.start(engine, lastTrack.current))
     timeline.reset()
     analysis.startSong(o.track.artist, o.track.title)
     let stale = false

@@ -15,7 +15,9 @@ import kotlin.math.sqrt
 class MapSlot(val posMs: Long, val lengthMs: Float, val sub: Float, val air: Float, val presence: Float,
               val kicks: Float, val snares: Float, val bands: FloatArray,
               /** Hva live-analysen (uten kart) mente. */
-              val livePart: SongPart)
+              val livePart: SongPart) {
+    fun copyAt(pos: Long) = MapSlot(pos, lengthMs, sub, air, presence, kicks, snares, bands, livePart)
+}
 
 /** Samler slagene mens sangen spiller. Spoling er greit: hvert sted i sangen telles én gang (sist hørt vinner). */
 class SongMapRecorder {
@@ -43,14 +45,14 @@ class SongMapRecorder {
     }
 
     /** Slagene i sangens rekkefølge, uten dobbelt hørte steder. */
-    fun ordered(): List<MapSlot> {
+    fun ordered(offsetMs: Long = 0L): List<MapSlot> {
         val out = ArrayList<Int>()
         for (i in slots.indices.sortedBy { slots[it].posMs }) {
             val p = out.lastOrNull()
             if (p == null || slots[i].posMs - slots[p].posMs >= slots[i].lengthMs * .6f) out.add(i)
             else if (i > p) out[out.size - 1] = i
         }
-        return out.map { slots[it] }
+        return out.map { i -> slots[i].let { if (offsetMs == 0L) it else it.copyAt((it.posMs - offsetMs).coerceAtLeast(0L)) } }
     }
 
     /** Hvor mye av sangen som er hørt (0..1). */
@@ -79,15 +81,27 @@ object SongMapper {
     private const val FAKE_MAX_SLOTS = 16
     private const val FAKE_NEXT_SLOTS = 32
     const val START_CONF = .65f
+    /** Så mye av sangen må være hørt i ett stykke for et utkast, og så sikkert er det da. */
+    const val MIN_RUN = .4f
+    const val PART_CONF = .5f
     const val HOLE_MS = 4_000L
     const val END_MARGIN_MS = 12_000L
 
-    fun build(recorder: SongMapRecorder, durationMs: Long): SongMap? {
-        if (recorder.coverage(durationMs) < MIN_COVERAGE) return null
-        val s = recorder.ordered()
+    /** [offsetMs]: målt forsinkelse mellom plassen i sangen og lyden, trukket fra her (én gang). */
+    fun build(recorder: SongMapRecorder, durationMs: Long, offsetMs: Long = 0L): SongMap? {
+        if (durationMs <= 0L) return null
+        val s = recorder.ordered(offsetMs)
+        if (s.isEmpty()) return null
+        // Deler aldri over et hull: det lengste sammenhengende stykket brukes, og må være stort nok til å si noe.
+        val runs = ArrayList<List<MapSlot>>(); var from = 0
+        for (i in 1..s.size) if (i == s.size || s[i].posMs - s[i - 1].posMs >= HOLE_MS) { runs.add(s.subList(from, i)); from = i }
+        fun length(r: List<MapSlot>) = r.last().posMs - r.first().posMs
+        val r = runs.maxBy(::length)
+        if (length(r) < durationMs * MIN_RUN) return null
         // «Hel» bare når begynnelsen, slutten og alt imellom er hørt: ellers kan et drop gjemme seg i hullet.
-        val whole = s.first().posMs <= HOLE_MS * 2 && durationMs - s.last().posMs <= END_MARGIN_MS && s.zipWithNext().all { (a, b) -> b.posMs - a.posMs < HOLE_MS }
-        return build(s, durationMs, whole)
+        val whole = runs.size == 1 && r.first().posMs <= HOLE_MS * 2 && durationMs - r.last().posMs <= END_MARGIN_MS
+        val m = build(r, durationMs, whole) ?: return null
+        return if (whole || length(r) >= durationMs * MIN_COVERAGE) m else SongMap(durationMs, false, m.parts.map { it.copy(conf = PART_CONF) })
     }
 
     /** [complete] = false: et utsnitt (gamle opptak). null: ingen struktur å høre. */
@@ -183,13 +197,20 @@ object SongMapper {
         val mine = old.withoutAuto()
         // Hullene mellom det Espen har sagt fylles av det nye; et kart han har godkjent helt står som det er.
         if (mine != null) return if (old.complete && !old.hasAuto) old else SongMap(fresh.durationMs, fresh.complete, fresh.overlay(mine).parts)
+        // Hørte de ikke det samme stykket, beholdes bare det lengste: å flette to halve ble målt dårligere enn én hel
+        // (58 % mot 62 %, PartyReplayTest.replayWithMaps 2026-12-03).
+        // Bare avspillinger av det samme stykket kan bekrefte eller avkrefte hverandre.
+        val shared = old.parts.sumOf { o -> fresh.parts.sumOf { f -> (min(o.endMs, f.endMs) - max(o.startMs, f.startMs)).coerceAtLeast(0L) } }.toFloat() / fresh.durationMs.coerceAtLeast(1L)
+        if (shared < max(old.coverage, fresh.coverage) - PART_GAP) return if (old.coverage > fresh.coverage) old else fresh
         val a = old.dropStarts; val b = fresh.dropStarts
         val agree = b.count { x -> a.any { abs(it - x) <= SAME_DROP_MS } }
         val all = max(a.size, b.size)
         val conf = if (all == 0 || agree == all) (old.parts.maxOf { it.conf } + .15f).coerceAtMost(.95f) else .5f
-        return SongMap(fresh.durationMs, fresh.complete, fresh.parts.map { it.copy(conf = conf) })
+        val longest = if ((old.complete && !fresh.complete) || old.coverage > fresh.coverage) old else fresh
+        return SongMap(longest.durationMs, longest.complete, longest.parts.map { it.copy(conf = conf) })
     }
     const val SAME_DROP_MS = 1_500L
+    private const val PART_GAP = .1f
 
     // ---- regnehjelp (som tools/party-analyse/teacher.py) ----
     internal fun percentile(x: FloatArray, p: Float): Float {

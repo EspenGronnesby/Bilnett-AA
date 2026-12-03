@@ -26,8 +26,12 @@ DATA = os.path.expanduser("~/Vibe-kode/Projects/Bilnett-AA-assets/party-analyse"
 RAW = os.path.join(DATA, "raw")
 STATE = os.path.join(DATA, "state.json")
 REMOTE_DIRS = ["files/rave-analyse", "files/rave-analyse/fft"]
-REMOTE_FILES = ["files/song-marks.json", "files/genre-book.json"]
+REMOTE_FILES = ["files/song-marks.json", "files/genre-book.json", "files/song-records.txt"]
 VENV_PY = os.path.join(DATA, "venv", "bin", "python")
+# Sangkart: notatboka på Mac-en (telefon + nettside flettet). Legges på telefonen som en EGEN fil som appen fletter inn.
+RECORDS = os.path.join(DATA, "song-records.txt")
+# Kart fra Espens merker i opptakene (PartyReplayTest.buildSongMaps).
+MAPS = os.path.join(DATA, "song-maps-mac.txt")
 STYLE_BOOK = os.path.join(DATA, "style-book.json")
 NOTIFY_EVERY_S = 10 * 60
 
@@ -142,6 +146,64 @@ def ingest_web():
     return copied
 
 
+def merge_records():
+    """Fletter notatbøkene fra telefonen (raw/) og nettsiden («Lagre sangkart» → Nedlastinger) til RECORDS, og legger en kopi
+    nettsiden kan hente («Hent sangkart») i Nedlastinger/rave-analyse. Fletter med kjernens egen kode (Node)."""
+    web = [f for d in WEB_DIRS for f in sorted(glob.glob(os.path.join(d, "rave-sangkart*.txt")))]
+    inputs = [f for f in [os.path.join(RAW, "song-records.txt"), *web] if os.path.exists(f)]
+    stamp = [[f, os.path.getmtime(f)] for f in inputs]
+    if not inputs:
+        return
+    marker = os.path.join(DATA, ".records-inputs.json")
+    try:
+        if json.load(open(marker)) == stamp:
+            return  # ingenting nytt
+    except Exception:
+        pass
+    node = shutil.which("node") or "/opt/homebrew/bin/node"
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        r = subprocess.run([node, os.path.join(here, "merge_records.mjs"), RECORDS, *inputs], capture_output=True, timeout=60)
+    except Exception as e:
+        log(f"sangkart: fletting feilet: {e!r}")
+        return
+    if r.returncode != 0:
+        log(f"sangkart: fletting feilet: {r.stderr.decode('utf-8', 'replace').strip()[:200]}")
+        return
+    if os.path.exists(RECORDS):
+        try:
+            os.makedirs(WEB_DIRS[0], exist_ok=True)
+            for_web = os.path.join(WEB_DIRS[0], "fra-mac-sangkart.txt")
+            shutil.copyfile(RECORDS, for_web + ".tmp")
+            os.replace(for_web + ".tmp", for_web)
+        except OSError as e:
+            log(f"sangkart: fikk ikke lagt filen til nettsiden: {e!r}")
+            return  # prøves igjen neste gang
+    json.dump(stamp, open(marker, "w"))
+    log("sangkart flettet: " + r.stdout.decode("utf-8", "replace").strip())
+
+
+def push_records(state):
+    """Legger notatboka og kartene fra Espens merker på telefonen når de er nye eller mangler der. Appens egen fil røres aldri."""
+    on_phone = None
+    for local, name in [(RECORDS, "song-records-mac.txt"), (MAPS, "song-maps-mac.txt")]:
+        if not os.path.exists(local):
+            continue
+        if on_phone is None:
+            on_phone = listing("files")
+        stamp = os.path.getmtime(local)
+        if stamp <= state.get("pushed:" + name, 0) and on_phone.get(name) == os.path.getsize(local):
+            continue
+        with open(local, "rb") as f:
+            r = subprocess.run([ADB, "shell", f"run-as {PKG} sh -c 'cat > files/{name}.tmp && mv files/{name}.tmp files/{name}'"],
+                               stdin=f, capture_output=True, timeout=60)
+        if r.returncode != 0 or listing("files").get(name) != os.path.getsize(local):
+            log(f"sangkart: sending av {name} feilet (rc {r.returncode})")
+            continue
+        state["pushed:" + name] = stamp
+        log(f"{name} sendt til telefonen")
+
+
 def line_count(path):
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
@@ -194,6 +256,7 @@ def main():
         return  # a previous run is still busy
     web_pulled = ingest_web()
     if not device_ok():
+        merge_records()
         if web_pulled or "--web" in sys.argv:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import report  # noqa: E402
@@ -227,6 +290,8 @@ def main():
     gb_before = open(gb_path, "rb").read() if os.path.exists(gb_path) else b""
     for remote in REMOTE_FILES:
         pull(remote, os.path.join(RAW, os.path.basename(remote)))
+    merge_records()
+    push_records(state)
     gb_changed = os.path.exists(gb_path) and open(gb_path, "rb").read() != gb_before
 
     # Style teacher (Mac only): new songs in the phone's genre list → style + BPM → push to the phone.

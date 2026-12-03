@@ -675,13 +675,15 @@ class PartyReplayTest {
     }
 
     /** Kartet laget av hele opptaket, slik appen gjør når sangen er ferdig ([SongMapper]). */
-    private fun mapOf(sg: Song): SongMap? {
+    private fun mapOf(sg: Song, from: Double = 0.0, to: Double = 1.0): SongMap? {
         val live = HardstyleStructure(); live.newTrack(sg.now[0]); val ln = SongListener(); ln.newTrack(sg.now[0]); val rec = SongMapRecorder()
+        val end = sg.pos.max()
         for (i in sg.frames.indices) {
+            if (sg.pos[i] < end * from || sg.pos[i] > end * to) continue
             live.update(sg.frames[i], sg.now[i], sg.pos[i], -1L); ln.update(sg.frames[i], sg.now[i], sg.pos[i], -1L)
             rec.feed(sg.frames[i], ln, live.part, sg.pos[i])
         }
-        return SongMapper.build(rec.ordered(), sg.pos.max(), complete = true)
+        return SongMapper.build(rec.ordered(), end, complete = from == 0.0 && to == 1.0)
     }
 
     /**
@@ -704,6 +706,13 @@ class PartyReplayTest {
         line("live (i dag)", evaluate(drop, clean = true))
         line("automatisk kart", evaluate(drop, clean = true, maps = { auto[it] }))
         line("Espens kart (taket)", evaluate(drop, clean = true, maps = { espen[it] }))
+        // To delvise avspillinger (hver for seg, med egen oppvarming), flettet på kart-nivå, mot bare den lengste og mot hel sang.
+        // Flettet var dårligere enn hel sang (2026-12-03), så SongMapper.merge beholder bare den lengste.
+        fun sure(m: SongMap?) = m?.let { SongMap(it.durationMs, it.complete, it.parts.map { p -> p.copy(conf = SongMapper.START_CONF) }) }
+        val halves = drop.associateWith { mapOf(it, 0.0, .6) to mapOf(it, .5, 1.0) }
+        line("første 60 % alene", evaluate(drop, clean = true, maps = { sure(halves.getValue(it).first) }))
+        line("siste 50 % alene", evaluate(drop, clean = true, maps = { sure(halves.getValue(it).second) }))
+        line("begge flettet", evaluate(drop, clean = true, maps = { val (a, b) = halves.getValue(it); sure(if (a != null && b != null) SongMap(a.durationMs, false, b.overlay(a).parts) else a ?: b) }))
         for (d in listOf(-400L, 400L, 800L)) {
             line("automatisk kart, $d ms feil plass", evaluate(drop, clean = true, maps = { auto[it] }, delayMs = d))
             line("Espens kart, $d ms feil plass", evaluate(drop, clean = true, maps = { espen[it] }, delayMs = d))

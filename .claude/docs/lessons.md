@@ -5,6 +5,31 @@
 
 ---
 
+### Sangkart: Rave husker hvor delene er i hver sang, men automatikken styrer ikke ennå
+**Dato:** 2026-12-03
+**Kategori:** Build / Party-analyse (Kotlin + JS, lagring)
+**Berørte filer:** `rave-core/src/commonMain/kotlin/com/kododake/aabrowser/rave/SongMap.kt`, `SongMapper.kt`, `SongRecord.kt`, `SongKey.kt`; `app/src/main/java/com/kododake/aabrowser/rave/party/SongMapBook.kt`; `web/src/party/songMaps.ts`; `tools/party-analyse/sync.py` + `merge_records.mjs`. Del 1: b03f24e (main). Del 2 (SongRecord, deling): ucommittet på `feat/sangkart-steg1`.
+
+**Problem:** Party gjettet intro, build-up, drop og breakdown live, uten å se fremover. Treffsikkerheten var 69 % (build-up 2 av 16). Spotify gir ikke lydfil, og Audio Analysis er stengt for nye apper.
+
+**Løsning:** Et sangkart er hukommelse per sang, bare tidspunkter. Espens eget kart gir 98 % på samme opptak. Automatisk kart gir 62 %, dårligere enn live-gjetningen, så `AUTO_MAY_CONTROL=false` (skyggemodus).
+
+**Lærdommer:**
+1. **Hold automatikken utenfor det som styrer.** AUTO-deler lekket inn via LAST-drop/dip, så kartet lærte av seg selv. Bruk `follower.active` (kart uten AUTO). Opptak og analyse må være kartfrie.
+2. **Kotlin/JS:** en privat konstant mellom `@JsExport` og klassen gjorde at eksporten forsvant. Legg konstanten nederst i filen.
+3. **Lagre i lag.** Godkjent, trykk og utkast lagres hver for seg. Kartet bygges ved lesing. Da kan to enheter flettes med samme svar i alle rekkefølger. Test med tilfeldige rekkefølger og tre enheter. Reaksjonstid trekkes fra først ved bygging.
+4. **Sett beslutningsregelen FØR målingen.** «Flett to halve avspillinger» ga 62 %, men det var en feil: to like store halvdeler ble behandlet som samme stykke, og den ene ble kastet. Riktig tall var 58 %, så bare den lengste avspillingen beholdes.
+5. **Samme avspilling kan lagres flere ganger** (onStop, pagehide, sangbytte). Flett alltid mot utkastet slik det var da sangen startet, ellers teller én avspilling dobbelt.
+
+**Forebygging:**
+- Hold analyse- og opptaksdata fri for det systemet skal lære av.
+- Test flettelogikk med tilfeldig rekkefølge og flere enheter, ikke bare én kjørt rekkefølge.
+- Skriv beslutningsregelen ned før du måler, og endre den ikke etterpå for å få et bedre tall.
+
+**🟢 Enkelt forklart:** Rave skal vite hvor intro, build-up og drop ligger i en sang, før de kommer. Vi lagrer et kart per sang. Espens egne merkinger gir et godt kart, men det automatiske kartet var dårligere enn det appen gjetter live, så det får ikke styre ennå. Kartet skal også tåle at samme avspilling lagres flere ganger og at flere telefoner slår sammen dataene, uten at noe telles to ganger.
+
+---
+
 ### Sangbytte i bil-appen: NESTE-kortet skal være samme liggende stripe og flyvning som på nettsiden
 **Dato:** 2026-12-03
 **Kategori:** UI / Android (Compose)

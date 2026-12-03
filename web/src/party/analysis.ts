@@ -13,7 +13,8 @@ export const MARK_LABEL: Record<MarkPart, string> = { INTRO: 'Intro', BUILDUP: '
 
 interface SavedSong { id?: number; name: string; at: number; fft: Blob; csv: string; marks: number; exported?: boolean; events?: string }
 /** Et merke: fra denne posisjonen (ms i sangen) gjelder delen, til neste merke. `part: null` = ikke merket (tilbake til auto). */
-export interface Mark { pos: number; part: MarkPart | null }
+/** [id] og [at] (når det ble satt) følger merket, så det lagres én gang og aldri regnes som nyere enn det er. */
+export interface Mark { pos: number; part: MarkPart | null; id: string; at: number }
 export interface AnalysisEvent { pos: number; type: string; detail: string; auto: string; listener: string }
 interface Row { pos: number; auto: string; listener: string; pModel: number; genre: string }
 /** Hendelser AI-treneren kan logge (alt som ikke er en del-merking). */
@@ -225,6 +226,8 @@ export class AnalysisRecorder {
   get events(): readonly AnalysisEvent[] { return this.eventList }
   get hasRecording() { return this.startedAt > 0 }
   /** Hvor langt ut i sangen vi har hørt (ms): det siste merket gjelder ikke lenger enn dit. */
+  /** Merkene er lagret til kartet nå (fanen lukkes): samme merker som når sangen er ferdig. */
+  keepMarks() { if (this.startedAt && this.markList.length) this.onSongDone(this.markList, this.heardUntil) }
   get heardUntil(): number { let t = 0; for (const r of this.rows.values()) if (r.pos > t) t = r.pos; return t }
   /** Det som gjelder i posisjon [pos] (ms): siste merke ≤ pos, ellers null (ikke merket). */
   labelAt(pos: number): MarkPart | null {
@@ -250,6 +253,8 @@ export class AnalysisRecorder {
 
   /** Posisjonen til merket du satte sist (setMark eller starten på et tidsrom), så «flytt siste merke» flytter riktig merke. */
   private lastEditPos = -1
+  private markNo = 0
+  private newMark(pos: number, part: MarkPart | null): Mark { return { pos, part, id: `w${this.startedAt}-${this.markNo++}`, at: Date.now() } }
 
   /** «Fra [fromPos] gjelder X» (standard: nå minus reaksjonstid). Merker senere enn dette fjernes (det du sier nå gjelder siden da). */
   setMark(part: MarkPart, fromPos?: number): boolean {
@@ -258,7 +263,7 @@ export class AnalysisRecorder {
     const from = Math.max(0, Math.round(fromPos ?? now - this.reactionMs))
     this.snapshot()
     this.markList = this.markList.filter(m => m.pos < from)
-    this.markList.push({ pos: from, part })
+    this.markList.push(this.newMark(from, part))
     this.lastEditPos = from
     this.bump('rave.trainer.marks')
     this.emit()
@@ -272,9 +277,9 @@ export class AnalysisRecorder {
     const after = labelIn(this.markList, b)
     this.snapshot()
     this.markList = this.markList.filter(m => m.pos < a || m.pos > b)
-    this.markList.push({ pos: a, part })
+    this.markList.push(this.newMark(a, part))
     // Etter tidsrommet: det som gjaldt der før. Var ingenting merket, skrives en tom slutt (null), ikke en gjetning.
-    if (after !== part) this.markList.push({ pos: b + 1, part: after })
+    if (after !== part) this.markList.push(this.newMark(b + 1, after))
     this.markList.sort((x, y) => x.pos - y.pos)
     this.lastEditPos = a
     this.bump('rave.trainer.marks')
@@ -291,7 +296,7 @@ export class AnalysisRecorder {
     const lo = i > 0 ? this.markList[i - 1].pos + 1 : 0
     const hi = i + 1 < this.markList.length ? this.markList[i + 1].pos - 1 : Number.MAX_SAFE_INTEGER
     const pos = Math.min(Math.max(Math.round(this.markList[i].pos + deltaMs), lo), hi)
-    this.markList[i] = { ...this.markList[i], pos }
+    this.markList[i] = { ...this.markList[i], pos, at: Date.now() }
     this.lastEditPos = pos
     this.emit()
     return true

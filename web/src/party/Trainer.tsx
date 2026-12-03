@@ -4,6 +4,7 @@ import { analysis, MARK_LABEL, useAnalysis, type MarkPart } from './analysis'
 import { snapOnset, timeline } from './timeline'
 import { apprentice } from './trainerModel'
 import { SongMapStrip } from './SongMapStrip'
+import { songMaps } from './songMaps'
 
 // «AI-trener»: egen visning som åpnes når Analyse er på. Du ser live hva hver «hjerne» tror og hvorfor, og retter den
 // med store knapper (eller på tidslinjen, også bakover i tid). Alt du gjør lagres med en gang som fasit (se analysis.ts).
@@ -163,6 +164,18 @@ export function Trainer({ party, title, artist, playing, positionMs, durationMs,
     if (!prompt) return
     analysis.logEvent('feil', `ny:${prompt.part}`)
     setPrompt(p => (p ? { ...p, denied: true } : p))
+  }
+  const saveBook = () => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([songMaps.exportText(e)], { type: 'text/plain' })); a.download = 'rave-sangkart.txt'
+    document.body.appendChild(a); a.click(); a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
+  }
+  const fetchBook = async (file: File | undefined) => {
+    if (!file) return
+    const n = file.size > 8_000_000 ? -1 : songMaps.importText(e, await file.text().catch(() => ''))
+    if (n > 0 && title) e.setSongMap(songMaps.load(e, { title, artist, durationMs }))
+    say(n > 0 ? `Hentet ${n} ${n === 1 ? 'sang' : 'sanger'}` : 'Fant ingen sangkart i filen')
   }
   const log = (type: Parameters<typeof analysis.logEvent>[0], detail = '', msg = '') => { analysis.logEvent(type, detail); say(msg || 'Lagret') }
   const rate = (brain: string, part: string, ok: boolean) => log(ok ? 'riktig' : 'feil', `${brain}:${part}`, ok ? `Riktig: ${brain}` : `Feil: ${brain}`)
@@ -329,6 +342,10 @@ export function Trainer({ party, title, artist, playing, positionMs, durationMs,
               </label>
               {analysis.savedCount > 0 && <button className="tr-link" onClick={() => void analysis.exportAll()}>Eksporter ({analysis.savedCount})</button>}
               <button className="tr-link" onClick={() => void analysis.pickDir()}>{analysis.dirName ? `Mappe: ${analysis.dirName}` : 'Velg mappe'}</button>
+              <button className="tr-link" onClick={saveBook}>Lagre sangkart</button>
+              <label className="tr-link">Hent sangkart
+                <input className="tr-file" type="file" accept=".txt,text/plain" onChange={ev => { void fetchBook(ev.currentTarget.files?.[0]); ev.currentTarget.value = '' }} />
+              </label>
               <button className="tr-link" onClick={() => analysis.setEnabled(false)}>Stopp analyse</button>
             </div>
           </div>

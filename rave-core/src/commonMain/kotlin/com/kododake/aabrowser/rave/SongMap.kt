@@ -33,7 +33,9 @@ data class SongAhead(
 )
 
 /** Et trykk. [exact]: tidspunktet er allerede rettet («startet for 4 s siden»), så reaksjonstiden trekkes ikke fra. */
-data class MapTap(val posMs: Long, val part: SongPart, val exact: Boolean = false)
+data class MapTap(val posMs: Long, val part: SongPart, val exact: Boolean = false,
+    /** Slutten når den er kjent (0 = ukjent: da gjelder trykket bare en stund). */
+    val endMs: Long = 0L)
 
 class SongMap(
     val durationMs: Long,
@@ -102,6 +104,8 @@ class SongMap(
         return SongMap(durationMs, complete, out)
     }
 
+    /** Hvor stor del av sangen kartet dekker (0..1). */
+    val coverage: Float get() = if (durationMs <= 0L) 0f else (parts.sumOf { it.endMs - it.startMs }.toFloat() / durationMs).coerceIn(0f, 1f)
     val hasAuto: Boolean get() = parts.any { it.source == MapSource.AUTO }
     /** Bare det Espen har sagt. null når ingenting er igjen. Hull = ikke lenger hel. */
     fun withoutAuto(): SongMap? =
@@ -145,12 +149,12 @@ class SongMap(
          * Aldri «hel»: vi vet ikke om han merket alt, så et drop han ikke merket skal fortsatt kunne høres live.
          */
         fun fromTaps(taps: List<MapTap>, durationMs: Long): SongMap? {
-            val s = taps.map { (if (it.exact) it.posMs else maxOf(0L, it.posMs - TAP_REACTION_MS)) to it.part }.sortedBy { it.first }
-            val parts = s.mapIndexed { i, (t, p) ->
+            val s = taps.map { Triple(if (it.exact) it.posMs else maxOf(0L, it.posMs - TAP_REACTION_MS), it.part, it.endMs) }.sortedBy { it.first }
+            val parts = s.mapIndexed { i, (t, p, end) ->
                 val next = s.getOrNull(i + 1)
                 val hold = if (p == SongPart.BUILDUP) TAP_HOLD_BUILDUP_MS else TAP_HOLD_MS
                 val fake = p == SongPart.DROP && next != null && next.second == SongPart.BUILDUP && next.first - t < FAKE_DROP_WINDOW_MS
-                MapPart(t, minOf(next?.first ?: Long.MAX_VALUE, t + hold), p, fake, 1f, MapSource.TAP)
+                MapPart(t, minOf(next?.first ?: Long.MAX_VALUE, if (end > t) end else t + hold), p, fake, 1f, MapSource.TAP)
             }
             return SongMap(durationMs, false, parts).takeIf { it.parts.isNotEmpty() }
         }

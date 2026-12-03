@@ -179,9 +179,8 @@ class RaveActivity : ComponentActivity() {
     private val styleBook by lazy { com.kododake.aabrowser.rave.party.StyleBook(java.io.File(filesDir, "style-book.json")) }
     private val songMarks by lazy { com.kododake.aabrowser.rave.party.SongMarks(java.io.File(filesDir, "song-marks.json")) }
     private var songKey = ""
-    private var marksForSong: List<com.kododake.aabrowser.rave.party.SongMarks.Mark> = emptyList()
     /** What we remember about the parts of each song (SongMap): the map of the song that plays steers the parts. */
-    private val songMaps by lazy { com.kododake.aabrowser.rave.party.SongMapBook(java.io.File(filesDir, "song-maps.txt"), java.io.File(filesDir, "song-maps-mac.txt")) }
+    private val songMaps by lazy { com.kododake.aabrowser.rave.party.SongMapBook(filesDir) }
     private val mapRecorder = SongMapRecorder()
     /**
      * Espen's «for mye» / «for lite» per genre + song part (e.g. hardstyle intro): multiplies the
@@ -498,6 +497,7 @@ class RaveActivity : ComponentActivity() {
     private val partyControls: Boolean get() = hardstyleOn && controls.transport
     private fun buttonInteraction() { controls = controls.button(SystemClock.elapsedRealtime()) }
     private fun setHardstyle() {
+        if (hardstyleOn) newMapPlay()   // Party off: keep what was heard
         hardstyleOn = !hardstyleOn
         stopTapTest()
         hardstyleAudio.reset()
@@ -612,12 +612,13 @@ class RaveActivity : ComponentActivity() {
     private fun startMic() {
         if (micSource?.isRunning == true) return
         val src = MicFftSource(this, if (hardstyleOn) 2048 else 512) { fft, rate -> if (micMode) handleFft(fft, rate) }
-        if (src.start()) { micSource = src; micMode = true; reactive = true; hardstyleAudio.reset(); hardstyleAudio.setBassCutInput(src.bassCut); songPhase.resetMapOffset() }
+        if (src.start()) { micSource = src; micMode = true; reactive = true; hardstyleAudio.reset(); hardstyleAudio.setBassCutInput(src.bassCut); newMapSource() }
     }
 
     private fun stopMic() {
+        val was = micMode
         micSource?.stop(); micSource = null; micMode = false; hardstyleAudio.setBassCutInput(false)
-        songPhase.resetMapOffset() // the microphone hears the sound later than the Visualizer
+        if (was) newMapSource()
     }
 
     // Sangtekst
@@ -807,6 +808,7 @@ class RaveActivity : ComponentActivity() {
 
     override fun onStop() {
         Thread { RaveVideoCache.flush(applicationContext) }.start() // pending watch time
+        saveSongMap()
         analysisLog.endSong()
         fftRecorder.endSong()
         super.onStop()
@@ -1378,7 +1380,7 @@ class RaveActivity : ComponentActivity() {
                     if (autoShownPart != autoPhase.part) autoShownPart = autoPhase.part
                     // The remembered map is followed inside songPhase; here only what this play teaches us
                     // (from the analysis WITHOUT a map, or the map would learn from itself).
-                    if (playing && fresh) mapRecorder.feed(rawTarget, listener, autoPhase.part, positionMs() - songPhase.mapOffsetMs)
+                    if (playing && fresh) mapRecorder.feed(rawTarget, listener, autoPhase.part, positionMs())
                     if (shownPart != songPhase.part) shownPart = songPhase.part
                     partLabelAt = songPhase.labelAt
                     // HUD: only while shown, at most ~7 times a second (no needless recomposition).
@@ -3196,22 +3198,24 @@ class RaveActivity : ComponentActivity() {
         if (back > 0L && pos >= 0L) analysisLog.relabel(next.name, from, pos)
         if (fake && logFake) analysisLog.mark("fake_drop")
         if (songKey.isNotBlank()) {
-            songMarks.add(songKey, from, next.name, exact = back > 0L)
-            marksForSong = songMarks.marks(songKey)
             // The correction applies at once and for good, not only while force() holds the part.
-            marksForSong.lastOrNull { it.positionMs == from && it.part == next.name }?.let { newest ->
-                songPhase.setMap(songMaps.correct(title, artist, songDurationMs, songPhase.map, marksForSong, newest))
-            }
+            songPhase.setMap(songMaps.correct(title, artist, songDurationMs, from, next, exact = back > 0L))
         }
     }
 
     /** The song that just ended: its whole timeline, for the next time it plays (only where the parts steer the show). */
     private fun saveSongMap() {
         if (title.isBlank() || songDurationMs <= 0L || (genre != Genre.HARDSTYLE && genre != Genre.EDM)) return
-        val map = SongMapper.build(mapRecorder, songDurationMs) ?: return
-        songMaps.saveAuto(title, artist, songDurationMs, map)
+        val map = SongMapper.build(mapRecorder, songDurationMs, songPhase.mapOffsetMs) ?: return
+        songMaps.saveDraft(title, artist, songDurationMs, map)
         android.util.Log.d("RaveGenre", "sangkart laget: «$artist – $title» ${map.dropStarts.size} drop${if (map.complete) "" else " (ikke hele sangen)"}")
     }
+
+    /** Another sound source (microphone ↔ Visualizer): other levels and another delay, so it is a play of its own. */
+    private fun newMapSource() { newMapPlay(); songPhase.resetMapOffset() }
+
+    /** Keeps what was heard so far; what comes next is a play of its own. */
+    private fun newMapPlay() { saveSongMap(); songMaps.newSession(); mapRecorder.newTrack() }
 
     /** Finds the map for the song. Again when its length arrives late (the length tells versions apart). */
     private fun resolveSongMap(isNewSong: Boolean) {
@@ -3219,8 +3223,7 @@ class RaveActivity : ComponentActivity() {
         if (!isNewSong && key == songKey) return
         songMarks.migrate(artist, title, songDurationMs)
         songKey = key
-        marksForSong = songMarks.marks(songKey)
-        val map = songMaps.lookup(title, artist, songDurationMs, marksForSong)
+        val map = songMaps.start(title, artist, songDurationMs, songMarks.marks(songKey))
         songPhase.setMap(map)
         if (map != null) android.util.Log.d("RaveGenre", "sangkart: «$artist – $title» ${map.parts.size} deler, ${map.dropStarts.size} drop, ${map.parts.groupingBy { it.source }.eachCount()}")
     }

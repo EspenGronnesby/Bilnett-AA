@@ -215,10 +215,20 @@ kartet sier HVOR, lyden bestemmer øyeblikket (dropet starter på det ekte smell
   Rekkefølge: Espens aktive trykk / manuell → kart → live. Fake drop vises som build-up.
 - **Kilder:** `REVIEW` (godkjent i AI-treneren) → `TAP` (husketrykk, −600 ms én gang; `exact` = «startet for N s siden») →
   `AUTO`. **AUTO styrer ikke** (`SongMapFollower.AUTO_MAY_CONTROL = false`) før den er målt bedre enn live.
-- **App:** `party/SongMapBook.kt` (`files/song-maps.txt` egen, `song-maps-mac.txt` fra Mac). Erstatter den gamle avspillingen
+- **Notat per sang (`SongRecord`, steg 1):** godkjent kart, trykk og utkast ligger hver for seg med tid, og kartet bygges når det leses
+  (godkjent → trykk → Mac-kart/utkast). `merge` gir samme svar i alle rekkefølger (`SongRecordTest`, tre enheter). Reaksjonstid
+  trekkes fra først ved bygging. «Stemmer ikke» = `deniedAt` (bare utkast som er eldre).
+- **Utkast:** lages også i `onStop`, når Party slås av, ved `pagehide` og bytte av lydkilde. Det lengste sammenhengende stykket ≥ 40 %
+  (hull ≥ 4 s deler). Flettes mot utkastet slik det var da sangen startet, så én avspilling aldri teller dobbelt. To avspillinger
+  av ulike stykker flettes IKKE (målt: 58 % mot 62 % for hel sang); den lengste beholdes.
+- **App:** `party/SongMapBook.kt` (`files/song-records.txt` egen, `song-records-mac.txt` flettes inn, `song-maps-mac.txt` leses).
+  Gamle `song-maps.txt` og `song-marks.json` leses inn én gang og blir liggende som sikkerhetskopi. Erstatter den gamle avspillingen
   av husketrykk. Logg `part_by=map` (ikke fasit). `autoPhase` og opptaket har aldri kart (ellers lærer kartet av seg selv).
-- **Nettside:** `web/src/party/songMaps.ts` (localStorage `rave.songmaps`), `SongMapStrip.tsx`: hele sangen, dra grenser,
-  bytt/del, «Kartet stemmer» / «Stemmer ikke», «Forrige sang». Appen og nettsiden deler IKKE lager ennå.
+- **Nettside:** `web/src/party/songMaps.ts` (localStorage `rave.songrecords`, gammel `rave.songmaps` beholdes), `SongMapStrip.tsx`: hele sangen, dra grenser,
+  bytt/del, «Kartet stemmer» / «Stemmer ikke», «Forrige sang». «N av 20 sanger godkjent»
+  (bare helt godkjente). Flere valg: «Lagre sangkart» / «Hent sangkart» (fletter, overskriver aldri).
+- **Deling (uten server):** `sync.py` fletter telefonens `song-records.txt` og `rave-sangkart*.txt` fra Nedlastinger med kjernens kode
+  (`merge_records.mjs`) → `song-records.txt` på Mac → telefonen, og `Nedlastinger/rave-analyse/fra-mac-sangkart.txt` til nettsiden.
 - **Måling** (`PartyReplayTest.replayWithMaps` → `sangkart.txt`, 9 opptak av 6 sanger, kart fra samme opptak = optimistisk):
   live 69 % enig, drop innen takt 10/16, falske 19, build-up 2/16 · automatisk 62 %, 7/16, 14, 9/16 (**består ikke gaten**) ·
   Espens kart 98 %, 15/16, 1, 15/16 (800 ms feil plass: 95 %). Uten kart er `replay.txt` uendret.

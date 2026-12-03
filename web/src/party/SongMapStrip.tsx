@@ -11,6 +11,8 @@ const KNOWN = new Set<string>(PARTS)
 /** Deler kartet kan inneholde som ikke har egen knapp, vises som nærmeste. */
 const asMark = (p: string): MarkPart => (KNOWN.has(p) ? p as MarkPart : 'BREAKDOWN')
 const MIN_PIECE_MS = 1000
+/** Så mange godkjente sanger trengs før automatikken kan trenes. */
+const GOAL = 20
 
 interface Props {
   party: Party
@@ -58,23 +60,25 @@ export function SongMapStrip({ party, track, positionMs, say }: Props) {
   }
   const whole = pieces.length > 0 && pieces[0].start <= 15_000 && t.durationMs - pieces[pieces.length - 1].end <= 15_000 && pieces.every((p, i) => i === 0 || p.start - pieces[i - 1].end <= 500)
   const approve = () => {
-    const map = songMaps.savePieces(e, t, pieces, whole)
+    const map = songMaps.approve(e, t, pieces, whole)
     if (!map) { say('Ikke lagret'); return }
     if (now) e.setSongMap(map)
     setDraft(null); setSel(null)
     say(whole ? 'Husket. Neste gang vet Rave hva som kommer' : 'Husket. Delene som mangler, gjettes fortsatt')
   }
   const deny = () => {
-    songMaps.forgetAuto(e, t)
+    songMaps.deny(e, t)
     if (now) e.setSongMap(songMaps.load(e, t))
     setDraft(null); setSel(null); say('Glemt. Rave lærer sangen på nytt neste gang')
   }
+  const approved = songMaps.approvedCount(e)
   const name = pieces.length ? (draft ? 'Ditt utkast' : saved.mine ? (saved.complete ? 'Godkjent av deg' : 'Ditt kart') : 'Forslag fra AI-en') : 'Ingen kart ennå'
 
   return (
     <div className="tr-map">
       <div className="tr-map-head">
         <span className="tr-hint">{now ? 'Hele sangen' : t.title} · {name}</span>
+        {approved > 0 && <span className="tr-hint tr-map-count">{approved < GOAL ? `${approved} av ${GOAL} sanger godkjent` : `${approved} sanger godkjent`}</span>}
         {prev && <button className="tr-link" onClick={() => setShowPrev(v => !v)}>{showPrev ? 'Sangen nå' : 'Forrige sang'}<b>›</b></button>}
       </div>
       {pieces.length > 0 && (

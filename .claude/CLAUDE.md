@@ -106,7 +106,7 @@ rave-core/src/commonMain/kotlin/com/kododake/aabrowser/rave/   # Felles Party-an
 ├── OrbGeometry.kt         # Auraen rundt coveret: form, jevning, «åpner seg», alle ORB_/AURA_/CORE_-tall
 ├── GenreDetector.kt       # Sjanger, HardstyleStructure (intro/build-up/drop), PartyTuning (tersklene)
 ├── FestivalShow.kt        # Konstanter, BeatClock, FlashBudget, SyncTapper, risting/lysstøv/bølger/snare-glød
-├── SongMap.kt / SongMapper.kt / SongKey.kt  # Sangkart: hukommelse om delene i hver sang (automatiske kart styrer ikke ennå)
+├── SongMap.kt / SongMapper.kt / SongRecord.kt / SongKey.kt  # Sangkart: hukommelse om delene i hver sang (automatiske kart styrer ikke ennå)
 ├── PcmFft.kt              # Rå lyd → FFT i Visualizer-format (mikrofon i bilen, delt lyd på nettsiden)
 ├── KokoShow.kt            # Koko i hardstyle: glid i build-up → hakken i drop → glid → bukk (annethvert drop)
 ├── Volume.kt              # volumeGain, loudness, loudRamp, maxVolumeBoost

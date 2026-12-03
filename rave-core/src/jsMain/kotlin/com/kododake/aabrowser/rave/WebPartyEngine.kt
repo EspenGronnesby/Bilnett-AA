@@ -366,32 +366,58 @@ class WebPartyEngine(fftSize: Int = 2048) {
     /** Kartet til sangen som spiller (null = ukjent). Kalles etter [newTrack]. */
     fun setSongMap(encoded: String?) { songPhase.setMap(encoded?.let { SongMap.decode(it) }) }
     /** Ny lydkilde: forsinkelsen måles på nytt. */
-    fun resetMapOffset() = songPhase.resetMapOffset()
+    fun resetMapOffset() { songPhase.resetMapOffset(); mapRecorder.newTrack() }
     /** Kartet styrer delen akkurat nå. */
     val byMap: Boolean get() = songPhase.byMap
     /** Tid til neste kjente drop (ms), -1 = ukjent. */
     val msToDrop: Double get() = songPhase.ahead?.msToDrop?.toDouble() ?: -1.0
-    /** Automatisk kart av sangen som nettopp spilte, slått sammen med [old]. null = for lite hørt eller ingen drop-musikk. */
-    fun autoSongMap(old: String?, durationMs: Int): String? {
+    // Notatet om sangen (SongRecord.kt) er en tekstlinje; nettsiden lagrer den uten å se inni.
+    private fun rec(text: String?) = text?.let { SongRecord.decode(it) } ?: SongRecord()
+    /** Kartet som følges, bygget av notatet. */
+    fun recordMap(record: String?, durationMs: Int): String? = record?.let { rec(it).map(durationMs.toLong())?.encode() }
+    fun recordIsMine(record: String): Boolean = rec(record).mine
+    fun recordIsApproved(record: String): Boolean = rec(record).review?.complete == true
+    fun recordHasDraft(record: String): Boolean = rec(record).draft != null
+    /** Fra det gamle formatet (blandet kart). null = ødelagt. */
+    fun recordFromMap(map: String, at: Double): String? = SongMap.decode(map)?.let { SongRecord.fromMap(it, at.toLong().coerceAtLeast(1L)).encode() }
+    /**
+     * Automatisk utkast av det som er hørt nå. [base]: notatet slik det var da sangen startet, så samme avspilling kan lagres
+     * flere ganger uten å telle dobbelt. null = for lite hørt eller ingen drop-musikk.
+     */
+    fun recordWithDraft(record: String?, base: String?, durationMs: Int, nowMs: Double): String? {
         if (genre != Genre.HARDSTYLE.name && genre != Genre.EDM.name) return null
-        return SongMapper.build(mapRecorder, durationMs.toLong())?.let { SongMapper.merge(old?.let(SongMap::decode), it).encode() }
+        val fresh = SongMapper.build(mapRecorder, durationMs.toLong(), songPhase.mapOffsetMs) ?: return null
+        return rec(record).drafted(SongMapper.merge(rec(base).draft, fresh), nowMs.toLong()).encode()
     }
     /**
-     * Espens merker ([at] ms, [parts]; tom del = «her slutter det jeg merket») lagt oppå [old]. [approved]:
-     * han har sett og godkjent tidene (ellers er det trykk, som er litt usikre). [complete]: hele sangen stemmer.
+     * Espens merker ([at] ms, [parts]; tom del = «her slutter det jeg merket»). Tidene er alt rettet. [ids] og [madeAt]: merkets
+     * egen id og når han satte det, så et merke fra FØR en godkjenning aldri går foran den, og samme merke aldri lagres to ganger.
      */
-    fun markedSongMap(old: String?, at: DoubleArray, parts: Array<String>, untilMs: Double, durationMs: Int, complete: Boolean, approved: Boolean): String? {
-        val list = at.indices.mapNotNull { i ->
-            val name = parts.getOrNull(i) ?: ""
-            val part = SongPart.entries.firstOrNull { it.name == name.removeSuffix(FAKE) } ?: return@mapNotNull null
-            val end = if (i + 1 < at.size) at[i + 1].toLong() else untilMs.toLong()
-            val fake = name.endsWith(FAKE) || (part == SongPart.DROP && parts.getOrNull(i + 1) == SongPart.BUILDUP.name && end - at[i].toLong() < FAKE_DROP_WINDOW_MS)
-            MapPart(at[i].toLong(), end, part, fake, 1f, if (approved) MapSource.REVIEW else MapSource.TAP)
-        }
-        val mine = SongMap(durationMs.toLong(), complete, list).takeIf { it.parts.isNotEmpty() } ?: return null
-        val before = old?.let(SongMap::decode) ?: return mine.encode()
-        return SongMap(durationMs.toLong(), complete || before.complete, before.overlay(mine).parts).encode()
+    fun recordWithMarks(record: String?, ids: Array<String>, at: DoubleArray, parts: Array<String>, madeAt: DoubleArray, untilMs: Double): String =
+        rec(record).withNotes(at.indices.mapNotNull { i ->
+            val part = SongPart.entries.firstOrNull { it.name == parts[i] } ?: return@mapNotNull null
+            val end = if (i + 1 < at.size) at[i + 1] else untilMs
+            SongNote(ids[i], at[i].toLong(), part, true, madeAt[i].toLong(), end.toLong())
+        }).encode()
+    /** «Kartet stemmer». [complete]: hele sangen. */
+    fun recordApproved(record: String?, at: DoubleArray, parts: Array<String>, untilMs: Double, durationMs: Int, complete: Boolean, nowMs: Double): String? {
+        val map = SongMap(durationMs.toLong(), complete, pieces(at, parts, untilMs))
+        return if (map.parts.isEmpty()) null else rec(record).approved(map, nowMs.toLong()).encode()
     }
+    /** «Stemmer ikke»: bare utkastet glemmes. */
+    fun recordDenied(record: String, nowMs: Double): String = rec(record).denied(nowMs.toLong()).encode()
+    /** To notatbøker (tekst, én sang per linje) → én. */
+    fun mergeRecords(a: String, b: String, nowMs: Double): String = SongRecords.merge(a, b, nowMs.toLong())
+    fun approvedCount(records: String): Int = SongRecords.approvedCount(SongRecords.decode(records))
+
+    private fun pieces(at: DoubleArray, parts: Array<String>, untilMs: Double): List<MapPart> = at.indices.mapNotNull { i ->
+        val name = parts.getOrNull(i) ?: ""
+        val part = SongPart.entries.firstOrNull { it.name == name.removeSuffix(FAKE) } ?: return@mapNotNull null
+        val end = if (i + 1 < at.size) at[i + 1].toLong() else untilMs.toLong()
+        val fake = name.endsWith(FAKE) || (part == SongPart.DROP && parts.getOrNull(i + 1) == SongPart.BUILDUP.name && end - at[i].toLong() < FAKE_DROP_WINDOW_MS)
+        MapPart(at[i].toLong(), end, part, fake).takeIf { it.endMs > it.startMs }
+    }
+
     /** Kartet lest ut for visning: start, slutt, start, slutt … (ms). Tom ved ødelagt tekst. */
     fun songMapTimes(encoded: String): DoubleArray =
         SongMap.decode(encoded)?.parts?.flatMap { listOf(it.startMs.toDouble(), it.endMs.toDouble()) }?.toDoubleArray() ?: DoubleArray(0)
@@ -401,8 +427,6 @@ class WebPartyEngine(fftSize: Int = 2048) {
     /** Hele sangen er sagt av Espen (ingenting er gjettet). */
     fun songMapComplete(encoded: String): Boolean = SongMap.decode(encoded)?.let { it.complete && !it.hasAuto } == true
     fun songMapHasAuto(encoded: String): Boolean = SongMap.decode(encoded)?.hasAuto == true
-    /** Uten de automatiske delene. null = ingenting igjen. */
-    fun songMapWithoutAuto(encoded: String): String? = SongMap.decode(encoded)?.withoutAuto()?.encode()
 
     /** What Apple (and Deezer) say about the song, as in the app's background lookup. */
     fun setMetadata(appleGenre: String?, appleExact: Boolean, deezerGenres: Array<String>, nowMs: Double) {
@@ -462,7 +486,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
         if (playing && fresh) {
             listener.update(rawTarget, now, pos, dur)
             autoPhase.update(rawTarget, now, pos, dur)
-            if (pos >= 0L) mapRecorder.feed(rawTarget, listener, autoPhase.part, pos - songPhase.mapOffsetMs)
+            if (pos >= 0L) mapRecorder.feed(rawTarget, listener, autoPhase.part, pos)
         }
         partName = songPhase.part.name
         partLabel = songPhase.label

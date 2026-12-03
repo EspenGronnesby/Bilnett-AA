@@ -36,10 +36,23 @@ class SongMapperTest {
     @Test fun twoPlaysThatAgreeAreSurer() {
         val m = assertNotNull(SongMapper.build(slots(), 160_000, true))
         assertTrue(SongMapper.merge(m, m).parts[0].conf > m.parts[0].conf)
-        val other = SongMap(160_000, true, listOf(MapPart(60_000, 80_000, SongPart.DROP, conf = .65f, source = MapSource.AUTO)))
+        val other = SongMap(160_000, true, listOf(MapPart(0, 60_000, SongPart.INTRO, conf = .65f, source = MapSource.AUTO), MapPart(60_000, 160_000, SongPart.DROP, conf = .65f, source = MapSource.AUTO)))
         assertEquals(.5f, SongMapper.merge(m, other).parts[0].conf)
         val espen = SongMap(160_000, true, listOf(MapPart(1, 2_000, SongPart.DROP)))
         assertSame(espen, SongMapper.merge(espen, m)); assertSame(m, SongMapper.merge(null, m))
+    }
+    @Test fun aPlayOfAnotherPieceNeverMixesIn() {
+        fun piece(a: Long, b: Long, p: SongPart) = SongMap(160_000, false, listOf(MapPart(a, b, p, conf = .5f, source = MapSource.AUTO)))
+        val whole = assertNotNull(SongMapper.build(slots(), 160_000, true)); val half = piece(0, 90_000, SongPart.BREAKDOWN)
+        assertSame(whole, SongMapper.merge(whole, half)); assertSame(whole, SongMapper.merge(half, whole))
+        assertSame(half, SongMapper.merge(half, piece(100_000, 160_000, SongPart.DROP)))                    // lengst
+        val later = piece(80_000, 160_000, SongPart.DROP); assertSame(later, SongMapper.merge(piece(0, 80_000, SongPart.INTRO), later)) // like langt: nyest
+    }
+    @Test fun onlyTheLongestUnbrokenPieceIsUsed() {
+        val l = SongListener(); l.newTrack(0); val r = SongMapRecorder()
+        fun play(from: Long, to: Long) { for (t in from..to step 20) { val f = HardstyleFrame(subLevel = 20f, spectrum = List(48) { .5f }, bpm = 150f); l.update(f, t, t); r.feed(f, l, SongPart.INTRO, t) } }
+        play(0, 30_000); play(60_000, 90_000)
+        assertNull(SongMapper.build(r, 100_000)) // to stykker på 30 % er ikke 60 %
     }
     @Test fun recorderCountsEachPlaceOnceAndKnowsHowMuchItHeard() {
         val r = SongMapRecorder(); val l = SongListener(); l.newTrack(0)

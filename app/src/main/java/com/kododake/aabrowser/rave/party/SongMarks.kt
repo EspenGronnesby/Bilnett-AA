@@ -7,6 +7,7 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
+ * The OLD store (until 2026-12-03, now [SongMapBook]; only read, and kept as a backup).
  * Espen's corrections of the song part («nå er det DROP» …), remembered per song so the next time
  * the song plays the analysis switches there by itself. Stored in `filesDir/song-marks.json`
  * (phone only). Read and changed on the main thread; saved on a background thread.
@@ -50,22 +51,7 @@ internal class SongMarks(private val file: File) {
     }
 
     fun marks(key: String): List<Mark> { load(); return songs[key].orEmpty() }
-
-    /** Adds a correction; any mark within ±4 s is replaced (the newest correction wins). */
-    fun add(key: String, positionMs: Long, part: String, exact: Boolean = false) {
-        if (positionMs < 0L || key.length < 3) return
-        load()
-        val list = songs.getOrPut(key) { mutableListOf() }
-        list.removeAll { kotlin.math.abs(it.positionMs - positionMs) < SAME_MARK_MS }
-        list.add(Mark(positionMs, part, exact))
-        list.sortBy { it.positionMs }
-        // Most recently corrected songs last; keep the newest MAX_SONGS.
-        songs.remove(key); songs[key] = list
-        while (songs.size > MAX_SONGS) songs.remove(songs.keys.first())
-        save()
-    }
-
-    fun clear() { load(); songs.clear(); save() }
+    fun keys(): List<String> { load(); return songs.keys.toList() }
 
     private fun load() {
         if (loaded) return
@@ -93,6 +79,5 @@ internal class SongMarks(private val file: File) {
 
     private companion object {
         const val SAME_MARK_MS = 4_000L
-        const val MAX_SONGS = 400
     }
 }

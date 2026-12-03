@@ -4,92 +4,157 @@ import com.kododake.aabrowser.rave.MapSource
 import com.kododake.aabrowser.rave.SongKey
 import com.kododake.aabrowser.rave.SongMap
 import com.kododake.aabrowser.rave.SongMapper
+import com.kododake.aabrowser.rave.SongNote
 import com.kododake.aabrowser.rave.SongPart
+import com.kododake.aabrowser.rave.SongRecord
+import com.kododake.aabrowser.rave.SongRecords
 import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Sangkartene på telefonen (bare tider, aldri lyd). To filer med én sang per linje (`nøkkel<TAB>kart`, se [SongMap.encode]):
- * `song-maps.txt` skriver appen selv, `song-maps-mac.txt` pushes fra Mac-en og leses bare.
- * Rekkefølge: det Espen har godkjent → trykkene hans → automatisk kart. Leses og endres på hovedtråden, lagres i bakgrunnen.
+ * Notatene om sangene på telefonen (bare tider, aldri lyd): én [SongRecord] per sang i `song-records.txt`, samme format som nettsiden.
+ * `song-records-mac.txt` legges inn av Mac-en (sync.py, notater fra nettsiden) og FLETTES inn; appens egen fil overskrives aldri utenfra.
+ * `song-maps-mac.txt` er ferdige kart fra Mac-en og leses bare. Den gamle `song-maps.txt` og [SongMarks] leses inn én gang og blir
+ * liggende som sikkerhetskopi. Brukes på hovedtråden, lagres i bakgrunnen.
  */
-internal class SongMapBook(private val file: File, private val macFile: File) {
+internal class SongMapBook(private val dir: File, private val now: () -> Long = System::currentTimeMillis) {
+    private val file = File(dir, "song-records.txt")
+    private val backup = File(dir, "song-records.bak")
     private val io = Executors.newSingleThreadExecutor { r -> Thread(r, "song-maps").apply { isDaemon = true } }
-    private val own = LinkedHashMap<String, SongMap>()
+    private val own = LinkedHashMap<String, SongRecord>()
     private var loaded = false
     private var mac: Map<String, SongMap> = emptyMap()
-    private var macAt = -1L
+    private var macAt = 0L
+    private var incomingAt = 0L
+    /** Sangen som spiller og utkastet slik det var da den startet: samme avspilling kan lagres flere ganger uten å telle dobbelt. */
+    /** Notatfila finnes, men lot seg ikke lese: da skrives det ikke over den. */
+    private var unreadable = false
+    private var backedUp = false
+    private var session: Pair<String, SongMap?>? = null
 
-    /** Beste kart for denne versjonen av sangen, eller null. [taps]: Espens husketrykk ([SongMarks]). */
-    fun lookup(title: String, artist: String, durationMs: Long, taps: List<SongMarks.Mark> = emptyList()): SongMap? {
+    /** Sangen starter: kartet som skal følges, eller null. [legacy]: trykkene fra den gamle filen, hvis sangen har noen. */
+    fun start(title: String, artist: String, durationMs: Long, legacy: List<SongMarks.Mark> = emptyList()): SongMap? {
         load()
-        val found = SongKey.lookups(title, artist, durationMs).flatMap { listOfNotNull(own[it], mac[it]) }.filter { fits(it, durationMs) }
-        fun from(s: MapSource) = found.firstOrNull { m -> m.parts.any { it.source == s } }
-        from(MapSource.REVIEW)?.let { return it }
-        // Trykkene dekker bare små biter: resten fylles av det andre vi vet.
-        val base = from(MapSource.TAP) ?: from(MapSource.AUTO)
-        val top = fromTaps(taps, durationMs)
-        return base?.overlay(top) ?: top
+        val key = keyOf(title, artist, durationMs)
+        if (key != null) { importMarks(key, legacy); session = key to record(title, artist, durationMs).draft }
+        return lookup(title, artist, durationMs)
     }
 
-    /** Nytt automatisk kart etter en avspilling. Overskriver aldri noe Espen har godkjent. */
-    fun saveAuto(title: String, artist: String, durationMs: Long, fresh: SongMap) {
+    fun lookup(title: String, artist: String, durationMs: Long): SongMap? {
         load()
-        val key = SongKey.versioned(title, artist, durationMs).ifEmpty { return }
-        put(key, SongMapper.merge(own[key], fresh))
+        val m = SongKey.lookups(title, artist, durationMs).firstNotNullOfOrNull { k -> mac[k]?.takeIf { fits(it, durationMs) } }
+        return record(title, artist, durationMs).map(durationMs, m)
     }
 
-    /** Espen har sett og godkjent kartet. */
-    fun saveReviewed(title: String, artist: String, durationMs: Long, map: SongMap) {
+    /** Utkast av det som er hørt så langt i denne avspillingen. Rører aldri det Espen har sagt. */
+    fun saveDraft(title: String, artist: String, durationMs: Long, fresh: SongMap) {
         load()
-        val key = SongKey.versioned(title, artist, durationMs).ifEmpty { return }
-        put(key, SongMap(map.durationMs, map.complete, map.parts.map { it.copy(conf = 1f, source = MapSource.REVIEW) }))
+        val key = keyOf(title, artist, durationMs) ?: return
+        val rec = record(title, artist, durationMs); val s = session
+        val base = if (s != null && s.first == key) s.second else rec.draft
+        put(key, rec.drafted(SongMapper.merge(base, fresh), now()))
     }
 
-    /** Espen retter mens sangen spiller: gjelder med en gang, og blir husket også når kartet er godkjent fra før. */
-    fun correct(title: String, artist: String, durationMs: Long, current: SongMap?, taps: List<SongMarks.Mark>, newest: SongMarks.Mark): SongMap? {
-        if (current == null || current.parts.none { it.source == MapSource.REVIEW }) return lookup(title, artist, durationMs, taps)
-        // I et godkjent kart vet vi hvor delen slutter: rettelsen gjelder resten av den, ikke bare noen sekunder.
-        val tap = fromTaps(listOf(newest), durationMs)
-        val from = tap?.parts?.firstOrNull()
-        val here = from?.let { p -> current.indexAt(p.startMs).takeIf { it >= 0 }?.let { current.parts[it] } }
-        val fixed = current.overlay(if (from == null || here == null) tap else SongMap(durationMs, false, listOf(from.copy(endMs = here.endMs))))
-        SongKey.versioned(title, artist, durationMs).takeIf { it.isNotEmpty() }?.let { put(it, fixed) }
-        return fixed
+    /** Ny lydkilde midt i sangen: det som høres fra nå av er en ny avspilling. */
+    fun newSession() { session = session?.let { it.first to own[it.first]?.draft } }
+
+    /** Espen retter mens sangen spiller: gjelder med en gang og huskes. */
+    fun correct(title: String, artist: String, durationMs: Long, positionMs: Long, part: SongPart, exact: Boolean): SongMap? {
+        load()
+        val key = keyOf(title, artist, durationMs) ?: return null
+        if (positionMs < 0L) return lookup(title, artist, durationMs)
+        val t = now()
+        put(key, record(title, artist, durationMs).withNotes(listOf(SongNote("a$t-$positionMs", positionMs, part, exact, t))))
+        return lookup(title, artist, durationMs)
     }
 
-    /** «Stemmer ikke»: bare det automatiske glemmes. */
-    fun forgetAuto(title: String, artist: String, durationMs: Long) {
-        load()
-        for (k in SongKey.lookups(title, artist, durationMs)) if (own[k]?.parts?.all { it.source == MapSource.AUTO } == true) own.remove(k)
-        save()
+    /** Alt vi vet om sangen: spillere runder lengden ulikt, så nabonøklene (±1 s) er samme sang. */
+    private fun record(title: String, artist: String, durationMs: Long): SongRecord =
+        SongKey.lookups(title, artist, durationMs).mapNotNull { own[it] }.reduceOrNull { a, b -> a.merge(b) } ?: SongRecord()
+
+    /** Nøkkelen notatet ligger under (lengden kan være ±1 s hos ulike spillere); ny sang får sin egen. */
+    private fun keyOf(title: String, artist: String, durationMs: Long): String? {
+        val keys = SongKey.lookups(title, artist, durationMs)
+        return keys.firstOrNull { own[it]?.mine == true } ?: keys.firstOrNull { it in own } ?: keys.firstOrNull()
     }
 
     private fun fits(m: SongMap, durationMs: Long) = kotlin.math.abs(m.durationMs - durationMs) <= MAX_LENGTH_DIFF_MS
-    private fun fromTaps(taps: List<SongMarks.Mark>, durationMs: Long) =
-        SongMap.fromTaps(taps.mapNotNull { t -> SongPart.entries.firstOrNull { it.name == t.part }?.let { com.kododake.aabrowser.rave.MapTap(t.positionMs, it, t.exact) } }, durationMs)
 
-    private fun put(key: String, map: SongMap) {
-        own.remove(key); own[key] = map          // sist brukte sist
-        // Fullt: glem automatiske kart først, aldri Espens.
-        while (own.size > MAX_SONGS) own.remove(own.entries.firstOrNull { e -> e.value.parts.all { it.source == MapSource.AUTO } }?.key ?: own.keys.first())
-        save()
+    private fun importMarks(key: String, marks: List<SongMarks.Mark>): Boolean {
+        val have = own[key]?.notes.orEmpty().map { it.id }.toSet()
+        val new = marks.mapNotNull { m ->
+            val part = SongPart.entries.firstOrNull { it.name == m.part } ?: return@mapNotNull null
+            SongNote("k${m.positionMs}${m.part}", m.positionMs, part, m.exact, 1L).takeIf { it.id !in have }
+        }
+        if (new.isEmpty()) return false
+        put(key, (own[key] ?: SongRecord()).withNotes(new)); return true
     }
 
-    /** Leser filen i bakgrunnen ved oppstart, så første sang ikke venter på den. */
+    private fun put(key: String, r: SongRecord) {
+        own.remove(key); own[key] = r          // sist brukte sist
+        trim(); save()
+    }
+
+    /** Fullt: glem automatiske utkast først, aldri det Espen har sagt (så lenge det finnes noe annet). */
+    private fun trim() { while (own.size > MAX_SONGS) own.remove(own.entries.firstOrNull { !it.value.mine }?.key ?: own.keys.first()) }
+
+    /** Leser filene i bakgrunnen ved oppstart, så første sang ikke venter på dem. */
     fun preload() { io.execute { load() } }
 
     @Synchronized private fun load() {
-        if (!loaded) { loaded = true; own.putAll(read(file)) }
-        val m = macFile.lastModified()
-        if (m != macAt) { macAt = m; mac = read(macFile) }
+        if (!loaded) {
+            loaded = true
+            readOwn()
+        }
+        val m = File(dir, "song-maps-mac.txt")
+        if (m.lastModified() != macAt) { macAt = m.lastModified(); mac = readMaps(m) }
+        val incoming = File(dir, "song-records-mac.txt")
+        if (incoming.lastModified() != incomingAt) {
+            incomingAt = incoming.lastModified()
+            var changed = false
+            for ((k, r) in SongRecords.decode(text(incoming), now())) {
+                val merged = own[k]?.merge(r) ?: r
+                if (merged.encode() != own[k]?.encode()) { own[k] = merged; changed = true }
+            }
+            if (changed) { trim(); save() }
+        }
+    }
+
+    private fun readOwn() {
+        if (!file.exists() && !backup.exists()) { migrate(); if (own.isNotEmpty()) save(); return }
+        val text = try { if (file.exists()) file.readText() else "" } catch (_: Exception) { unreadable = true; "" }
+        own.putAll(SongRecords.decode(text, now()))
+        if (own.isNotEmpty() && own.size == text.lines().count { it.isNotBlank() }) return
+        // Avkortet eller ødelagt: ta vare på den slik den er, og hent det som mangler fra reservekopien.
+        backedUp = true
+        if (text.isNotEmpty()) try { File(dir, file.name + ".broken").writeText(text) } catch (_: Exception) { }
+        for ((k, r) in SongRecords.decode(text(backup), now())) own[k] = own[k]?.merge(r) ?: r
+        if (own.isEmpty()) migrate()
+    }
+
+    /** Før lagene (2026-12-03): blandede kart i `song-maps.txt` og trykk i `song-marks.json`. Filene blir liggende. */
+    private fun migrate() {
+        for ((k, m) in readMaps(File(dir, "song-maps.txt"))) own[k] = SongRecord.fromMap(m)
+        val marks = SongMarks(File(dir, "song-marks.json"))
+        for (k in marks.keys()) if (VERSIONED.containsMatchIn(k)) importMarks(k, marks.marks(k))
     }
 
     private fun save() {
-        val text = own.entries.joinToString("") { "${it.key}\t${it.value.encode()}\n" }
+        if (unreadable) return
+        val text = SongRecords.encode(own); val first = !backedUp; backedUp = true
         io.execute {
-            try { val tmp = File(file.parentFile, file.name + ".tmp"); tmp.writeText(text); tmp.renameTo(file) } catch (_: Exception) { }
+            try {
+                // Én reservekopi per oppstart: slik boka var da appen startet.
+                if (first && file.exists()) replace(backup, file.readText())
+                replace(file, text)
+            } catch (_: Exception) { }
         }
+    }
+
+    private fun replace(to: File, text: String) {
+        val tmp = File(dir, to.name + ".tmp")
+        tmp.outputStream().use { it.write(text.toByteArray()); it.flush(); it.fd.sync() }
+        if (!tmp.renameTo(to)) throw java.io.IOException("rename ${to.name}")
     }
 
     /** Venter til alt er skrevet (tester). */
@@ -98,11 +163,11 @@ internal class SongMapBook(private val file: File, private val macFile: File) {
     internal companion object {
         const val MAX_SONGS = 600
         const val MAX_LENGTH_DIFF_MS = 2_000L
+        private val VERSIONED = Regex("""\|.*\|\d+$""")
+        private fun text(f: File) = try { if (f.exists()) f.readText() else "" } catch (_: Exception) { "" }
         /** Ødelagte linjer hoppes over, resten leses. */
-        fun read(f: File): Map<String, SongMap> = try {
-            if (!f.exists()) emptyMap() else f.readLines().mapNotNull { l ->
-                val i = l.indexOf('\t'); if (i <= 0) null else SongMap.decode(l.substring(i + 1))?.let { l.substring(0, i) to it }
-            }.toMap()
-        } catch (_: Exception) { emptyMap() }
+        private fun readMaps(f: File): Map<String, SongMap> = text(f).lines().mapNotNull { l ->
+            val i = l.indexOf('\t'); if (i <= 0) null else SongMap.decode(l.substring(i + 1))?.let { l.substring(0, i) to it }
+        }.toMap()
     }
 }
