@@ -286,29 +286,30 @@ class WebPartyEngine(fftSize: Int = 2048) {
     /** The cover's pulse scale this frame (1 = at rest). Draw the cover with it; the aura already uses it. */
     var coverScale: Float = 1f; private set
 
-    // ---- Koko's hakken in hard drops (KokoHakken.kt), updated in [tick] ----
-    private var hakken = KokoHakken()
+    // ---- Koko (KokoShow.kt), updated by Koko.tsx with [updateKoko] ----
+    private var koko = KokoShow()
     /** Koko dances hakken instead of gliding. */
-    val hakkenOn: Boolean get() = hakken.active
+    val hakkenOn: Boolean get() = koko.stomping
     /** Frame to show from /koko_hakken while dancing hakken. */
-    val hakkenFrame: Int get() = hakken.frame
+    val hakkenFrame: Int get() = koko.hakkenFrame
+    /** Frame to show from /koko otherwise, and how many there are. */
+    val kokoFrame: Int get() = koko.glideFrame
+    val kokoFrameCount: Int get() = KOKO_FRAME_COUNT
+    /** Seconds of ordinary dancing (the small drift and lean). */
+    val kokoSway: Float get() = koko.sway
+    /** What he does in the hardstyle show (for tests): HIDDEN, GLIDE, HAKKEN, OUTRO, BOW, EXIT. */
+    val kokoAct: String get() = koko.act.name
     /** Frames in /koko_hakken (000.webp …). */
     val hakkenFrameCount: Int get() = HAKKEN_FRAME_COUNT
-    /** Set by Koko.tsx: he is on screen. The hakken clip only moves on while he is. */
-    private var dancer = DancerDirector()
-    val kokoVisible get() = dancer.phase != DancerDirector.Phase.HIDDEN
-    val kokoSide get() = dancer.side
-    val kokoSelected get() = dancer.selectedVisit
-    fun resetKoko(quick: Boolean) {
-        dancer = if (quick) DancerDirector(2000L) else DancerDirector()
-        hakken = KokoHakken()
-    }
+    val kokoVisible: Boolean get() = koko.visible
+    val kokoSide: Int get() = koko.side
+    /** In the hardstyle show: hakken may come soon. */
+    val kokoInShow: Boolean get() = koko.inShow
+    fun resetKoko(quick: Boolean) { koko = if (quick) KokoShow(2000L) else KokoShow() }
     fun updateKoko(nowMs: Double, playing: Boolean): Float {
         val now = nowMs.toLong()
-        val visibility = dancer.update(now, playing, heavy, genre == Genre.HARDSTYLE.name, songPhase.part)
-        if (kokoVisible) hakken.update(now,
-            playing && (songPhase.part == SongPart.DROP || songPhase.part == SongPart.ANTI_CLIMAX), heavy, kick, bpm)
-        return visibility
+        return koko.update(KokoInput(now, playing, genre == Genre.HARDSTYLE.name, songPhase.part, songPhase.effectsAllowed,
+            listener.pBuildModel, rawKick = if (now - frameAt < 300L) frame.kick else 0f, kick = kick, heavy = heavy, bpm = bpm))
     }
     /** Number of layers: 0 = the main shape, the rest lie behind it (the same spectrum, slower and bigger). */
     val orbLayers: Int get() = orb.layerCount

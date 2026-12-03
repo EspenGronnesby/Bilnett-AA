@@ -191,3 +191,14 @@ sammenlignbare med nye. Analysen selv (sjanger, sangdeler, `PartyReplayTest`) er
   for effektene. Det er et anslag: se etter «kutter bass» i loggen (`Party lytter via: …`) første tur i bilen.
 - Loggkolonnene `out_grit` / `out_heavy` (det effektene fikk) bruker de nye tallene fra 23.11 og kan ikke sammenlignes direkte med eldre logger.
 - Mål effekt-grit på opptakene: `--tests '*PartyReplayTest.gritForEffects'` → `grit-effekter.txt`.
+
+## Koko-showet (2026-12-03)
+
+`rave-core/…/KokoShow.kt` (app og nettside): i hardstyle danser Koko vanlig i build-up, hakken fra første hørte kick
+(rå kick ≥ .95) i drop/anti-climax, 4 s vanlig dans etter dropet og så bukket (ramme 176–193). Annethvert ekte drop
+(≥ 4 s bekreftet), telt per sang. **Aldri hakken utenfor drop.** Build-up = delen BUILDUP, eller `pBuildModel ≥ .5`
+(bare her; modellen styrer fortsatt ingen effekter). Andre sjangre: korte besøk som før (`DancerDirector`).
+
+Mål: `--tests '*PartyReplayTest.kokoShowOnTheRecordings'` → `koko.txt`. 9 opptak (færre unike sanger, modellen er trent på dem):
+vanlig dans ≥ 3 s før hakken i 6 av 12 besøk, 9 bukk, 72 % av hakken-tiden i Espens drop. Resten er drop appen hører
+feil, så bedre drop-/build-up-analyse gjør Koko bedre av seg selv.

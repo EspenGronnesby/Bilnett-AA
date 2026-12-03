@@ -218,10 +218,14 @@ export declare class WebPartyEngine {
     set coverScale(value: number);
     get hakkenOn(): boolean;
     get hakkenFrame(): number;
+    get kokoFrame(): number;
+    get kokoFrameCount(): number;
+    get kokoSway(): number;
+    get kokoAct(): string;
     get hakkenFrameCount(): number;
     get kokoVisible(): boolean;
     get kokoSide(): number;
-    get kokoSelected(): boolean;
+    get kokoInShow(): boolean;
     resetKoko(quick: boolean): void;
     updateKoko(nowMs: number, playing: boolean): number;
     get orbLayers(): number;

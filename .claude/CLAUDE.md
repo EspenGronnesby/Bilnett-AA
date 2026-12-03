@@ -107,6 +107,7 @@ rave-core/src/commonMain/kotlin/com/kododake/aabrowser/rave/   # Felles Party-an
 ├── GenreDetector.kt       # Sjanger, HardstyleStructure (intro/build-up/drop), PartyTuning (tersklene)
 ├── FestivalShow.kt        # Konstanter, BeatClock, FlashBudget, SyncTapper, risting/lysstøv/bølger/snare-glød
 ├── PcmFft.kt              # Rå lyd → FFT i Visualizer-format (mikrofon i bilen, delt lyd på nettsiden)
+├── KokoShow.kt            # Koko i hardstyle: glid i build-up → hakken i drop → glid → bukk (annethvert drop)
 ├── Volume.kt              # volumeGain, loudness, loudRamp, maxVolumeBoost
 └── party/                 # GenreRules, SongMood
 rave-core/src/jsMain/…/WebPartyEngine.kt   # Nettsidens Party-motor (port av appens effektløkke)

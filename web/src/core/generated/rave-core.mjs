@@ -258,11 +258,15 @@ initMetadataForClass(HardstyleAudio, 'HardstyleAudio', HardstyleAudio);
 initMetadataForClass(BeatTracker, 'BeatTracker', BeatTracker);
 initMetadataForClass(HardstyleSpectrum, 'HardstyleSpectrum', HardstyleSpectrum);
 initMetadataForClass(KokoHakken, 'KokoHakken', KokoHakken);
+initMetadataForClass(KokoInput, 'KokoInput');
+initMetadataForClass(Act, 'Act', VOID, Enum);
+initMetadataForCompanion(Companion_10);
+initMetadataForClass(KokoShow, 'KokoShow', KokoShow);
 initMetadataForClass(OrbBandSpec, 'OrbBandSpec');
 initMetadataForClass(OrbLayerSpec, 'OrbLayerSpec');
 initMetadataForClass(OrbSource, 'OrbSource', VOID, Enum);
 initMetadataForClass(OrbGeometry, 'OrbGeometry', OrbGeometry);
-initMetadataForCompanion(Companion_10);
+initMetadataForCompanion(Companion_11);
 initMetadataForClass(PartyFx, 'PartyFx', VOID, Enum);
 initMetadataForClass(PartySettings, 'PartySettings', PartySettings);
 initMetadataForClass(PcmFft, 'PcmFft');
@@ -4941,16 +4945,14 @@ function Phase(name, ordinal) {
   Enum.call(this, name, ordinal);
 }
 function start_0($this, next, now) {
-  $this.k8_1 = next;
-  $this.l8_1 = now;
+  $this.j8_1 = next;
+  $this.k8_1 = now;
 }
 function Companion_9() {
   Companion_instance_9 = this;
-  this.t8_1 = new Long(1200, 0);
-  this.u8_1 = new Long(8000, 0);
-  this.v8_1 = new Long(2000, 0);
+  this.q8_1 = new Long(1200, 0);
 }
-protoOf(Companion_9).w8 = function (t) {
+protoOf(Companion_9).r8 = function (t) {
   // Inline function 'kotlin.math.pow' call
   var this_0 = 1.0 - t;
   return 1.0 - Math.pow(this_0, 3);
@@ -4980,63 +4982,44 @@ function Phase_EXIT_getInstance() {
 function DancerDirector(firstWaitMs) {
   Companion_getInstance_9();
   firstWaitMs = firstWaitMs === VOID ? Default_getInstance().v6(new Long(30000, 0), new Long(45000, 0)) : firstWaitMs;
-  this.j8_1 = false;
-  this.k8_1 = Phase_HIDDEN_getInstance();
+  this.j8_1 = Phase_HIDDEN_getInstance();
+  this.k8_1 = new Long(0, 0);
   this.l8_1 = new Long(0, 0);
   this.m8_1 = new Long(0, 0);
-  this.n8_1 = new Long(0, 0);
-  this.o8_1 = firstWaitMs;
-  this.p8_1 = new Long(8000, 0);
-  this.q8_1 = new Long(0, 0);
-  this.r8_1 = new Long(0, 0);
-  this.s8_1 = 1;
+  this.n8_1 = firstWaitMs;
+  this.o8_1 = new Long(8000, 0);
+  this.p8_1 = 1;
 }
-protoOf(DancerDirector).x8 = function () {
-  return this.j8_1 && !this.k8_1.equals(Phase_HIDDEN_getInstance());
-};
-protoOf(DancerDirector).y8 = function (now, playing, heavy, hardstyle, part) {
-  var dt = equalsLong(this.m8_1, new Long(0, 0)) ? new Long(0, 0) : coerceIn(subtract(now, this.m8_1), new Long(0, 0), new Long(500, 0));
-  this.m8_1 = now;
-  var musicalSection = part.equals(SongPart_BUILDUP_getInstance()) || part.equals(SongPart_DROP_getInstance()) || part.equals(SongPart_ANTI_CLIMAX_getInstance());
-  if (this.j8_1 && musicalSection)
-    this.r8_1 = now;
-  if (this.j8_1 && !this.k8_1.equals(Phase_EXIT_getInstance()) && !playing) {
-    start_0(this, Phase_EXIT_getInstance(), now);
-  }
-  switch (this.k8_1.z_1) {
+protoOf(DancerDirector).s8 = function (now, playing, heavy) {
+  var dt = equalsLong(this.l8_1, new Long(0, 0)) ? new Long(0, 0) : coerceIn(subtract(now, this.l8_1), new Long(0, 0), new Long(500, 0));
+  this.l8_1 = now;
+  switch (this.j8_1.z_1) {
     case 0:
       if (playing)
-        this.n8_1 = add(this.n8_1, dt);
-      var dropShortcut = heavy > 0.6 && compare(this.n8_1, new Long(20000, 0)) > 0;
-      var ready = hardstyle ? compare(this.n8_1, this.o8_1) >= 0 && musicalSection : compare(this.n8_1, this.o8_1) >= 0 || dropShortcut;
-      if (playing && ready) {
-        this.j8_1 = hardstyle;
-        if (this.j8_1) {
-          this.q8_1 = now;
-          this.r8_1 = now;
-        }
-        this.s8_1 = Default_getInstance().w6() ? 1 : -1;
+        this.m8_1 = add(this.m8_1, dt);
+      var dropShortcut = heavy > 0.6 && compare(this.m8_1, new Long(20000, 0)) > 0;
+      if (playing && (compare(this.m8_1, this.n8_1) >= 0 || dropShortcut)) {
+        this.p8_1 = Default_getInstance().w6() ? 1 : -1;
         start_0(this, Phase_ENTER_getInstance(), now);
       }
 
       break;
     case 1:
-      if (compare(subtract(now, this.l8_1), new Long(1200, 0)) >= 0) {
+      if (compare(subtract(now, this.k8_1), new Long(1200, 0)) >= 0) {
         start_0(this, Phase_DANCE_getInstance(), now);
       }
 
       break;
     case 2:
-      if (!playing || (this.j8_1 && !musicalSection && compare(subtract(now, this.q8_1), new Long(8000, 0)) >= 0 && compare(subtract(now, this.r8_1), new Long(2000, 0)) >= 0) || (!this.j8_1 && compare(subtract(now, this.l8_1), this.p8_1) >= 0)) {
+      if (!playing || compare(subtract(now, this.k8_1), this.o8_1) >= 0) {
         start_0(this, Phase_EXIT_getInstance(), now);
       }
 
       break;
     case 3:
-      if (compare(subtract(now, this.l8_1), new Long(1200, 0)) >= 0) {
-        this.j8_1 = false;
-        this.n8_1 = new Long(0, 0);
-        this.o8_1 = add(new Long(60000, 0), Default_getInstance().u6(new Long(60000, 0)));
+      if (compare(subtract(now, this.k8_1), new Long(1200, 0)) >= 0) {
+        this.m8_1 = new Long(0, 0);
+        this.n8_1 = add(new Long(60000, 0), Default_getInstance().u6(new Long(60000, 0)));
         start_0(this, Phase_HIDDEN_getInstance(), now);
       }
 
@@ -5045,20 +5028,20 @@ protoOf(DancerDirector).y8 = function (now, playing, heavy, hardstyle, part) {
       noWhenBranchMatchedException();
       break;
   }
-  var p = coerceIn_0(toNumber(subtract(now, this.l8_1)) / toNumber(new Long(1200, 0)), 0.0, 1.0);
+  var p = coerceIn_0(toNumber(subtract(now, this.k8_1)) / toNumber(new Long(1200, 0)), 0.0, 1.0);
   var tmp;
-  switch (this.k8_1.z_1) {
+  switch (this.j8_1.z_1) {
     case 0:
       tmp = 0.0;
       break;
     case 1:
-      tmp = Companion_getInstance_9().w8(p);
+      tmp = Companion_getInstance_9().r8(p);
       break;
     case 2:
       tmp = 1.0;
       break;
     case 3:
-      tmp = 1.0 - Companion_getInstance_9().w8(p);
+      tmp = 1.0 - Companion_getInstance_9().r8(p);
       break;
     default:
       noWhenBranchMatchedException();
@@ -5094,8 +5077,8 @@ function magnitude($this, fft, bin, lastBin) {
   return tmp;
 }
 function layout($this, sampleRate, size) {
-  $this.f9_1 = sampleRate;
-  $this.g9_1 = size;
+  $this.z8_1 = sampleRate;
+  $this.a9_1 = size;
   var binHz = sampleRate / size;
   var lastBin = (size / 2 | 0) - 1 | 0;
   var tmp0 = 10000.0 / 40.0;
@@ -5108,43 +5091,43 @@ function layout($this, sampleRate, size) {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
       var hz = displayBandHz(i);
-      $this.b9_1[i] = hz / binHz;
+      $this.v8_1[i] = hz / binHz;
       // Inline function 'kotlin.math.ceil' call
       var x_0 = hz / halfWidth / binHz;
       var tmp$ret$1 = Math.ceil(x_0);
       // Inline function 'kotlin.math.max' call
       var b = numberToInt(tmp$ret$1);
       var tmp$ret$2 = Math.max(1, b);
-      $this.c9_1[i] = tmp$ret$2;
+      $this.w8_1[i] = tmp$ret$2;
       // Inline function 'kotlin.math.floor' call
       var x_1 = hz * halfWidth / binHz;
       var tmp$ret$3 = Math.floor(x_1);
       // Inline function 'kotlin.math.min' call
       var b_0 = numberToInt(tmp$ret$3);
       var tmp$ret$4 = Math.min(lastBin, b_0);
-      $this.d9_1[i] = tmp$ret$4;
-      $this.e9_1[i] = hz < sampleRate / 2.0;
+      $this.x8_1[i] = tmp$ret$4;
+      $this.y8_1[i] = hz < sampleRate / 2.0;
     }
      while (inductionVariable < 96);
 }
 function DisplaySpectrum() {
-  this.z8_1 = new Float32Array(96);
+  this.t8_1 = new Float32Array(96);
+  this.u8_1 = 0;
+  this.v8_1 = new Float32Array(96);
+  this.w8_1 = new Int32Array(96);
+  this.x8_1 = new Int32Array(96);
+  this.y8_1 = booleanArray(96);
+  this.z8_1 = 0;
   this.a9_1 = 0;
-  this.b9_1 = new Float32Array(96);
-  this.c9_1 = new Int32Array(96);
-  this.d9_1 = new Int32Array(96);
-  this.e9_1 = booleanArray(96);
-  this.f9_1 = 0;
-  this.g9_1 = 0;
 }
-protoOf(DisplaySpectrum).h9 = function () {
-  fill_0(this.z8_1, 0.0);
-  this.a9_1 = this.a9_1 + 1 | 0;
+protoOf(DisplaySpectrum).b9 = function () {
+  fill_0(this.t8_1, 0.0);
+  this.u8_1 = this.u8_1 + 1 | 0;
 };
-protoOf(DisplaySpectrum).i9 = function (fft, sampleRate) {
+protoOf(DisplaySpectrum).c9 = function (fft, sampleRate) {
   if (sampleRate <= 0 || fft.length < 4)
     return Unit_instance;
-  if (!(sampleRate === this.f9_1) || !(fft.length === this.g9_1)) {
+  if (!(sampleRate === this.z8_1) || !(fft.length === this.a9_1)) {
     layout(this, sampleRate, fft.length);
   }
   var lastBin = (fft.length / 2 | 0) - 1 | 0;
@@ -5153,15 +5136,15 @@ protoOf(DisplaySpectrum).i9 = function (fft, sampleRate) {
     $l$loop: do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      if (!this.e9_1[i]) {
-        this.z8_1[i] = 0.0;
+      if (!this.y8_1[i]) {
+        this.t8_1[i] = 0.0;
         continue $l$loop;
       }
-      var lower = numberToInt(this.b9_1[i]);
-      var fraction = this.b9_1[i] - lower;
+      var lower = numberToInt(this.v8_1[i]);
+      var fraction = this.v8_1[i] - lower;
       var value = magnitude(this, fft, lower, lastBin) * (1.0 - fraction) + magnitude(this, fft, lower + 1 | 0, lastBin) * fraction;
-      var inductionVariable_0 = this.c9_1[i];
-      var last = this.d9_1[i];
+      var inductionVariable_0 = this.w8_1[i];
+      var last = this.x8_1[i];
       if (inductionVariable_0 <= last)
         do {
           var bin = inductionVariable_0;
@@ -5172,52 +5155,52 @@ protoOf(DisplaySpectrum).i9 = function (fft, sampleRate) {
           value = Math.max(tmp0, b);
         }
          while (!(bin === last));
-      this.z8_1[i] = value;
+      this.t8_1[i] = value;
     }
      while (inductionVariable < 96);
-  this.a9_1 = this.a9_1 + 1 | 0;
+  this.u8_1 = this.u8_1 + 1 | 0;
 };
 function BeatClock() {
-  this.j9_1 = -1.0;
-  this.k9_1 = new Long(0, 0);
-  this.l9_1 = false;
+  this.d9_1 = -1.0;
+  this.e9_1 = new Long(0, 0);
+  this.f9_1 = false;
 }
-protoOf(BeatClock).h9 = function () {
-  this.j9_1 = -1.0;
-  this.k9_1 = new Long(0, 0);
-  this.l9_1 = false;
+protoOf(BeatClock).b9 = function () {
+  this.d9_1 = -1.0;
+  this.e9_1 = new Long(0, 0);
+  this.f9_1 = false;
 };
-protoOf(BeatClock).m9 = function (f, now, leadMs, halfTime, decayMs) {
-  var beatP = f.ja_1;
-  this.l9_1 = (f.ka_1 >= 3 && beatP > 0.0 && compare(f.ia_1, new Long(0, 0)) > 0 && toNumber(subtract(now, f.ia_1)) < beatP * 1.6);
-  if (!this.l9_1) {
-    this.j9_1 = -1.0;
+protoOf(BeatClock).g9 = function (f, now, leadMs, halfTime, decayMs) {
+  var beatP = f.da_1;
+  this.f9_1 = (f.ea_1 >= 3 && beatP > 0.0 && compare(f.ca_1, new Long(0, 0)) > 0 && toNumber(subtract(now, f.ca_1)) < beatP * 1.6);
+  if (!this.f9_1) {
+    this.d9_1 = -1.0;
     return null;
   }
   var p = halfTime ? beatP * 2.0 : beatP;
-  var anchor = halfTime ? subtract(f.ia_1, multiply(numberToLong(f.ha_1 % 2 | 0), numberToLong(beatP))) : f.ia_1;
+  var anchor = halfTime ? subtract(f.ca_1, multiply(numberToLong(f.ba_1 % 2 | 0), numberToLong(beatP))) : f.ca_1;
   // Inline function 'kotlin.Long.plus' call
   var since = ((toNumber(now) + leadMs - toNumber(anchor)) % p + p) % p;
-  if (this.j9_1 >= 0.0 && since < this.j9_1 && toNumber(subtract(now, this.k9_1)) > p * 0.6)
-    this.k9_1 = now;
-  this.j9_1 = since;
+  if (this.d9_1 >= 0.0 && since < this.d9_1 && toNumber(subtract(now, this.e9_1)) > p * 0.6)
+    this.e9_1 = now;
+  this.d9_1 = since;
   // Inline function 'kotlin.Long.div' call
-  var this_0 = negate(subtract(now, this.k9_1));
+  var this_0 = negate(subtract(now, this.e9_1));
   // Inline function 'kotlin.math.exp' call
   var x = toNumber(this_0) / decayMs;
   return Math.exp(x);
 };
-protoOf(BeatClock).sa = function (f, now, leadMs, halfTime, decayMs, $super) {
+protoOf(BeatClock).ma = function (f, now, leadMs, halfTime, decayMs, $super) {
   leadMs = leadMs === VOID ? 70.0 : leadMs;
   halfTime = halfTime === VOID ? false : halfTime;
   decayMs = decayMs === VOID ? 85.0 : decayMs;
-  return $super === VOID ? this.m9(f, now, leadMs, halfTime, decayMs) : $super.m9.call(this, f, now, leadMs, halfTime, decayMs);
+  return $super === VOID ? this.g9(f, now, leadMs, halfTime, decayMs) : $super.g9.call(this, f, now, leadMs, halfTime, decayMs);
 };
 function FlashBudget() {
-  this.ta_1 = longArray(3);
+  this.na_1 = longArray(3);
 }
-protoOf(FlashBudget).ua = function (now) {
-  var tmp0 = this.ta_1;
+protoOf(FlashBudget).oa = function (now) {
+  var tmp0 = this.na_1;
   var tmp$ret$0;
   $l$block: {
     // Inline function 'kotlin.collections.any' call
@@ -5235,7 +5218,7 @@ protoOf(FlashBudget).ua = function (now) {
   }
   if (tmp$ret$0)
     return false;
-  var tmp0_0 = get_indices_0(this.ta_1);
+  var tmp0_0 = get_indices_0(this.na_1);
   var tmp$ret$2;
   $l$block_0: {
     // Inline function 'kotlin.collections.minBy' call
@@ -5248,10 +5231,10 @@ protoOf(FlashBudget).ua = function (now) {
       break $l$block_0;
     }
     var it = minElem;
-    var minValue = this.ta_1[it];
+    var minValue = this.na_1[it];
     do {
       var e = iterator.l();
-      var v = this.ta_1[e];
+      var v = this.na_1[e];
       if (compareTo(minValue, v) > 0) {
         minElem = e;
         minValue = v;
@@ -5261,15 +5244,15 @@ protoOf(FlashBudget).ua = function (now) {
     tmp$ret$2 = minElem;
   }
   var oldest = tmp$ret$2;
-  if (compare(subtract(now, this.ta_1[oldest]), new Long(1000, 0)) < 0)
+  if (compare(subtract(now, this.na_1[oldest]), new Long(1000, 0)) < 0)
     return false;
-  this.ta_1[oldest] = now;
+  this.na_1[oldest] = now;
   return true;
 };
-protoOf(FlashBudget).va = function (now) {
+protoOf(FlashBudget).pa = function (now) {
   // Inline function 'kotlin.collections.count' call
   var count = 0;
-  var indexedObject = this.ta_1;
+  var indexedObject = this.na_1;
   var inductionVariable = 0;
   var last = indexedObject.length;
   while (inductionVariable < last) {
@@ -5321,28 +5304,28 @@ function get_entries() {
 var $ENTRIES;
 function Genre(name, ordinal, label) {
   Enum.call(this, name, ordinal);
-  this.ya_1 = label;
+  this.sa_1 = label;
 }
 function PartyProfile(spike, particles, shake, strobe, density, softness) {
   density = density === VOID ? 1.0 : density;
   softness = softness === VOID ? 1.0 : softness;
-  this.za_1 = spike;
-  this.ab_1 = particles;
-  this.bb_1 = shake;
-  this.cb_1 = strobe;
-  this.db_1 = density;
-  this.eb_1 = softness;
+  this.ta_1 = spike;
+  this.ua_1 = particles;
+  this.va_1 = shake;
+  this.wa_1 = strobe;
+  this.xa_1 = density;
+  this.ya_1 = softness;
 }
 protoOf(PartyProfile).toString = function () {
-  return 'PartyProfile(spike=' + this.za_1 + ', particles=' + this.ab_1 + ', shake=' + this.bb_1 + ', strobe=' + this.cb_1 + ', density=' + this.db_1 + ', softness=' + this.eb_1 + ')';
+  return 'PartyProfile(spike=' + this.ta_1 + ', particles=' + this.ua_1 + ', shake=' + this.va_1 + ', strobe=' + this.wa_1 + ', density=' + this.xa_1 + ', softness=' + this.ya_1 + ')';
 };
 protoOf(PartyProfile).hashCode = function () {
-  var result = getNumberHashCode(this.za_1);
-  result = imul_0(result, 31) + getNumberHashCode(this.ab_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.bb_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.cb_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.db_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.eb_1) | 0;
+  var result = getNumberHashCode(this.ta_1);
+  result = imul_0(result, 31) + getNumberHashCode(this.ua_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.va_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.wa_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.xa_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.ya_1) | 0;
   return result;
 };
 protoOf(PartyProfile).equals = function (other) {
@@ -5350,17 +5333,17 @@ protoOf(PartyProfile).equals = function (other) {
     return true;
   if (!(other instanceof PartyProfile))
     return false;
-  if (!equals(this.za_1, other.za_1))
+  if (!equals(this.ta_1, other.ta_1))
     return false;
-  if (!equals(this.ab_1, other.ab_1))
+  if (!equals(this.ua_1, other.ua_1))
     return false;
-  if (!equals(this.bb_1, other.bb_1))
+  if (!equals(this.va_1, other.va_1))
     return false;
-  if (!equals(this.cb_1, other.cb_1))
+  if (!equals(this.wa_1, other.wa_1))
     return false;
-  if (!equals(this.db_1, other.db_1))
+  if (!equals(this.xa_1, other.xa_1))
     return false;
-  if (!equals(this.eb_1, other.eb_1))
+  if (!equals(this.ya_1, other.ya_1))
     return false;
   return true;
 };
@@ -5402,45 +5385,45 @@ function shape(_this__u8e3s4, f) {
       tmp = f;
       break;
     case 1:
-      var strong = coerceIn_0((f.n9_1 - 0.6) / 0.3, 0.0, 1.0) * coerceAtMost_0(0.5 + f.aa_1, 1.0);
-      var tmp1_kick = f.o9_1 * strong;
+      var strong = coerceIn_0((f.h9_1 - 0.6) / 0.3, 0.0, 1.0) * coerceAtMost_0(0.5 + f.u9_1, 1.0);
+      var tmp1_kick = f.i9_1 * strong;
       var tmp2_heavy = strong * strong * 0.6;
-      var tmp3_bass = f.n9_1 * 0.9;
-      var tmp4_grit = f.aa_1 > 0.55 && strong > 0.6 ? 1.0 : 0.0;
-      tmp = f.fb(tmp3_bass, tmp1_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp2_heavy, tmp4_grit);
+      var tmp3_bass = f.h9_1 * 0.9;
+      var tmp4_grit = f.u9_1 > 0.55 && strong > 0.6 ? 1.0 : 0.0;
+      tmp = f.za(tmp3_bass, tmp1_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp2_heavy, tmp4_grit);
       break;
     case 2:
-      var tmp0 = f.y9_1;
+      var tmp0 = f.s9_1;
       // Inline function 'kotlin.math.max' call
 
-      var b = f.o9_1 * 0.6;
+      var b = f.i9_1 * 0.6;
       var tmp5_kick = Math.max(tmp0, b);
-      var tmp6_heavy = coerceAtMost_0(f.y9_1 * 0.6 + f.w9_1 * 0.4, 1.0);
-      var tmp0_0 = f.n9_1 * 0.7;
+      var tmp6_heavy = coerceAtMost_0(f.s9_1 * 0.6 + f.q9_1 * 0.4, 1.0);
+      var tmp0_0 = f.h9_1 * 0.7;
       // Inline function 'kotlin.math.max' call
 
-      var b_0 = f.y9_1;
+      var b_0 = f.s9_1;
       var tmp7_bass = Math.max(tmp0_0, b_0);
-      var tmp8_grit = f.y9_1 > 0.7 ? 1.0 : 0.0;
-      tmp = f.fb(tmp7_bass, tmp5_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp6_heavy, tmp8_grit);
+      var tmp8_grit = f.s9_1 > 0.7 ? 1.0 : 0.0;
+      tmp = f.za(tmp7_bass, tmp5_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp6_heavy, tmp8_grit);
       break;
     case 3:
-      var tmp0_1 = f.v9_1;
+      var tmp0_1 = f.p9_1;
       // Inline function 'kotlin.math.max' call
 
-      var b_1 = f.q9_1 * 0.6 * f.o9_1;
+      var b_1 = f.k9_1 * 0.6 * f.i9_1;
       var tmp$ret$2 = Math.max(tmp0_1, b_1);
-      tmp = f.fb(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, tmp$ret$2, f.v9_1 > 0.3 ? 1.0 : 0.0);
+      tmp = f.za(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, tmp$ret$2, f.p9_1 > 0.3 ? 1.0 : 0.0);
       break;
     case 4:
-      var tmp9_kick = f.o9_1 * 0.5;
-      tmp = f.fb(VOID, tmp9_kick, VOID, VOID, VOID, VOID, VOID, VOID, 0.0, 0.0);
+      var tmp9_kick = f.i9_1 * 0.5;
+      tmp = f.za(VOID, tmp9_kick, VOID, VOID, VOID, VOID, VOID, VOID, 0.0, 0.0);
       break;
     case 5:
     case 6:
     case 7:
-      var tmp10_kick = f.o9_1 * 0.6;
-      tmp = f.fb(VOID, tmp10_kick, VOID, VOID, VOID, VOID, VOID, VOID, 0.0, 0.0);
+      var tmp10_kick = f.i9_1 * 0.6;
+      tmp = f.za(VOID, tmp10_kick, VOID, VOID, VOID, VOID, VOID, VOID, 0.0, 0.0);
       break;
     default:
       noWhenBranchMatchedException();
@@ -5450,7 +5433,7 @@ function shape(_this__u8e3s4, f) {
 }
 function blendFrames(a, b, t) {
   _init_properties_GenreDetector_kt__z0odbr();
-  return b.fb(blendFrames$l(t, a.n9_1, b.n9_1), blendFrames$l(t, a.o9_1, b.o9_1), VOID, VOID, VOID, VOID, VOID, VOID, blendFrames$l(t, a.v9_1, b.v9_1), blendFrames$l(t, a.w9_1, b.w9_1));
+  return b.za(blendFrames$l(t, a.h9_1, b.h9_1), blendFrames$l(t, a.i9_1, b.i9_1), VOID, VOID, VOID, VOID, VOID, VOID, blendFrames$l(t, a.p9_1, b.p9_1), blendFrames$l(t, a.q9_1, b.q9_1));
 }
 function vibeTarget(_this__u8e3s4) {
   _init_properties_GenreDetector_kt__z0odbr();
@@ -5494,31 +5477,31 @@ function lerpF(a, b, t) {
 }
 function lerpProfile(a, b, t) {
   _init_properties_GenreDetector_kt__z0odbr();
-  return new PartyProfile(lerpF(a.za_1, b.za_1, t), lerpF(a.ab_1, b.ab_1, t), lerpF(a.bb_1, b.bb_1, t), lerpF(a.cb_1, b.cb_1, t), lerpF(a.db_1, b.db_1, t), lerpF(a.eb_1, b.eb_1, t));
+  return new PartyProfile(lerpF(a.ta_1, b.ta_1, t), lerpF(a.ua_1, b.ua_1, t), lerpF(a.va_1, b.va_1, t), lerpF(a.wa_1, b.wa_1, t), lerpF(a.xa_1, b.xa_1, t), lerpF(a.ya_1, b.ya_1, t));
 }
 function hardFusion(f, rockness) {
   _init_properties_GenreDetector_kt__z0odbr();
   var rock = shape(Genre_ROCK_getInstance(), f);
   var edm = shape(Genre_EDM_getInstance(), f);
-  var tmp0 = f.o9_1;
+  var tmp0 = f.i9_1;
   // Inline function 'kotlin.math.max' call
-  var b = rock.o9_1;
+  var b = rock.i9_1;
   var tmp0_kick = Math.max(tmp0, b);
-  var tmp0_0 = f.v9_1;
-  var tmp2 = rock.v9_1;
+  var tmp0_0 = f.p9_1;
+  var tmp2 = rock.p9_1;
   // Inline function 'kotlin.comparisons.maxOf' call
-  var c = edm.v9_1;
+  var c = edm.p9_1;
   var tmp1_heavy = Math.max(tmp0_0, tmp2, c);
-  var tmp0_1 = f.n9_1;
+  var tmp0_1 = f.h9_1;
   // Inline function 'kotlin.math.max' call
-  var b_0 = rock.n9_1;
+  var b_0 = rock.h9_1;
   var tmp2_bass = Math.max(tmp0_1, b_0);
-  var tmp0_2 = f.w9_1;
-  var tmp2_0 = rock.w9_1;
+  var tmp0_2 = f.q9_1;
+  var tmp2_0 = rock.q9_1;
   // Inline function 'kotlin.comparisons.maxOf' call
-  var c_0 = edm.w9_1;
+  var c_0 = edm.q9_1;
   var tmp3_grit = Math.max(tmp0_2, tmp2_0, c_0);
-  return f.fb(tmp2_bass, tmp0_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp1_heavy, tmp3_grit);
+  return f.za(tmp2_bass, tmp0_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp1_heavy, tmp3_grit);
 }
 function vibeShape(f, v, rockness) {
   _init_properties_GenreDetector_kt__z0odbr();
@@ -5530,7 +5513,7 @@ function vibeShape(f, v, rockness) {
   } else {
     var h = hardWeight(v);
     var fused = hardFusion(f, rockness);
-    var scaled = fused.fb(VOID, fused.o9_1 * (0.7 + 0.3 * h), VOID, VOID, VOID, VOID, VOID, VOID, fused.v9_1 * (0.6 + 0.4 * h), fused.w9_1 * (0.8 + 0.2 * h));
+    var scaled = fused.za(VOID, fused.i9_1 * (0.7 + 0.3 * h), VOID, VOID, VOID, VOID, VOID, VOID, fused.p9_1 * (0.6 + 0.4 * h), fused.q9_1 * (0.8 + 0.2 * h));
     tmp = blendFrames(shape(Genre_EDM_getInstance(), f), scaled, coerceIn_0((v - 0.5) / 0.15, 0.0, 1.0));
   }
   return tmp;
@@ -5539,21 +5522,21 @@ function vibeProfile(v, rockness) {
   _init_properties_GenreDetector_kt__z0odbr();
   var hs = profile(Genre_HARDSTYLE_getInstance());
   var rk = profile(Genre_ROCK_getInstance());
-  var tmp0 = hs.za_1;
+  var tmp0 = hs.ta_1;
   // Inline function 'kotlin.math.max' call
-  var b = rk.za_1;
+  var b = rk.ta_1;
   var tmp = Math.max(tmp0, b);
-  var tmp0_0 = hs.ab_1;
+  var tmp0_0 = hs.ua_1;
   // Inline function 'kotlin.math.max' call
-  var b_0 = rk.ab_1;
+  var b_0 = rk.ua_1;
   var tmp_0 = Math.max(tmp0_0, b_0);
-  var tmp0_1 = hs.bb_1;
+  var tmp0_1 = hs.va_1;
   // Inline function 'kotlin.math.max' call
-  var b_1 = rk.bb_1;
+  var b_1 = rk.va_1;
   var tmp_1 = Math.max(tmp0_1, b_1);
-  var tmp0_2 = hs.cb_1;
+  var tmp0_2 = hs.wa_1;
   // Inline function 'kotlin.math.max' call
-  var b_2 = rk.cb_1;
+  var b_2 = rk.wa_1;
   var tmp$ret$3 = Math.max(tmp0_2, b_2);
   var hard = new PartyProfile(tmp, tmp_0, tmp_1, tmp$ret$3);
   return v <= 0.25 ? lerpProfile(profile(Genre_STANDARD_getInstance()), profile(Genre_RAP_getInstance()), v / 0.25) : v <= 0.5 ? lerpProfile(profile(Genre_RAP_getInstance()), profile(Genre_EDM_getInstance()), (v - 0.25) / 0.25) : lerpProfile(profile(Genre_EDM_getInstance()), hard, hardWeight(v));
@@ -5579,30 +5562,30 @@ function genreFromApple(name) {
   return contains_1(g, 'hardstyle') || contains_1(g, 'hardcore') || contains_1(g, 'hard dance') ? Genre_HARDSTYLE_getInstance() : contains_1(g, 'reggaeton') || contains_1(g, 'urbano') || contains_1(g, 'latin urban') || contains_1(g, 'dembow') ? Genre_REGGAETON_getInstance() : contains_1(g, 'reggae') || contains_1(g, 'dancehall') || g === 'ska' || g === 'dub' ? Genre_REGGAE_getInstance() : contains_1(g, 'hip-hop') || contains_1(g, 'hip hop') || contains_1(g, 'rap') || contains_1(g, 'trap') || contains_1(g, 'drill') ? Genre_RAP_getInstance() : contains_1(g, 'metal') || contains_1(g, 'rock') || contains_1(g, 'punk') || contains_1(g, 'alternative') || contains_1(g, 'grunge') ? Genre_ROCK_getInstance() : contains_1(g, 'dance') || contains_1(g, 'electro') || contains_1(g, 'house') || contains_1(g, 'techno') || contains_1(g, 'trance') || contains_1(g, 'edm') || contains_1(g, 'dubstep') || contains_1(g, 'drum') ? Genre_EDM_getInstance() : contains_1(g, 'pop') || contains_1(g, 'r&b') || contains_1(g, 'soul') ? Genre_POP_getInstance() : contains_1(g, 'singer') || contains_1(g, 'country') || contains_1(g, 'folk') || contains_1(g, 'jazz') || contains_1(g, 'classical') || contains_1(g, 'klassisk') || contains_1(g, 'acoustic') || contains_1(g, 'soundtrack') ? Genre_STANDARD_getInstance() : null;
 }
 function announce($this, now) {
-  $this.jb_1 = now;
-  $this.kb_1 = true;
+  $this.db_1 = now;
+  $this.eb_1 = true;
 }
 function updateRockness($this, f, dt) {
   var tmp;
-  if ($this.kc_1 || equals($this.lb_1, Genre_HARDSTYLE_getInstance()) || equals($this.mb_1, Genre_RAP_getInstance()) || contains_0(get_CALM_LOCK(), $this.mb_1) || equals($this.mb_1, Genre_STANDARD_getInstance())) {
+  if ($this.ec_1 || equals($this.fb_1, Genre_HARDSTYLE_getInstance()) || equals($this.gb_1, Genre_RAP_getInstance()) || contains_0(get_CALM_LOCK(), $this.gb_1) || equals($this.gb_1, Genre_STANDARD_getInstance())) {
     tmp = 0.0;
   } else {
     var tmp_0;
-    var containsArg = f.x9_1;
+    var containsArg = f.r9_1;
     if (138.0 <= containsArg ? containsArg <= 250.0 : false) {
-      tmp_0 = $this.ec_1 > 2.2;
+      tmp_0 = $this.yb_1 > 2.2;
     } else {
       tmp_0 = false;
     }
     if (tmp_0) {
       tmp = 0.0;
     } else {
-      var fewKicks = coerceIn_0((2.5 - $this.ec_1) / 0.8, 0.0, 1.0);
-      var snares = coerceIn_0(($this.fc_1 - 0.6) / 1.0, 0.0, 1.0);
-      var lowSub = 1.0 - 0.5 * coerceIn_0(($this.dc_1 - 0.5) / 0.15, 0.0, 1.0);
+      var fewKicks = coerceIn_0((2.5 - $this.yb_1) / 0.8, 0.0, 1.0);
+      var snares = coerceIn_0(($this.zb_1 - 0.6) / 1.0, 0.0, 1.0);
+      var lowSub = 1.0 - 0.5 * coerceIn_0(($this.xb_1 - 0.5) / 0.15, 0.0, 1.0);
       var sound = fewKicks * (0.4 + 0.6 * snares) * lowSub;
       var tmp_1;
-      if (equals($this.lb_1, Genre_ROCK_getInstance())) {
+      if (equals($this.fb_1, Genre_ROCK_getInstance())) {
         // Inline function 'kotlin.math.max' call
         tmp_1 = Math.max(sound, 0.7);
       } else {
@@ -5612,103 +5595,103 @@ function updateRockness($this, f, dt) {
     }
   }
   var target = tmp;
-  if ($this.kc_1 || equals($this.lb_1, Genre_HARDSTYLE_getInstance()) || equals($this.mb_1, Genre_RAP_getInstance()) || contains_0(get_CALM_LOCK(), $this.mb_1) || equals($this.mb_1, Genre_STANDARD_getInstance()))
-    $this.lc_1 = 0.0;
-  else if (f.q9_1 > 0.4) {
+  if ($this.ec_1 || equals($this.fb_1, Genre_HARDSTYLE_getInstance()) || equals($this.gb_1, Genre_RAP_getInstance()) || contains_0(get_CALM_LOCK(), $this.gb_1) || equals($this.gb_1, Genre_STANDARD_getInstance()))
+    $this.fc_1 = 0.0;
+  else if (f.k9_1 > 0.4) {
     var tmp_2 = $this;
-    var tmp_3 = $this.lc_1;
-    var tmp_4 = target - $this.lc_1;
+    var tmp_3 = $this.fc_1;
+    var tmp_4 = target - $this.fc_1;
     // Inline function 'kotlin.math.exp' call
     var x = -dt / 4.0;
-    tmp_2.lc_1 = tmp_3 + tmp_4 * (1.0 - Math.exp(x));
+    tmp_2.fc_1 = tmp_3 + tmp_4 * (1.0 - Math.exp(x));
   }
 }
 function audioGuess($this, bpm) {
-  return $this.cc_1 > 0.25 && $this.ec_1 >= 2.3 && (138.0 <= bpm ? bpm <= 250.0 : false) ? Genre_HARDSTYLE_getInstance() : $this.cc_1 > 0.2 && $this.dc_1 > 0.53 && $this.ec_1 > 2.3 && (138.0 <= bpm ? bpm <= 250.0 : false) ? Genre_HARDSTYLE_getInstance() : $this.gb_1.equals(Genre_HARDSTYLE_getInstance()) && compare($this.ib_1, $this.yb_1) >= 0 && $this.cc_1 > 0.12 && $this.ec_1 >= 2.0 ? Genre_HARDSTYLE_getInstance() : $this.cc_1 > 0.2 && $this.ec_1 < 2.2 && $this.dc_1 < 0.5 && $this.fc_1 > 1.2 ? Genre_ROCK_getInstance() : $this.dc_1 > 0.6 && $this.cc_1 < 0.15 && (bpm < 110.0 || $this.ec_1 < 2.0) ? Genre_RAP_getInstance() : (118.0 <= bpm ? bpm <= 136.0 : false) && $this.ec_1 >= 1.8 && $this.cc_1 < 0.2 ? Genre_EDM_getInstance() : Genre_STANDARD_getInstance();
+  return $this.wb_1 > 0.25 && $this.yb_1 >= 2.3 && (138.0 <= bpm ? bpm <= 250.0 : false) ? Genre_HARDSTYLE_getInstance() : $this.wb_1 > 0.2 && $this.xb_1 > 0.53 && $this.yb_1 > 2.3 && (138.0 <= bpm ? bpm <= 250.0 : false) ? Genre_HARDSTYLE_getInstance() : $this.ab_1.equals(Genre_HARDSTYLE_getInstance()) && compare($this.cb_1, $this.sb_1) >= 0 && $this.wb_1 > 0.12 && $this.yb_1 >= 2.0 ? Genre_HARDSTYLE_getInstance() : $this.wb_1 > 0.2 && $this.yb_1 < 2.2 && $this.xb_1 < 0.5 && $this.zb_1 > 1.2 ? Genre_ROCK_getInstance() : $this.xb_1 > 0.6 && $this.wb_1 < 0.15 && (bpm < 110.0 || $this.yb_1 < 2.0) ? Genre_RAP_getInstance() : (118.0 <= bpm ? bpm <= 136.0 : false) && $this.yb_1 >= 1.8 && $this.wb_1 < 0.2 ? Genre_EDM_getInstance() : Genre_STANDARD_getInstance();
 }
 function commit($this, g, now, why) {
-  if (g.equals($this.gb_1))
+  if (g.equals($this.ab_1))
     return Unit_instance;
-  $this.hb_1 = $this.gb_1;
-  $this.gb_1 = g;
-  $this.ib_1 = now;
-  $this.ac_1 = g;
-  $this.bc_1 = now;
-  $this.jb_1 = now;
-  $this.ob_1 = why;
+  $this.bb_1 = $this.ab_1;
+  $this.ab_1 = g;
+  $this.cb_1 = now;
+  $this.ub_1 = g;
+  $this.vb_1 = now;
+  $this.db_1 = now;
+  $this.ib_1 = why;
   if (g.equals(Genre_HARDSTYLE_getInstance()) && !(why === 'valgt'))
-    $this.kc_1 = true;
-  RaveLog_getInstance().nc('RaveGenre', fmt('\u2192 ' + g.ya_1 + ' (' + why + ') apple=' + $this.xb_1 + ' grit=%.2f sub=%.2f kick/s=%.2f snare/s=%.2f', [$this.cc_1, $this.dc_1, $this.ec_1, $this.fc_1]));
+    $this.ec_1 = true;
+  RaveLog_getInstance().hc('RaveGenre', fmt('\u2192 ' + g.sa_1 + ' (' + why + ') apple=' + $this.rb_1 + ' grit=%.2f sub=%.2f kick/s=%.2f snare/s=%.2f', [$this.wb_1, $this.xb_1, $this.yb_1, $this.zb_1]));
 }
 function update$avg(decay, old, v) {
   return old * decay + v * (1.0 - decay);
 }
 function GenreDetector() {
-  this.gb_1 = Genre_HARDSTYLE_getInstance();
-  this.hb_1 = Genre_HARDSTYLE_getInstance();
-  this.ib_1 = new Long(0, 0);
-  this.jb_1 = new Long(0, 0);
-  this.kb_1 = false;
-  this.lb_1 = null;
-  this.mb_1 = null;
-  this.nb_1 = false;
-  this.ob_1 = '';
-  this.pb_1 = 0.0;
-  this.qb_1 = 0.0;
-  this.rb_1 = 0.0;
-  this.sb_1 = 0.0;
-  this.tb_1 = new Float32Array(get_entries().m());
-  this.ub_1 = null;
-  this.vb_1 = null;
-  this.wb_1 = null;
-  this.xb_1 = null;
-  this.yb_1 = new Long(0, 0);
-  this.zb_1 = new Long(0, 0);
-  this.ac_1 = Genre_HARDSTYLE_getInstance();
-  this.bc_1 = new Long(0, 0);
-  this.cc_1 = 0.0;
-  this.dc_1 = 0.0;
-  this.ec_1 = 0.0;
-  this.fc_1 = 0.0;
-  this.gc_1 = 0.0;
-  this.hc_1 = 0.0;
-  this.ic_1 = new Long(0, 0);
-  this.jc_1 = new Long(0, 0);
-  this.kc_1 = false;
-  this.lc_1 = 0.1;
+  this.ab_1 = Genre_HARDSTYLE_getInstance();
+  this.bb_1 = Genre_HARDSTYLE_getInstance();
+  this.cb_1 = new Long(0, 0);
+  this.db_1 = new Long(0, 0);
+  this.eb_1 = false;
+  this.fb_1 = null;
+  this.gb_1 = null;
+  this.hb_1 = false;
+  this.ib_1 = '';
+  this.jb_1 = 0.0;
+  this.kb_1 = 0.0;
+  this.lb_1 = 0.0;
+  this.mb_1 = 0.0;
+  this.nb_1 = new Float32Array(get_entries().m());
+  this.ob_1 = null;
+  this.pb_1 = null;
+  this.qb_1 = null;
+  this.rb_1 = null;
+  this.sb_1 = new Long(0, 0);
+  this.tb_1 = new Long(0, 0);
+  this.ub_1 = Genre_HARDSTYLE_getInstance();
+  this.vb_1 = new Long(0, 0);
+  this.wb_1 = 0.0;
+  this.xb_1 = 0.0;
+  this.yb_1 = 0.0;
+  this.zb_1 = 0.0;
+  this.ac_1 = 0.0;
+  this.bc_1 = 0.0;
+  this.cc_1 = new Long(0, 0);
+  this.dc_1 = new Long(0, 0);
+  this.ec_1 = false;
+  this.fc_1 = 0.1;
 }
-protoOf(GenreDetector).oc = function () {
-  return this.kc_1 && this.mb_1 == null;
+protoOf(GenreDetector).ic = function () {
+  return this.ec_1 && this.gb_1 == null;
 };
-protoOf(GenreDetector).pc = function (now) {
-  this.lb_1 = null;
-  this.xb_1 = null;
-  this.yb_1 = now;
-  this.kb_1 = false;
-  this.kc_1 = false;
-  this.mb_1 = null;
-  this.nb_1 = false;
-  this.jc_1 = new Long(0, 0);
-  fill_0(this.tb_1, 0.0);
-  this.ob_1 = '';
-  this.vb_1 = null;
-  this.wb_1 = null;
-  this.pb_1 = 0.0;
-  this.qb_1 = 0.0;
-  this.rb_1 = 0.0;
-  this.sb_1 = 0.0;
-  this.lc_1 = 0.1;
-  if (!this.gb_1.equals(Genre_STANDARD_getInstance())) {
-    this.hb_1 = this.gb_1;
-    this.gb_1 = Genre_STANDARD_getInstance();
-    this.ib_1 = now;
+protoOf(GenreDetector).jc = function (now) {
+  this.fb_1 = null;
+  this.rb_1 = null;
+  this.sb_1 = now;
+  this.eb_1 = false;
+  this.ec_1 = false;
+  this.gb_1 = null;
+  this.hb_1 = false;
+  this.dc_1 = new Long(0, 0);
+  fill_0(this.nb_1, 0.0);
+  this.ib_1 = '';
+  this.pb_1 = null;
+  this.qb_1 = null;
+  this.jb_1 = 0.0;
+  this.kb_1 = 0.0;
+  this.lb_1 = 0.0;
+  this.mb_1 = 0.0;
+  this.fc_1 = 0.1;
+  if (!this.ab_1.equals(Genre_STANDARD_getInstance())) {
+    this.bb_1 = this.ab_1;
+    this.ab_1 = Genre_STANDARD_getInstance();
+    this.cb_1 = now;
   }
-  this.ac_1 = this.gb_1;
-  this.bc_1 = now;
+  this.ub_1 = this.ab_1;
+  this.vb_1 = now;
 };
-protoOf(GenreDetector).qc = function (appleGenre, appleExact, deezerGenres, chosen, now) {
-  this.nb_1 = true;
-  this.xb_1 = appleGenre;
+protoOf(GenreDetector).kc = function (appleGenre, appleExact, deezerGenres, chosen, now) {
+  this.hb_1 = true;
+  this.rb_1 = appleGenre;
   var a = genreFromApple(appleGenre);
   var tmp$ret$0;
   $l$block: {
@@ -5741,7 +5724,7 @@ protoOf(GenreDetector).qc = function (appleGenre, appleExact, deezerGenres, chos
   var tmp0_elvis_lhs = tmp$ret$2;
   var deezerName = tmp0_elvis_lhs == null ? firstOrNull(deezerGenres) : tmp0_elvis_lhs;
   var tmp = this;
-  tmp.lb_1 = a == null ? d : a;
+  tmp.fb_1 = a == null ? d : a;
   var danceGenres = setOf_0([Genre_EDM_getInstance(), Genre_HARDSTYLE_getInstance()]);
   var tmp_0;
   if (contains_0(danceGenres, a)) {
@@ -5774,11 +5757,11 @@ protoOf(GenreDetector).qc = function (appleGenre, appleExact, deezerGenres, chos
   }
   var dance = tmp_0;
   var tmp_2;
-  if (!((chosen == null ? this.wb_1 : chosen) == null)) {
-    tmp_2 = to(ensureNotNull(chosen == null ? this.wb_1 : chosen), 'du');
+  if (!((chosen == null ? this.qb_1 : chosen) == null)) {
+    tmp_2 = to(ensureNotNull(chosen == null ? this.qb_1 : chosen), 'du');
   } else {
-    if (!(this.vb_1 == null)) {
-      tmp_2 = to(ensureNotNull(this.vb_1), 'stil-l\xE6rer');
+    if (!(this.pb_1 == null)) {
+      tmp_2 = to(ensureNotNull(this.pb_1), 'stil-l\xE6rer');
     } else {
       if (equals(a, Genre_RAP_getInstance()) && (appleExact || equals(d, Genre_RAP_getInstance())) && !dance) {
         tmp_2 = to(Genre_RAP_getInstance(), 'Apple: ' + appleGenre);
@@ -5803,21 +5786,21 @@ protoOf(GenreDetector).qc = function (appleGenre, appleExact, deezerGenres, chos
   var lock = _destruct__k2r9zo.w7();
   var why = _destruct__k2r9zo.x7();
   if (!(lock == null)) {
-    this.mb_1 = lock;
+    this.gb_1 = lock;
     if (!equals(lock, Genre_HARDSTYLE_getInstance())) {
-      this.kc_1 = false;
-      this.jc_1 = new Long(0, 0);
+      this.ec_1 = false;
+      this.dc_1 = new Long(0, 0);
     }
     if (equals(lock, Genre_RAP_getInstance()) || get_CALM_LOCK().p(lock))
-      this.lc_1 = 0.0;
-    if (this.ub_1 == null) {
+      this.fc_1 = 0.0;
+    if (this.ob_1 == null) {
       commit(this, lock, now, why);
       announce(this, now);
     }
-    this.ob_1 = why;
+    this.ib_1 = why;
     return Unit_instance;
   }
-  var tmp4_elvis_lhs = this.lb_1;
+  var tmp4_elvis_lhs = this.fb_1;
   var tmp_3;
   if (tmp4_elvis_lhs == null) {
     return Unit_instance;
@@ -5826,82 +5809,82 @@ protoOf(GenreDetector).qc = function (appleGenre, appleExact, deezerGenres, chos
   }
   var g = tmp_3;
   var src = !(a == null) ? 'Apple: ' + appleGenre : 'Deezer: ' + deezerName;
-  if (this.ub_1 == null && !g.equals(Genre_EDM_getInstance())) {
+  if (this.ob_1 == null && !g.equals(Genre_EDM_getInstance())) {
     commit(this, g, now, src);
     announce(this, now);
-    this.ob_1 = src;
+    this.ib_1 = src;
   }
 };
-protoOf(GenreDetector).rc = function (f, now) {
+protoOf(GenreDetector).lc = function (f, now) {
   var tmp;
-  if (equalsLong(this.zb_1, new Long(0, 0))) {
+  if (equalsLong(this.tb_1, new Long(0, 0))) {
     tmp = 0.0;
   } else {
     // Inline function 'kotlin.Long.div' call
-    var this_0 = subtract(now, this.zb_1);
+    var this_0 = subtract(now, this.tb_1);
     var tmp$ret$0 = toNumber(this_0) / 1000.0;
     tmp = coerceIn_0(tmp$ret$0, 0.0, 0.2);
   }
   var dt = tmp;
-  this.zb_1 = now;
+  this.tb_1 = now;
   // Inline function 'kotlin.math.exp' call
   var x = -dt / 8.0;
   var decay = Math.exp(x);
-  this.cc_1 = update$avg(decay, this.cc_1, f.w9_1);
-  this.dc_1 = update$avg(decay, this.dc_1, f.aa_1);
-  var kickHit = f.o9_1 > 0.95 && this.gc_1 <= 0.95 ? 1.0 : 0.0;
-  var snareHit = f.y9_1 > 0.95 && this.hc_1 <= 0.95 ? 1.0 : 0.0;
-  this.gc_1 = f.o9_1;
-  this.hc_1 = f.y9_1;
-  this.ec_1 = this.ec_1 * decay + kickHit / 8.0;
-  this.fc_1 = this.fc_1 * decay + snareHit / 8.0;
+  this.wb_1 = update$avg(decay, this.wb_1, f.q9_1);
+  this.xb_1 = update$avg(decay, this.xb_1, f.u9_1);
+  var kickHit = f.i9_1 > 0.95 && this.ac_1 <= 0.95 ? 1.0 : 0.0;
+  var snareHit = f.s9_1 > 0.95 && this.bc_1 <= 0.95 ? 1.0 : 0.0;
+  this.ac_1 = f.i9_1;
+  this.bc_1 = f.s9_1;
+  this.yb_1 = this.yb_1 * decay + kickHit / 8.0;
+  this.zb_1 = this.zb_1 * decay + snareHit / 8.0;
   updateRockness(this, f, dt);
-  var _array__4zh2yp = this.tb_1;
-  var _index_0__fvwizt = this.gb_1.z_1;
+  var _array__4zh2yp = this.nb_1;
+  var _index_0__fvwizt = this.ab_1.z_1;
   _array__4zh2yp[_index_0__fvwizt] = _array__4zh2yp[_index_0__fvwizt] + dt;
-  if (f.q9_1 > 0.05)
-    this.sb_1 = this.sb_1 + dt;
+  if (f.k9_1 > 0.05)
+    this.mb_1 = this.mb_1 + dt;
   var tmp_0 = this;
-  var tmp_1 = this.qb_1;
-  var tmp_2 = f.q9_1 - this.qb_1;
+  var tmp_1 = this.kb_1;
+  var tmp_2 = f.k9_1 - this.kb_1;
   // Inline function 'kotlin.math.exp' call
   var x_0 = -dt / 1.5;
-  tmp_0.qb_1 = tmp_1 + tmp_2 * (1.0 - Math.exp(x_0));
+  tmp_0.kb_1 = tmp_1 + tmp_2 * (1.0 - Math.exp(x_0));
   var tmp_3 = this;
-  var tmp_4 = this.rb_1;
-  var tmp_5 = f.q9_1 - this.rb_1;
+  var tmp_4 = this.lb_1;
+  var tmp_5 = f.k9_1 - this.lb_1;
   // Inline function 'kotlin.math.exp' call
-  var x_1 = -dt / (this.sb_1 < 10.0 ? 1.5 : 40.0);
-  tmp_3.rb_1 = tmp_4 + tmp_5 * (1.0 - Math.exp(x_1));
-  var lift = this.sb_1 < 10.0 ? 0.0 : coerceIn_0((this.qb_1 - this.rb_1 - 0.015) / 0.07, 0.0, 1.0);
+  var x_1 = -dt / (this.mb_1 < 10.0 ? 1.5 : 40.0);
+  tmp_3.lb_1 = tmp_4 + tmp_5 * (1.0 - Math.exp(x_1));
+  var lift = this.mb_1 < 10.0 ? 0.0 : coerceIn_0((this.kb_1 - this.lb_1 - 0.015) / 0.07, 0.0, 1.0);
   var tmp_6 = this;
-  var tmp_7 = this.pb_1;
-  var tmp_8 = lift - this.pb_1;
+  var tmp_7 = this.jb_1;
+  var tmp_8 = lift - this.jb_1;
   // Inline function 'kotlin.math.exp' call
   var x_2 = -dt / 0.8;
-  tmp_6.pb_1 = tmp_7 + tmp_8 * (1.0 - Math.exp(x_2));
-  if (compare(subtract(now, this.ic_1), new Long(5000, 0)) >= 0) {
-    this.ic_1 = now;
-    RaveLog_getInstance().nc('RaveGenre', fmt('n\xE5=' + this.gb_1.ya_1 + ' apple=' + this.xb_1 + ' bpm=%.0f grit=%.2f sub=%.2f kick/s=%.2f snare/s=%.2f rock=%.2f refreng=%.2f \u2192 lyd sier ' + audioGuess(this, f.x9_1).ya_1, [f.x9_1, this.cc_1, this.dc_1, this.ec_1, this.fc_1, this.lc_1, this.pb_1]));
+  tmp_6.jb_1 = tmp_7 + tmp_8 * (1.0 - Math.exp(x_2));
+  if (compare(subtract(now, this.cc_1), new Long(5000, 0)) >= 0) {
+    this.cc_1 = now;
+    RaveLog_getInstance().hc('RaveGenre', fmt('n\xE5=' + this.ab_1.sa_1 + ' apple=' + this.rb_1 + ' bpm=%.0f grit=%.2f sub=%.2f kick/s=%.2f snare/s=%.2f rock=%.2f refreng=%.2f \u2192 lyd sier ' + audioGuess(this, f.r9_1).sa_1, [f.r9_1, this.wb_1, this.xb_1, this.yb_1, this.zb_1, this.fc_1, this.jb_1]));
   }
-  var tmp0_safe_receiver = this.ub_1;
+  var tmp0_safe_receiver = this.ob_1;
   if (tmp0_safe_receiver == null)
     null;
   else {
     // Inline function 'kotlin.let' call
-    if (!tmp0_safe_receiver.equals(this.gb_1)) {
+    if (!tmp0_safe_receiver.equals(this.ab_1)) {
       commit(this, tmp0_safe_receiver, now, 'valgt');
     }
-    return this.gb_1;
+    return this.ab_1;
   }
-  var tmp1_safe_receiver = this.mb_1;
+  var tmp1_safe_receiver = this.gb_1;
   if (tmp1_safe_receiver == null)
     null;
   else {
     // Inline function 'kotlin.let' call
-    if (!tmp1_safe_receiver.equals(this.gb_1)) {
+    if (!tmp1_safe_receiver.equals(this.ab_1)) {
       // Inline function 'kotlin.text.ifBlank' call
-      var this_1 = this.ob_1;
+      var this_1 = this.ib_1;
       var tmp_9;
       if (isBlank(this_1)) {
         tmp_9 = 'l\xE5st';
@@ -5911,39 +5894,39 @@ protoOf(GenreDetector).rc = function (f, now) {
       var tmp$ret$9 = tmp_9;
       commit(this, tmp1_safe_receiver, now, tmp$ret$9);
     }
-    return this.gb_1;
+    return this.ab_1;
   }
-  var metaKnown = this.nb_1 || compare(subtract(now, this.yb_1), new Long(4000, 0)) >= 0;
-  if (!equals(this.lb_1, Genre_ROCK_getInstance()) && f.v9_1 > 0.45 && f.w9_1 > 0.3) {
-    if (equalsLong(this.jc_1, new Long(0, 0)))
-      this.jc_1 = now;
-  } else if (f.v9_1 < 0.2)
-    this.jc_1 = new Long(0, 0);
-  if (compare(this.jc_1, new Long(0, 0)) > 0 && compare(subtract(now, this.jc_1), new Long(800, 0)) >= 0 && !this.gb_1.equals(Genre_HARDSTYLE_getInstance()) && metaKnown) {
+  var metaKnown = this.hb_1 || compare(subtract(now, this.sb_1), new Long(4000, 0)) >= 0;
+  if (!equals(this.fb_1, Genre_ROCK_getInstance()) && f.p9_1 > 0.45 && f.q9_1 > 0.3) {
+    if (equalsLong(this.dc_1, new Long(0, 0)))
+      this.dc_1 = now;
+  } else if (f.p9_1 < 0.2)
+    this.dc_1 = new Long(0, 0);
+  if (compare(this.dc_1, new Long(0, 0)) > 0 && compare(subtract(now, this.dc_1), new Long(800, 0)) >= 0 && !this.ab_1.equals(Genre_HARDSTYLE_getInstance()) && metaKnown) {
     commit(this, Genre_HARDSTYLE_getInstance(), now, 'r\xE5tt drop');
   }
-  if ((this.lb_1 == null || equals(this.lb_1, Genre_EDM_getInstance())) && compare(subtract(now, this.yb_1), new Long(8000, 0)) < 0)
-    return this.gb_1;
-  if (!this.kb_1) {
+  if ((this.fb_1 == null || equals(this.fb_1, Genre_EDM_getInstance())) && compare(subtract(now, this.sb_1), new Long(8000, 0)) < 0)
+    return this.ab_1;
+  if (!this.eb_1) {
     announce(this, now);
   }
-  var audio = audioGuess(this, f.x9_1);
-  var calm = f.q9_1 < 0.2;
-  var containsArg = f.x9_1;
+  var audio = audioGuess(this, f.r9_1);
+  var calm = f.k9_1 < 0.2;
+  var containsArg = f.r9_1;
   var hardstyleTempo = 138.0 <= containsArg ? containsArg <= 250.0 : false;
-  var obviousHardstyle = hardstyleTempo && this.ec_1 > 2.2;
-  var target = this.kc_1 ? Genre_HARDSTYLE_getInstance() : obviousHardstyle && !equals(this.lb_1, Genre_ROCK_getInstance()) && !(contains_0(get_CALM_LOCK(), this.lb_1) || equals(this.lb_1, Genre_RAP_getInstance())) ? Genre_HARDSTYLE_getInstance() : obviousHardstyle && this.cc_1 > 0.12 ? Genre_HARDSTYLE_getInstance() : equals(this.lb_1, Genre_EDM_getInstance()) && hardstyleTempo ? Genre_HARDSTYLE_getInstance() : equals(this.lb_1, Genre_EDM_getInstance()) && this.cc_1 > 0.25 ? Genre_HARDSTYLE_getInstance() : compare(this.jc_1, new Long(0, 0)) > 0 ? Genre_HARDSTYLE_getInstance() : calm ? Genre_STANDARD_getInstance() : audio.equals(Genre_HARDSTYLE_getInstance()) ? Genre_HARDSTYLE_getInstance() : !(this.lb_1 == null) ? ensureNotNull(this.lb_1) : audio;
-  if (target.equals(Genre_HARDSTYLE_getInstance()) && this.gb_1.equals(Genre_HARDSTYLE_getInstance()) && compare(this.ib_1, this.yb_1) >= 0)
-    this.kc_1 = true;
-  if (!target.equals(this.ac_1)) {
-    this.ac_1 = target;
-    this.bc_1 = now;
+  var obviousHardstyle = hardstyleTempo && this.yb_1 > 2.2;
+  var target = this.ec_1 ? Genre_HARDSTYLE_getInstance() : obviousHardstyle && !equals(this.fb_1, Genre_ROCK_getInstance()) && !(contains_0(get_CALM_LOCK(), this.fb_1) || equals(this.fb_1, Genre_RAP_getInstance())) ? Genre_HARDSTYLE_getInstance() : obviousHardstyle && this.wb_1 > 0.12 ? Genre_HARDSTYLE_getInstance() : equals(this.fb_1, Genre_EDM_getInstance()) && hardstyleTempo ? Genre_HARDSTYLE_getInstance() : equals(this.fb_1, Genre_EDM_getInstance()) && this.wb_1 > 0.25 ? Genre_HARDSTYLE_getInstance() : compare(this.dc_1, new Long(0, 0)) > 0 ? Genre_HARDSTYLE_getInstance() : calm ? Genre_STANDARD_getInstance() : audio.equals(Genre_HARDSTYLE_getInstance()) ? Genre_HARDSTYLE_getInstance() : !(this.fb_1 == null) ? ensureNotNull(this.fb_1) : audio;
+  if (target.equals(Genre_HARDSTYLE_getInstance()) && this.ab_1.equals(Genre_HARDSTYLE_getInstance()) && compare(this.cb_1, this.sb_1) >= 0)
+    this.ec_1 = true;
+  if (!target.equals(this.ub_1)) {
+    this.ub_1 = target;
+    this.vb_1 = now;
   }
-  var needed = this.gb_1.equals(Genre_STANDARD_getInstance()) && !calm ? new Long(1500, 0) : this.ac_1.equals(Genre_HARDSTYLE_getInstance()) && this.cc_1 > 0.3 ? new Long(2000, 0) : this.ac_1.equals(Genre_STANDARD_getInstance()) ? new Long(5000, 0) : new Long(6000, 0);
-  if (!this.ac_1.equals(this.gb_1) && compare(subtract(now, this.bc_1), needed) >= 0) {
-    commit(this, this.ac_1, now, calm ? 'rolig del' : 'lyd');
+  var needed = this.ab_1.equals(Genre_STANDARD_getInstance()) && !calm ? new Long(1500, 0) : this.ub_1.equals(Genre_HARDSTYLE_getInstance()) && this.wb_1 > 0.3 ? new Long(2000, 0) : this.ub_1.equals(Genre_STANDARD_getInstance()) ? new Long(5000, 0) : new Long(6000, 0);
+  if (!this.ub_1.equals(this.ab_1) && compare(subtract(now, this.vb_1), needed) >= 0) {
+    commit(this, this.ub_1, now, calm ? 'rolig del' : 'lyd');
   }
-  return this.gb_1;
+  return this.ab_1;
 };
 var static_init_called_1;
 function static_init_1() {
@@ -5969,7 +5952,7 @@ var SongPart_OUTRO_instance;
 var SongPart_ANTI_CLIMAX_instance;
 function SongPart(name, ordinal, label) {
   Enum.call(this, name, ordinal);
-  this.uc_1 = label;
+  this.oc_1 = label;
 }
 var static_init_called_2;
 function static_init_2() {
@@ -5989,7 +5972,7 @@ var DropKind_MIDDLE_instance;
 var DropKind_LAST_instance;
 function DropKind(name, ordinal, label) {
   Enum.call(this, name, ordinal);
-  this.xc_1 = label;
+  this.rc_1 = label;
 }
 function StructureHud(part, barInPhrase, phrase, ready, subRelDb, airTrendDb, build, grit, screech, vocalHint, bpm) {
   part = part === VOID ? 'INTRO' : part;
@@ -6003,33 +5986,33 @@ function StructureHud(part, barInPhrase, phrase, ready, subRelDb, airTrendDb, bu
   screech = screech === VOID ? 0.0 : screech;
   vocalHint = vocalHint === VOID ? false : vocalHint;
   bpm = bpm === VOID ? 0.0 : bpm;
-  this.yc_1 = part;
-  this.zc_1 = barInPhrase;
-  this.ad_1 = phrase;
-  this.bd_1 = ready;
-  this.cd_1 = subRelDb;
-  this.dd_1 = airTrendDb;
-  this.ed_1 = build;
-  this.fd_1 = grit;
-  this.gd_1 = screech;
-  this.hd_1 = vocalHint;
-  this.id_1 = bpm;
+  this.sc_1 = part;
+  this.tc_1 = barInPhrase;
+  this.uc_1 = phrase;
+  this.vc_1 = ready;
+  this.wc_1 = subRelDb;
+  this.xc_1 = airTrendDb;
+  this.yc_1 = build;
+  this.zc_1 = grit;
+  this.ad_1 = screech;
+  this.bd_1 = vocalHint;
+  this.cd_1 = bpm;
 }
 protoOf(StructureHud).toString = function () {
-  return 'StructureHud(part=' + this.yc_1 + ', barInPhrase=' + this.zc_1 + ', phrase=' + this.ad_1 + ', ready=' + this.bd_1 + ', subRelDb=' + this.cd_1 + ', airTrendDb=' + this.dd_1 + ', build=' + this.ed_1 + ', grit=' + this.fd_1 + ', screech=' + this.gd_1 + ', vocalHint=' + this.hd_1 + ', bpm=' + this.id_1 + ')';
+  return 'StructureHud(part=' + this.sc_1 + ', barInPhrase=' + this.tc_1 + ', phrase=' + this.uc_1 + ', ready=' + this.vc_1 + ', subRelDb=' + this.wc_1 + ', airTrendDb=' + this.xc_1 + ', build=' + this.yc_1 + ', grit=' + this.zc_1 + ', screech=' + this.ad_1 + ', vocalHint=' + this.bd_1 + ', bpm=' + this.cd_1 + ')';
 };
 protoOf(StructureHud).hashCode = function () {
-  var result = getStringHashCode(this.yc_1);
-  result = imul_0(result, 31) + this.zc_1 | 0;
-  result = imul_0(result, 31) + this.ad_1 | 0;
+  var result = getStringHashCode(this.sc_1);
+  result = imul_0(result, 31) + this.tc_1 | 0;
+  result = imul_0(result, 31) + this.uc_1 | 0;
+  result = imul_0(result, 31) + getBooleanHashCode(this.vc_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.wc_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.xc_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.yc_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.zc_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.ad_1) | 0;
   result = imul_0(result, 31) + getBooleanHashCode(this.bd_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.cd_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.dd_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.ed_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.fd_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.gd_1) | 0;
-  result = imul_0(result, 31) + getBooleanHashCode(this.hd_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.id_1) | 0;
   return result;
 };
 protoOf(StructureHud).equals = function (other) {
@@ -6037,42 +6020,42 @@ protoOf(StructureHud).equals = function (other) {
     return true;
   if (!(other instanceof StructureHud))
     return false;
-  if (!(this.yc_1 === other.yc_1))
+  if (!(this.sc_1 === other.sc_1))
     return false;
-  if (!(this.zc_1 === other.zc_1))
+  if (!(this.tc_1 === other.tc_1))
     return false;
-  if (!(this.ad_1 === other.ad_1))
+  if (!(this.uc_1 === other.uc_1))
+    return false;
+  if (!(this.vc_1 === other.vc_1))
+    return false;
+  if (!equals(this.wc_1, other.wc_1))
+    return false;
+  if (!equals(this.xc_1, other.xc_1))
+    return false;
+  if (!equals(this.yc_1, other.yc_1))
+    return false;
+  if (!equals(this.zc_1, other.zc_1))
+    return false;
+  if (!equals(this.ad_1, other.ad_1))
     return false;
   if (!(this.bd_1 === other.bd_1))
     return false;
   if (!equals(this.cd_1, other.cd_1))
     return false;
-  if (!equals(this.dd_1, other.dd_1))
-    return false;
-  if (!equals(this.ed_1, other.ed_1))
-    return false;
-  if (!equals(this.fd_1, other.fd_1))
-    return false;
-  if (!equals(this.gd_1, other.gd_1))
-    return false;
-  if (!(this.hd_1 === other.hd_1))
-    return false;
-  if (!equals(this.id_1, other.id_1))
-    return false;
   return true;
 };
 function PartyTuning() {
   PartyTuning_instance = this;
-  this.jd_1 = -2.5;
-  this.kd_1 = 2.0;
-  this.ld_1 = -3.0;
-  this.md_1 = -1.5;
-  this.nd_1 = -4.0;
-  this.od_1 = 2.0;
-  this.pd_1 = -99.0;
-  this.qd_1 = 0.02;
-  this.rd_1 = -0.04;
-  this.sd_1 = false;
+  this.dd_1 = -2.5;
+  this.ed_1 = 2.0;
+  this.fd_1 = -3.0;
+  this.gd_1 = -1.5;
+  this.hd_1 = -4.0;
+  this.id_1 = 2.0;
+  this.jd_1 = -99.0;
+  this.kd_1 = 0.02;
+  this.ld_1 = -0.04;
+  this.md_1 = false;
 }
 var PartyTuning_instance;
 function PartyTuning_getInstance() {
@@ -6088,43 +6071,43 @@ function db($this, x) {
 }
 function show($this, text, now, always) {
   always = always === VOID ? false : always;
-  if (!always && (text === $this.vd_1 || compare(subtract(now, $this.bg_1), new Long(6000, 0)) < 0))
+  if (!always && (text === $this.pd_1 || compare(subtract(now, $this.vf_1), new Long(6000, 0)) < 0))
     return Unit_instance;
-  $this.vd_1 = text;
-  $this.wd_1 = now;
-  $this.bg_1 = now;
+  $this.pd_1 = text;
+  $this.qd_1 = now;
+  $this.vf_1 = now;
 }
 function enter($this, next, now, why) {
-  if (next.equals($this.td_1))
+  if (next.equals($this.nd_1))
     return Unit_instance;
-  RaveLog_getInstance().nc('RaveGenre', 'del: ' + $this.td_1.uc_1 + ' \u2192 ' + next.uc_1 + ' (' + why + ')');
-  if ($this.td_1.equals(SongPart_DROP_getInstance()))
-    $this.lf_1 = now;
+  RaveLog_getInstance().hc('RaveGenre', 'del: ' + $this.nd_1.oc_1 + ' \u2192 ' + next.oc_1 + ' (' + why + ')');
+  if ($this.nd_1.equals(SongPart_DROP_getInstance()))
+    $this.ff_1 = now;
   if (next.equals(SongPart_DROP_getInstance())) {
-    $this.ff_1 = new Long(0, 0);
-    $this.mf_1 = new Long(0, 0);
+    $this.ze_1 = new Long(0, 0);
+    $this.gf_1 = new Long(0, 0);
   }
-  $this.td_1 = next;
-  $this.ae_1 = now;
+  $this.nd_1 = next;
+  $this.ud_1 = now;
   switch (next.z_1) {
     case 3:
-      $this.pf_1 = true;
-      $this.qf_1 = true;
+      $this.jf_1 = true;
+      $this.kf_1 = true;
       show($this, 'BUILD-UP', now);
       break;
     case 2:
-      $this.pf_1 = true;
-      $this.qf_1 = true;
+      $this.jf_1 = true;
+      $this.kf_1 = true;
       show($this, 'BREAKDOWN', now);
       break;
     case 1:
-      $this.pf_1 = true;
-      $this.qf_1 = true;
+      $this.jf_1 = true;
+      $this.kf_1 = true;
       show($this, 'BREAKDOWN (SYNG?)', now);
       break;
     case 7:
-      $this.pf_1 = true;
-      $this.qf_1 = true;
+      $this.jf_1 = true;
+      $this.kf_1 = true;
       show($this, 'ANTI-CLIMAX', now);
       break;
     default:
@@ -6132,7 +6115,7 @@ function enter($this, next, now, why) {
   }
 }
 function voteBoundary($this, beat) {
-  var _array__4zh2yp = $this.cg_1;
+  var _array__4zh2yp = $this.wf_1;
   var _index_0__fvwizt = ((beat % 32 | 0) + 32 | 0) % 32 | 0;
   _array__4zh2yp[_index_0__fvwizt] = _array__4zh2yp[_index_0__fvwizt] + 1 | 0;
 }
@@ -6143,206 +6126,206 @@ function update$ema(dt, old, v, s) {
   return old + tmp * (1.0 - Math.exp(x));
 }
 function HardstyleStructure() {
-  this.td_1 = SongPart_INTRO_getInstance();
-  this.ud_1 = DropKind_NONE_getInstance();
-  this.vd_1 = '';
-  this.wd_1 = new Long(0, 0);
-  this.xd_1 = new StructureHud();
-  this.yd_1 = new Long(0, 0);
-  this.zd_1 = new Long(0, 0);
-  this.ae_1 = new Long(0, 0);
+  this.nd_1 = SongPart_INTRO_getInstance();
+  this.od_1 = DropKind_NONE_getInstance();
+  this.pd_1 = '';
+  this.qd_1 = new Long(0, 0);
+  this.rd_1 = new StructureHud();
+  this.sd_1 = new Long(0, 0);
+  this.td_1 = new Long(0, 0);
+  this.ud_1 = new Long(0, 0);
+  this.vd_1 = 0.0;
+  this.wd_1 = 0.0;
+  this.xd_1 = 0.0;
+  this.yd_1 = 0.0;
+  this.zd_1 = 0.0;
+  this.ae_1 = 0.0;
   this.be_1 = 0.0;
   this.ce_1 = 0.0;
-  this.de_1 = 0.0;
-  this.ee_1 = 0.0;
+  this.de_1 = new Long(0, 0);
+  this.ee_1 = new Long(0, 0);
   this.fe_1 = 0.0;
   this.ge_1 = 0.0;
   this.he_1 = 0.0;
   this.ie_1 = 0.0;
-  this.je_1 = new Long(0, 0);
+  this.je_1 = 0.0;
   this.ke_1 = new Long(0, 0);
-  this.le_1 = 0.0;
-  this.me_1 = 0.0;
-  this.ne_1 = 0.0;
-  this.oe_1 = 0.0;
-  this.pe_1 = 0.0;
-  this.qe_1 = new Long(0, 0);
-  this.re_1 = false;
-  this.se_1 = false;
-  this.te_1 = new Long(0, 0);
-  this.ue_1 = true;
-  this.ve_1 = false;
-  this.we_1 = false;
-  this.xe_1 = 1600.0;
-  this.ye_1 = -1.0;
-  this.ze_1 = 0.0;
-  this.af_1 = 0.0;
-  this.bf_1 = 0.0;
+  this.le_1 = false;
+  this.me_1 = false;
+  this.ne_1 = new Long(0, 0);
+  this.oe_1 = true;
+  this.pe_1 = false;
+  this.qe_1 = false;
+  this.re_1 = 1600.0;
+  this.se_1 = -1.0;
+  this.te_1 = 0.0;
+  this.ue_1 = 0.0;
+  this.ve_1 = 0.0;
+  this.we_1 = 0.0;
+  this.xe_1 = 0.0;
+  this.ye_1 = 0.0;
+  this.ze_1 = new Long(0, 0);
+  this.af_1 = null;
+  this.bf_1 = null;
   this.cf_1 = 0.0;
-  this.df_1 = 0.0;
+  this.df_1 = new Long(0, 0);
   this.ef_1 = 0.0;
   this.ff_1 = new Long(0, 0);
-  this.gf_1 = null;
-  this.hf_1 = null;
+  this.gf_1 = new Long(0, 0);
+  this.hf_1 = 0.0;
   this.if_1 = 0.0;
-  this.jf_1 = new Long(0, 0);
-  this.kf_1 = 0.0;
+  this.jf_1 = false;
+  this.kf_1 = false;
   this.lf_1 = new Long(0, 0);
   this.mf_1 = new Long(0, 0);
-  this.nf_1 = 0.0;
+  this.nf_1 = new Long(0, 0);
   this.of_1 = 0.0;
-  this.pf_1 = false;
-  this.qf_1 = false;
-  this.rf_1 = new Long(0, 0);
-  this.sf_1 = new Long(0, 0);
-  this.tf_1 = new Long(0, 0);
-  this.uf_1 = 0.0;
-  this.vf_1 = 0.0;
-  this.wf_1 = new Long(0, 0);
-  this.xf_1 = 0;
-  this.yf_1 = false;
-  this.zf_1 = 0.0;
-  this.ag_1 = 0.4;
-  this.bg_1 = new Long(0, 0);
-  this.cg_1 = new Int32Array(32);
-  this.dg_1 = -1;
+  this.pf_1 = 0.0;
+  this.qf_1 = new Long(0, 0);
+  this.rf_1 = 0;
+  this.sf_1 = false;
+  this.tf_1 = 0.0;
+  this.uf_1 = 0.4;
+  this.vf_1 = new Long(0, 0);
+  this.wf_1 = new Int32Array(32);
+  this.xf_1 = -1;
 }
-protoOf(HardstyleStructure).eg = function () {
-  return this.td_1.equals(SongPart_DROP_getInstance()) && !this.ud_1.equals(DropKind_PENDING_getInstance());
+protoOf(HardstyleStructure).yf = function () {
+  return this.nd_1.equals(SongPart_DROP_getInstance()) && !this.od_1.equals(DropKind_PENDING_getInstance());
 };
-protoOf(HardstyleStructure).fg = function () {
-  return this.xf_1;
+protoOf(HardstyleStructure).zf = function () {
+  return this.rf_1;
 };
-protoOf(HardstyleStructure).pc = function (now) {
-  this.td_1 = SongPart_INTRO_getInstance();
-  this.ud_1 = DropKind_NONE_getInstance();
-  this.vd_1 = '';
-  this.wd_1 = new Long(0, 0);
-  this.xd_1 = new StructureHud();
-  this.zd_1 = now;
-  this.ae_1 = now;
-  this.re_1 = false;
-  this.se_1 = false;
-  this.te_1 = new Long(0, 0);
-  this.ff_1 = new Long(0, 0);
-  this.mf_1 = new Long(0, 0);
-  this.nf_1 = 0.0;
-  this.of_1 = 0.0;
-  this.lf_1 = new Long(0, 0);
-  this.hf_1 = null;
+protoOf(HardstyleStructure).jc = function (now) {
+  this.nd_1 = SongPart_INTRO_getInstance();
+  this.od_1 = DropKind_NONE_getInstance();
+  this.pd_1 = '';
+  this.qd_1 = new Long(0, 0);
+  this.rd_1 = new StructureHud();
+  this.td_1 = now;
+  this.ud_1 = now;
+  this.le_1 = false;
+  this.me_1 = false;
+  this.ne_1 = new Long(0, 0);
+  this.ze_1 = new Long(0, 0);
+  this.gf_1 = new Long(0, 0);
+  this.hf_1 = 0.0;
   this.if_1 = 0.0;
-  this.kf_1 = 0.0;
-  this.jf_1 = new Long(0, 0);
-  this.pf_1 = false;
-  this.qf_1 = false;
-  this.rf_1 = new Long(0, 0);
-  this.sf_1 = new Long(0, 0);
-  this.tf_1 = new Long(0, 0);
-  this.wf_1 = new Long(0, 0);
-  this.xf_1 = 0;
-  this.yf_1 = false;
-  this.zf_1 = 0.0;
-  this.ag_1 = 0.4;
-  this.bg_1 = new Long(0, 0);
-  fill(this.cg_1, 0);
-  this.dg_1 = -1;
-  this.qe_1 = new Long(0, 0);
-  this.ne_1 = 0.0;
-  this.ge_1 = 0.0;
-  this.he_1 = 0.0;
-  this.ie_1 = 0.0;
-  this.je_1 = new Long(0, 0);
+  this.ff_1 = new Long(0, 0);
+  this.bf_1 = null;
+  this.cf_1 = 0.0;
+  this.ef_1 = 0.0;
+  this.df_1 = new Long(0, 0);
+  this.jf_1 = false;
+  this.kf_1 = false;
+  this.lf_1 = new Long(0, 0);
+  this.mf_1 = new Long(0, 0);
+  this.nf_1 = new Long(0, 0);
+  this.qf_1 = new Long(0, 0);
+  this.rf_1 = 0;
+  this.sf_1 = false;
+  this.tf_1 = 0.0;
+  this.uf_1 = 0.4;
+  this.vf_1 = new Long(0, 0);
+  fill(this.wf_1, 0);
+  this.xf_1 = -1;
   this.ke_1 = new Long(0, 0);
+  this.he_1 = 0.0;
+  this.ae_1 = 0.0;
+  this.be_1 = 0.0;
+  this.ce_1 = 0.0;
+  this.de_1 = new Long(0, 0);
+  this.ee_1 = new Long(0, 0);
 };
-protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
+protoOf(HardstyleStructure).ag = function (f, now, positionMs, durationMs) {
   var tmp;
-  if (equalsLong(this.yd_1, new Long(0, 0))) {
+  if (equalsLong(this.sd_1, new Long(0, 0))) {
     tmp = 0.0;
   } else {
     // Inline function 'kotlin.Long.div' call
-    var this_0 = subtract(now, this.yd_1);
+    var this_0 = subtract(now, this.sd_1);
     var tmp$ret$0 = toNumber(this_0) / 1000.0;
     tmp = coerceIn_0(tmp$ret$0, 0.0, 0.2);
   }
   var dt = tmp;
-  this.yd_1 = now;
-  if (equalsLong(this.zd_1, new Long(0, 0))) {
-    this.zd_1 = now;
-    this.ae_1 = now;
+  this.sd_1 = now;
+  if (equalsLong(this.td_1, new Long(0, 0))) {
+    this.td_1 = now;
+    this.ud_1 = now;
   }
-  var subDb = db(this, f.fa_1);
-  var airDb = db(this, f.ea_1);
-  if (!this.re_1) {
-    this.be_1 = subDb;
-    this.ce_1 = subDb;
-    this.de_1 = subDb;
-    this.ee_1 = airDb;
-    this.fe_1 = airDb;
-    this.le_1 = subDb;
-    this.me_1 = subDb;
-    this.he_1 = f.la_1;
-    this.ie_1 = f.la_1;
-    this.re_1 = true;
-    this.ze_1 = subDb;
-    this.af_1 = airDb;
-    this.bf_1 = db(this, f.ga_1);
-    this.cf_1 = this.ze_1;
-    this.df_1 = this.af_1;
-    this.ef_1 = this.bf_1;
+  var subDb = db(this, f.z9_1);
+  var airDb = db(this, f.y9_1);
+  if (!this.le_1) {
+    this.vd_1 = subDb;
+    this.wd_1 = subDb;
+    this.xd_1 = subDb;
+    this.yd_1 = airDb;
+    this.zd_1 = airDb;
+    this.fe_1 = subDb;
+    this.ge_1 = subDb;
+    this.be_1 = f.fa_1;
+    this.ce_1 = f.fa_1;
+    this.le_1 = true;
+    this.te_1 = subDb;
+    this.ue_1 = airDb;
+    this.ve_1 = db(this, f.aa_1);
+    this.we_1 = this.te_1;
+    this.xe_1 = this.ue_1;
+    this.ye_1 = this.ve_1;
   }
-  if (!this.se_1 && compare(subtract(now, this.zd_1), new Long(1500, 0)) >= 0 && compare(positionMs, new Long(0, 0)) >= 0) {
-    this.se_1 = true;
-    if (compare(subtract(positionMs, subtract(now, this.zd_1)), new Long(30000, 0)) > 0) {
-      this.qf_1 = true;
-      this.pf_1 = true;
+  if (!this.me_1 && compare(subtract(now, this.td_1), new Long(1500, 0)) >= 0 && compare(positionMs, new Long(0, 0)) >= 0) {
+    this.me_1 = true;
+    if (compare(subtract(positionMs, subtract(now, this.td_1)), new Long(30000, 0)) > 0) {
+      this.kf_1 = true;
+      this.jf_1 = true;
     }
   }
-  this.be_1 = update$ema(dt, this.be_1, subDb, 0.25);
-  this.ce_1 = update$ema(dt, this.ce_1, subDb, 1.0);
-  this.de_1 = update$ema(dt, this.de_1, subDb, 8.0);
+  this.vd_1 = update$ema(dt, this.vd_1, subDb, 0.25);
+  this.wd_1 = update$ema(dt, this.wd_1, subDb, 1.0);
+  this.xd_1 = update$ema(dt, this.xd_1, subDb, 8.0);
   var tmp_0 = this;
-  var tmp0 = this.ce_1;
+  var tmp0 = this.wd_1;
   // Inline function 'kotlin.math.max' call
-  var b = this.le_1 - dt * (6.0 / 25.0);
-  tmp_0.le_1 = Math.max(tmp0, b);
+  var b = this.fe_1 - dt * (6.0 / 25.0);
+  tmp_0.fe_1 = Math.max(tmp0, b);
   var tmp_1 = this;
-  var tmp0_0 = this.ce_1;
+  var tmp0_0 = this.wd_1;
   // Inline function 'kotlin.comparisons.minOf' call
-  var b_0 = this.me_1 + dt * 1.5;
-  tmp_1.me_1 = Math.min(tmp0_0, b_0);
-  this.ee_1 = update$ema(dt, this.ee_1, airDb, 1.0);
-  this.fe_1 = update$ema(dt, this.fe_1, airDb, 8.0);
-  this.ge_1 = update$ema(dt, this.ge_1, f.w9_1, 1.0);
-  this.ze_1 = update$ema(dt, this.ze_1, subDb, 2.0);
-  this.af_1 = update$ema(dt, this.af_1, airDb, 2.0);
-  this.bf_1 = update$ema(dt, this.bf_1, db(this, f.ga_1), 2.0);
+  var b_0 = this.ge_1 + dt * 1.5;
+  tmp_1.ge_1 = Math.min(tmp0_0, b_0);
+  this.yd_1 = update$ema(dt, this.yd_1, airDb, 1.0);
+  this.zd_1 = update$ema(dt, this.zd_1, airDb, 8.0);
+  this.ae_1 = update$ema(dt, this.ae_1, f.q9_1, 1.0);
+  this.te_1 = update$ema(dt, this.te_1, subDb, 2.0);
+  this.ue_1 = update$ema(dt, this.ue_1, airDb, 2.0);
+  this.ve_1 = update$ema(dt, this.ve_1, db(this, f.aa_1), 2.0);
   var fall = dt * 0.05;
   var tmp_2 = this;
-  var tmp0_1 = this.ze_1;
+  var tmp0_1 = this.te_1;
   // Inline function 'kotlin.math.max' call
-  var b_1 = this.cf_1 - fall;
-  tmp_2.cf_1 = Math.max(tmp0_1, b_1);
+  var b_1 = this.we_1 - fall;
+  tmp_2.we_1 = Math.max(tmp0_1, b_1);
   var tmp_3 = this;
-  var tmp0_2 = this.af_1;
+  var tmp0_2 = this.ue_1;
   // Inline function 'kotlin.math.max' call
-  var b_2 = this.df_1 - fall;
-  tmp_3.df_1 = Math.max(tmp0_2, b_2);
+  var b_2 = this.xe_1 - fall;
+  tmp_3.xe_1 = Math.max(tmp0_2, b_2);
   var tmp_4 = this;
-  var tmp0_3 = this.bf_1;
+  var tmp0_3 = this.ve_1;
   // Inline function 'kotlin.math.max' call
-  var b_3 = this.ef_1 - fall;
-  tmp_4.ef_1 = Math.max(tmp0_3, b_3);
-  this.nf_1 = (this.af_1 - this.df_1 + (this.bf_1 - this.ef_1)) / 2.0;
-  this.of_1 = this.ze_1 - this.cf_1;
-  var warmedUp = compare(subtract(now, this.zd_1), new Long(20000, 0)) > 0;
-  var print = this.gf_1;
-  if (!(print == null) && PartyTuning_getInstance().sd_1 && f.t9_1.m() === print.length) {
-    var tmp0_elvis_lhs = this.hf_1;
+  var b_3 = this.ye_1 - fall;
+  tmp_4.ye_1 = Math.max(tmp0_3, b_3);
+  this.hf_1 = (this.ue_1 - this.xe_1 + (this.ve_1 - this.ye_1)) / 2.0;
+  this.if_1 = this.te_1 - this.we_1;
+  var warmedUp = compare(subtract(now, this.td_1), new Long(20000, 0)) > 0;
+  var print = this.af_1;
+  if (!(print == null) && PartyTuning_getInstance().md_1 && f.n9_1.m() === print.length) {
+    var tmp0_elvis_lhs = this.bf_1;
     var tmp_5;
     if (tmp0_elvis_lhs == null) {
       // Inline function 'kotlin.also' call
       var this_1 = new Float32Array(print.length);
-      this.hf_1 = this_1;
+      this.bf_1 = this_1;
       tmp_5 = this_1;
     } else {
       tmp_5 = tmp0_elvis_lhs;
@@ -6360,7 +6343,7 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
       do {
         var i = inductionVariable;
         inductionVariable = inductionVariable + 1 | 0;
-        e[i] = e[i] + (f.t9_1.n(i) - e[i]) * a;
+        e[i] = e[i] + (f.n9_1.n(i) - e[i]) * a;
         d = d + e[i] * print[i];
         na = na + e[i] * e[i];
         nb = nb + print[i] * print[i];
@@ -6378,140 +6361,140 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
     var like = tmp_6;
     var tmp_8 = this;
     var tmp_9;
-    if (this.if_1 === 0.0) {
+    if (this.cf_1 === 0.0) {
       tmp_9 = like;
     } else {
-      var tmp_10 = this.if_1;
-      var tmp_11 = like - this.if_1;
+      var tmp_10 = this.cf_1;
+      var tmp_11 = like - this.cf_1;
       // Inline function 'kotlin.math.exp' call
       var x_1 = -dt / 30.0;
       tmp_9 = tmp_10 + tmp_11 * (1.0 - Math.exp(x_1));
     }
-    tmp_8.if_1 = tmp_9;
-    this.kf_1 = like - this.if_1;
+    tmp_8.cf_1 = tmp_9;
+    this.ef_1 = like - this.cf_1;
   }
-  var printOk = !(print == null) && PartyTuning_getInstance().sd_1 && warmedUp;
-  this.he_1 = update$ema(dt, this.he_1, f.la_1, 1.0);
-  this.ie_1 = update$ema(dt, this.ie_1, f.la_1, 8.0);
-  var kickHit = f.o9_1 > 0.95 && this.pe_1 <= 0.95;
-  var snareHit = f.y9_1 > 0.95 && this.oe_1 <= 0.95;
-  this.pe_1 = f.o9_1;
-  this.oe_1 = f.y9_1;
+  var printOk = !(print == null) && PartyTuning_getInstance().md_1 && warmedUp;
+  this.be_1 = update$ema(dt, this.be_1, f.fa_1, 1.0);
+  this.ce_1 = update$ema(dt, this.ce_1, f.fa_1, 8.0);
+  var kickHit = f.i9_1 > 0.95 && this.je_1 <= 0.95;
+  var snareHit = f.s9_1 > 0.95 && this.ie_1 <= 0.95;
+  this.je_1 = f.i9_1;
+  this.ie_1 = f.s9_1;
   if (kickHit)
-    this.qe_1 = now;
+    this.ke_1 = now;
   var tmp_12 = this;
-  var tmp_13 = this.ne_1;
+  var tmp_13 = this.he_1;
   // Inline function 'kotlin.math.exp' call
   var x_2 = -dt / 2.0;
-  tmp_12.ne_1 = tmp_13 * Math.exp(x_2) + (snareHit ? 1.0 : 0.0) / 2.0;
+  tmp_12.he_1 = tmp_13 * Math.exp(x_2) + (snareHit ? 1.0 : 0.0) / 2.0;
   var tmp_14;
-  var containsArg = f.x9_1;
+  var containsArg = f.r9_1;
   if (100.0 <= containsArg ? containsArg <= 260.0 : false) {
-    tmp_14 = 240000.0 / f.x9_1;
+    tmp_14 = 240000.0 / f.r9_1;
   } else {
     tmp_14 = 1600.0;
   }
   var barMs = tmp_14;
-  this.xe_1 = barMs;
-  var forced = this.ve_1 || compare(now, this.te_1) < 0;
-  this.we_1 = (!this.ve_1 && compare(now, this.te_1) < 0);
-  var subRel = this.ce_1 - this.de_1;
-  var subHitRel = this.be_1 - this.de_1;
-  var airTrend = this.ee_1 - this.fe_1;
+  this.re_1 = barMs;
+  var forced = this.pe_1 || compare(now, this.ne_1) < 0;
+  this.qe_1 = (!this.pe_1 && compare(now, this.ne_1) < 0);
+  var subRel = this.wd_1 - this.xd_1;
+  var subHitRel = this.vd_1 - this.xd_1;
+  var airTrend = this.yd_1 - this.zd_1;
   var songFraction = compare(durationMs, new Long(0, 0)) > 0 && compare(positionMs, new Long(0, 0)) >= 0 ? toNumber(positionMs) / toNumber(durationMs) : -1.0;
-  this.ye_1 = songFraction;
+  this.se_1 = songFraction;
   var remainingMs = compare(durationMs, new Long(0, 0)) > 0 && compare(positionMs, new Long(0, 0)) >= 0 ? subtract(durationMs, positionMs) : new Long(-1, -1);
-  var kickGone = equalsLong(this.qe_1, new Long(0, 0)) || toNumber(subtract(now, this.qe_1)) > barMs;
-  if (!this.qf_1 && toNumber(subtract(now, this.zd_1)) > 32 * barMs)
-    this.qf_1 = true;
-  var riser = airTrend > 0.0 ? coerceIn_0((this.he_1 - this.ie_1) / 0.12, 0.0, 1.0) : 0.0;
-  var build = 0.4 * coerceIn_0(-subRel / 6.0, 0.0, 1.0) + 0.25 * coerceIn_0(airTrend / 4.0, 0.0, 1.0) + 0.15 * coerceIn_0((this.ne_1 - 1.0) / 3.0, 0.0, 1.0) + 0.2 * riser;
-  var buildEvidence = build >= 0.55 && subRel < -3.0 && (airTrend > 1.5 || this.ne_1 > 2.0 || riser > 0.5);
+  var kickGone = equalsLong(this.ke_1, new Long(0, 0)) || toNumber(subtract(now, this.ke_1)) > barMs;
+  if (!this.kf_1 && toNumber(subtract(now, this.td_1)) > 32 * barMs)
+    this.kf_1 = true;
+  var riser = airTrend > 0.0 ? coerceIn_0((this.be_1 - this.ce_1) / 0.12, 0.0, 1.0) : 0.0;
+  var build = 0.4 * coerceIn_0(-subRel / 6.0, 0.0, 1.0) + 0.25 * coerceIn_0(airTrend / 4.0, 0.0, 1.0) + 0.15 * coerceIn_0((this.he_1 - 1.0) / 3.0, 0.0, 1.0) + 0.2 * riser;
+  var buildEvidence = build >= 0.55 && subRel < -3.0 && (airTrend > 1.5 || this.he_1 > 2.0 || riser > 0.5);
   if (buildEvidence) {
-    if (equalsLong(this.rf_1, new Long(0, 0)))
-      this.rf_1 = now;
-    this.sf_1 = new Long(0, 0);
+    if (equalsLong(this.lf_1, new Long(0, 0)))
+      this.lf_1 = now;
+    this.mf_1 = new Long(0, 0);
   } else {
-    if (equalsLong(this.sf_1, new Long(0, 0)))
-      this.sf_1 = now;
-    if (compare(subtract(now, this.sf_1), new Long(1000, 0)) > 0)
-      this.rf_1 = new Long(0, 0);
+    if (equalsLong(this.mf_1, new Long(0, 0)))
+      this.mf_1 = now;
+    if (compare(subtract(now, this.mf_1), new Long(1000, 0)) > 0)
+      this.lf_1 = new Long(0, 0);
   }
-  if (this.td_1.z_1 === 4) {
-    if (!forced && this.ud_1.equals(DropKind_PENDING_getInstance()) && toNumber(subtract(now, this.tf_1)) >= barMs) {
-      var atLoudLevel = this.ce_1 >= this.le_1 - 3.0 && !kickGone && this.ce_1 - this.uf_1 >= 1.5;
-      var fullEnough = !warmedUp || (this.nf_1 >= PartyTuning_getInstance().nd_1 && this.of_1 >= PartyTuning_getInstance().pd_1);
+  if (this.nd_1.z_1 === 4) {
+    if (!forced && this.od_1.equals(DropKind_PENDING_getInstance()) && toNumber(subtract(now, this.nf_1)) >= barMs) {
+      var atLoudLevel = this.wd_1 >= this.fe_1 - 3.0 && !kickGone && this.wd_1 - this.of_1 >= 1.5;
+      var fullEnough = !warmedUp || (this.hf_1 >= PartyTuning_getInstance().hd_1 && this.if_1 >= PartyTuning_getInstance().jd_1);
       if (!fullEnough) {
-        this.ud_1 = DropKind_NONE_getInstance();
-        this.me_1 = this.ce_1;
-        RaveLog_getInstance().nc('RaveGenre', fmt('ikke drop: diskant/vokal %.1f dB under toppen', [-this.nf_1]));
+        this.od_1 = DropKind_NONE_getInstance();
+        this.ge_1 = this.wd_1;
+        RaveLog_getInstance().hc('RaveGenre', fmt('ikke drop: diskant/vokal %.1f dB under toppen', [-this.hf_1]));
         enter(this, SongPart_BREAKDOWN_getInstance(), now, 'ikke fullt nok for drop');
-      } else if (this.ce_1 - this.uf_1 >= 3.0 || atLoudLevel || (printOk && !kickGone && this.kf_1 >= PartyTuning_getInstance().qd_1)) {
-        this.xf_1 = this.xf_1 + 1 | 0;
-        this.je_1 = this.tf_1;
-        this.pf_1 = false;
-        this.zf_1 = this.yf_1 ? 0.1 : 0.0;
-        this.yf_1 = false;
-        this.ud_1 = songFraction >= 0.6 ? DropKind_LAST_getInstance() : this.xf_1 === 1 ? DropKind_FIRST_getInstance() : DropKind_MIDDLE_getInstance();
-        show(this, this.ud_1.xc_1, now, true);
-        RaveLog_getInstance().nc('RaveGenre', fmt('ekte drop #' + this.xf_1 + ' \u2192 ' + this.ud_1.xc_1 + ' (%.0f%% ut, sub +%.1f dB)', [songFraction * 100.0, this.ce_1 - this.uf_1]));
+      } else if (this.wd_1 - this.of_1 >= 3.0 || atLoudLevel || (printOk && !kickGone && this.ef_1 >= PartyTuning_getInstance().kd_1)) {
+        this.rf_1 = this.rf_1 + 1 | 0;
+        this.de_1 = this.nf_1;
+        this.jf_1 = false;
+        this.tf_1 = this.sf_1 ? 0.1 : 0.0;
+        this.sf_1 = false;
+        this.od_1 = songFraction >= 0.6 ? DropKind_LAST_getInstance() : this.rf_1 === 1 ? DropKind_FIRST_getInstance() : DropKind_MIDDLE_getInstance();
+        show(this, this.od_1.rc_1, now, true);
+        RaveLog_getInstance().hc('RaveGenre', fmt('ekte drop #' + this.rf_1 + ' \u2192 ' + this.od_1.rc_1 + ' (%.0f%% ut, sub +%.1f dB)', [songFraction * 100.0, this.wd_1 - this.of_1]));
       } else {
-        this.yf_1 = true;
-        this.ud_1 = DropKind_NONE_getInstance();
-        if (f.ca_1 > 0.35 && this.ge_1 > 0.25) {
-          RaveLog_getInstance().nc('RaveGenre', fmt('ANTI-CLIMAX (sub bare +%.1f dB, screech %.2f)', [this.ce_1 - this.uf_1, f.ca_1]));
+        this.sf_1 = true;
+        this.od_1 = DropKind_NONE_getInstance();
+        if (f.w9_1 > 0.35 && this.ae_1 > 0.25) {
+          RaveLog_getInstance().hc('RaveGenre', fmt('ANTI-CLIMAX (sub bare +%.1f dB, screech %.2f)', [this.wd_1 - this.of_1, f.w9_1]));
           enter(this, SongPart_ANTI_CLIMAX_getInstance(), now, 'anti-climax');
         } else {
-          show(this, 'FAKE DROP', now, compare(subtract(now, this.ke_1), new Long(8000, 0)) > 0);
-          RaveLog_getInstance().nc('RaveGenre', fmt('FAKE DROP (sub bare +%.1f dB etter 1 takt)', [this.ce_1 - this.uf_1]));
+          show(this, 'FAKE DROP', now, compare(subtract(now, this.ee_1), new Long(8000, 0)) > 0);
+          RaveLog_getInstance().hc('RaveGenre', fmt('FAKE DROP (sub bare +%.1f dB etter 1 takt)', [this.wd_1 - this.of_1]));
           enter(this, kickGone ? SongPart_BREAKDOWN_getInstance() : SongPart_BUILDUP_getInstance(), now, 'fake drop');
         }
-        this.ke_1 = now;
-        this.me_1 = this.ce_1;
-        this.pf_1 = true;
+        this.ee_1 = now;
+        this.ge_1 = this.wd_1;
+        this.jf_1 = true;
       }
     }
-    if (!forced && this.td_1.equals(SongPart_DROP_getInstance()) && !this.ud_1.equals(DropKind_PENDING_getInstance())) {
-      if (this.ce_1 < this.vf_1 - 6.0 || kickGone) {
-        if (equalsLong(this.wf_1, new Long(0, 0)))
-          this.wf_1 = now;
+    if (!forced && this.nd_1.equals(SongPart_DROP_getInstance()) && !this.od_1.equals(DropKind_PENDING_getInstance())) {
+      if (this.wd_1 < this.pf_1 - 6.0 || kickGone) {
+        if (equalsLong(this.qf_1, new Long(0, 0)))
+          this.qf_1 = now;
       } else
-        this.wf_1 = new Long(0, 0);
-      if (compare(this.wf_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.wf_1)) >= barMs) {
-        this.ud_1 = DropKind_NONE_getInstance();
-        this.zf_1 = 0.0;
-        this.wf_1 = new Long(0, 0);
-        enter(this, kickGone ? SongPart_BREAKDOWN_getInstance() : compare(this.rf_1, new Long(0, 0)) > 0 ? SongPart_BUILDUP_getInstance() : SongPart_GROOVE_getInstance(), now, 'bassen borte i 1 takt');
-      } else if (compare(this.rf_1, new Long(0, 0)) > 0 && compare(subtract(now, this.rf_1), new Long(2000, 0)) >= 0) {
-        this.ud_1 = DropKind_NONE_getInstance();
-        this.zf_1 = 0.0;
-        this.wf_1 = new Long(0, 0);
+        this.qf_1 = new Long(0, 0);
+      if (compare(this.qf_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.qf_1)) >= barMs) {
+        this.od_1 = DropKind_NONE_getInstance();
+        this.tf_1 = 0.0;
+        this.qf_1 = new Long(0, 0);
+        enter(this, kickGone ? SongPart_BREAKDOWN_getInstance() : compare(this.lf_1, new Long(0, 0)) > 0 ? SongPart_BUILDUP_getInstance() : SongPart_GROOVE_getInstance(), now, 'bassen borte i 1 takt');
+      } else if (compare(this.lf_1, new Long(0, 0)) > 0 && compare(subtract(now, this.lf_1), new Long(2000, 0)) >= 0) {
+        this.od_1 = DropKind_NONE_getInstance();
+        this.tf_1 = 0.0;
+        this.qf_1 = new Long(0, 0);
         enter(this, SongPart_BUILDUP_getInstance(), now, 'build-up inni dropet');
       } else if (warmedUp) {
-        var buildSig = this.of_1 < PartyTuning_getInstance().ld_1 && this.nf_1 > PartyTuning_getInstance().md_1;
-        var unlike = printOk && PartyTuning_getInstance().rd_1 < 0.0 && this.kf_1 < PartyTuning_getInstance().rd_1;
-        var dull = this.nf_1 < PartyTuning_getInstance().jd_1 || unlike;
-        this.mf_1 = buildSig ? equalsLong(this.mf_1, new Long(0, 0)) ? now : this.mf_1 : new Long(0, 0);
-        this.ff_1 = dull ? equalsLong(this.ff_1, new Long(0, 0)) ? now : this.ff_1 : new Long(0, 0);
-        if (compare(this.mf_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.mf_1)) >= barMs) {
-          this.ud_1 = DropKind_NONE_getInstance();
-          this.zf_1 = 0.0;
-          this.mf_1 = new Long(0, 0);
-          this.ff_1 = new Long(0, 0);
+        var buildSig = this.if_1 < PartyTuning_getInstance().fd_1 && this.hf_1 > PartyTuning_getInstance().gd_1;
+        var unlike = printOk && PartyTuning_getInstance().ld_1 < 0.0 && this.ef_1 < PartyTuning_getInstance().ld_1;
+        var dull = this.hf_1 < PartyTuning_getInstance().dd_1 || unlike;
+        this.gf_1 = buildSig ? equalsLong(this.gf_1, new Long(0, 0)) ? now : this.gf_1 : new Long(0, 0);
+        this.ze_1 = dull ? equalsLong(this.ze_1, new Long(0, 0)) ? now : this.ze_1 : new Long(0, 0);
+        if (compare(this.gf_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.gf_1)) >= barMs) {
+          this.od_1 = DropKind_NONE_getInstance();
+          this.tf_1 = 0.0;
+          this.gf_1 = new Long(0, 0);
+          this.ze_1 = new Long(0, 0);
           enter(this, SongPart_BUILDUP_getInstance(), now, 'lite sub, full diskant');
-        } else if (compare(this.ff_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.ff_1)) >= PartyTuning_getInstance().kd_1 * barMs) {
-          this.ud_1 = DropKind_NONE_getInstance();
-          this.zf_1 = 0.0;
-          this.mf_1 = new Long(0, 0);
-          this.ff_1 = new Long(0, 0);
-          enter(this, SongPart_BREAKDOWN_getInstance(), now, fmt('diskant/vokal ned %.1f dB', [this.nf_1]));
+        } else if (compare(this.ze_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.ze_1)) >= PartyTuning_getInstance().ed_1 * barMs) {
+          this.od_1 = DropKind_NONE_getInstance();
+          this.tf_1 = 0.0;
+          this.gf_1 = new Long(0, 0);
+          this.ze_1 = new Long(0, 0);
+          enter(this, SongPart_BREAKDOWN_getInstance(), now, fmt('diskant/vokal ned %.1f dB', [this.hf_1]));
         }
       }
     }
   } else {
     var tmp_15;
-    if (compare(this.je_1, new Long(0, 0)) > 0) {
-      var tmp_16 = subtract(now, this.je_1);
+    if (compare(this.de_1, new Long(0, 0)) > 0) {
+      var tmp_16 = subtract(now, this.de_1);
       var tmp0_4 = new Long(16000, 0);
       // Inline function 'kotlin.comparisons.minOf' call
       var b_4 = numberToLong(8 * barMs);
@@ -6521,36 +6504,36 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
       tmp_15 = false;
     }
     var lockedOut = tmp_15;
-    var afterFake = compare(this.ke_1, new Long(0, 0)) > 0 && compare(subtract(now, this.ke_1), numberToLong(2 * barMs)) < 0;
-    var unprepared = !this.pf_1 && (this.td_1.equals(SongPart_INTRO_getInstance()) || this.td_1.equals(SongPart_GROOVE_getInstance()) || this.td_1.equals(SongPart_BREAKDOWN_getInstance()));
-    var introDropOk = unprepared && toNumber(subtract(now, this.zd_1)) > 16 * barMs;
-    var blockedByCorrection = this.ve_1 || (forced && !this.ue_1) || (compare(this.lf_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.lf_1)) < PartyTuning_getInstance().od_1 * barMs);
-    var mayDrop = !lockedOut && !afterFake && !blockedByCorrection && (this.pf_1 || introDropOk || this.td_1.equals(SongPart_BUILDUP_getInstance()) || this.td_1.equals(SongPart_BREAKDOWN_getInstance()) || this.td_1.equals(SongPart_VOCAL_getInstance()) || this.td_1.equals(SongPart_ANTI_CLIMAX_getInstance()));
-    var backFromDip = this.be_1 - this.me_1 >= 6.0 && this.be_1 >= this.le_1 - 3.0;
+    var afterFake = compare(this.ee_1, new Long(0, 0)) > 0 && compare(subtract(now, this.ee_1), numberToLong(2 * barMs)) < 0;
+    var unprepared = !this.jf_1 && (this.nd_1.equals(SongPart_INTRO_getInstance()) || this.nd_1.equals(SongPart_GROOVE_getInstance()) || this.nd_1.equals(SongPart_BREAKDOWN_getInstance()));
+    var introDropOk = unprepared && toNumber(subtract(now, this.td_1)) > 16 * barMs;
+    var blockedByCorrection = this.pe_1 || (forced && !this.oe_1) || (compare(this.ff_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.ff_1)) < PartyTuning_getInstance().id_1 * barMs);
+    var mayDrop = !lockedOut && !afterFake && !blockedByCorrection && (this.jf_1 || introDropOk || this.nd_1.equals(SongPart_BUILDUP_getInstance()) || this.nd_1.equals(SongPart_BREAKDOWN_getInstance()) || this.nd_1.equals(SongPart_VOCAL_getInstance()) || this.nd_1.equals(SongPart_ANTI_CLIMAX_getInstance()));
+    var backFromDip = this.vd_1 - this.ge_1 >= 6.0 && this.vd_1 >= this.fe_1 - 3.0;
     var hit = unprepared ? backFromDip : subHitRel >= 6.0 || backFromDip;
-    if (mayDrop && hit && f.fa_1 > 8.0 && compare(subtract(now, this.qe_1), new Long(300, 0)) < 0) {
-      this.tf_1 = now;
+    if (mayDrop && hit && f.z9_1 > 8.0 && compare(subtract(now, this.ke_1), new Long(300, 0)) < 0) {
+      this.nf_1 = now;
       var tmp_17 = this;
-      var tmp0_5 = this.de_1;
+      var tmp0_5 = this.xd_1;
       // Inline function 'kotlin.comparisons.minOf' call
-      var b_5 = this.me_1 + 3.0;
-      tmp_17.uf_1 = Math.min(tmp0_5, b_5);
-      this.vf_1 = this.be_1;
-      this.ud_1 = DropKind_PENDING_getInstance();
-      this.qf_1 = true;
-      this.te_1 = new Long(0, 0);
-      voteBoundary(this, f.ha_1);
+      var b_5 = this.ge_1 + 3.0;
+      tmp_17.of_1 = Math.min(tmp0_5, b_5);
+      this.pf_1 = this.vd_1;
+      this.od_1 = DropKind_PENDING_getInstance();
+      this.kf_1 = true;
+      this.ne_1 = new Long(0, 0);
+      voteBoundary(this, f.ba_1);
       enter(this, SongPart_DROP_getInstance(), now, fmt('sub +%.1f dB', [subHitRel]));
     } else {
-      var next = (compare(new Long(0, 0), remainingMs) <= 0 ? compare(remainingMs, numberToLong(16 * barMs)) <= 0 : false) && compare(subtract(now, this.zd_1), new Long(30000, 0)) > 0 ? SongPart_OUTRO_getInstance() : compare(this.rf_1, new Long(0, 0)) > 0 && compare(subtract(now, this.rf_1), new Long(2000, 0)) >= 0 ? SongPart_BUILDUP_getInstance() : this.td_1.equals(SongPart_BUILDUP_getInstance()) && compare(this.rf_1, new Long(0, 0)) > 0 ? SongPart_BUILDUP_getInstance() : this.pf_1 && (this.td_1.equals(SongPart_BUILDUP_getInstance()) || this.td_1.equals(SongPart_BREAKDOWN_getInstance()) || this.td_1.equals(SongPart_ANTI_CLIMAX_getInstance())) && f.ca_1 > 0.35 && subRel < -2.0 && !kickGone && this.ge_1 > 0.25 ? SongPart_ANTI_CLIMAX_getInstance() : kickGone && !this.td_1.equals(SongPart_INTRO_getInstance()) ? f.ga_1 > 3.0 && f.p9_1 > 0.08 ? SongPart_VOCAL_getInstance() : SongPart_BREAKDOWN_getInstance() : kickGone && this.td_1.equals(SongPart_INTRO_getInstance()) && compare(subtract(now, this.zd_1), new Long(8000, 0)) > 0 ? SongPart_BREAKDOWN_getInstance() : !this.qf_1 ? SongPart_INTRO_getInstance() : SongPart_BREAKDOWN_getInstance();
-      if (!forced && !next.equals(this.td_1) && compare(subtract(now, this.ae_1), numberToLong(barMs)) >= 0) {
+      var next = (compare(new Long(0, 0), remainingMs) <= 0 ? compare(remainingMs, numberToLong(16 * barMs)) <= 0 : false) && compare(subtract(now, this.td_1), new Long(30000, 0)) > 0 ? SongPart_OUTRO_getInstance() : compare(this.lf_1, new Long(0, 0)) > 0 && compare(subtract(now, this.lf_1), new Long(2000, 0)) >= 0 ? SongPart_BUILDUP_getInstance() : this.nd_1.equals(SongPart_BUILDUP_getInstance()) && compare(this.lf_1, new Long(0, 0)) > 0 ? SongPart_BUILDUP_getInstance() : this.jf_1 && (this.nd_1.equals(SongPart_BUILDUP_getInstance()) || this.nd_1.equals(SongPart_BREAKDOWN_getInstance()) || this.nd_1.equals(SongPart_ANTI_CLIMAX_getInstance())) && f.w9_1 > 0.35 && subRel < -2.0 && !kickGone && this.ae_1 > 0.25 ? SongPart_ANTI_CLIMAX_getInstance() : kickGone && !this.nd_1.equals(SongPart_INTRO_getInstance()) ? f.aa_1 > 3.0 && f.j9_1 > 0.08 ? SongPart_VOCAL_getInstance() : SongPart_BREAKDOWN_getInstance() : kickGone && this.nd_1.equals(SongPart_INTRO_getInstance()) && compare(subtract(now, this.td_1), new Long(8000, 0)) > 0 ? SongPart_BREAKDOWN_getInstance() : !this.kf_1 ? SongPart_INTRO_getInstance() : SongPart_BREAKDOWN_getInstance();
+      if (!forced && !next.equals(this.nd_1) && compare(subtract(now, this.ud_1), numberToLong(barMs)) >= 0) {
         enter(this, next, now, 'takt-bevis');
         if (next.equals(SongPart_BREAKDOWN_getInstance()) && !kickGone)
-          this.pf_1 = false;
+          this.jf_1 = false;
       }
     }
   }
-  var tmp0_6 = get_indices(this.cg_1);
+  var tmp0_6 = get_indices(this.wf_1);
   var tmp$ret$14;
   $l$block_0: {
     // Inline function 'kotlin.collections.maxByOrNull' call
@@ -6565,10 +6548,10 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
       break $l$block_0;
     }
     var it = maxElem;
-    var maxValue = this.cg_1[it];
+    var maxValue = this.wf_1[it];
     do {
       var e_0 = iterator.l();
-      var v = this.cg_1[e_0];
+      var v = this.wf_1[e_0];
       if (compareTo(maxValue, v) < 0) {
         maxElem = e_0;
         maxValue = v;
@@ -6579,24 +6562,24 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
   }
   var tmp2_elvis_lhs = tmp$ret$14;
   var phase = tmp2_elvis_lhs == null ? 0 : tmp2_elvis_lhs;
-  var pos = (((f.ha_1 - phase | 0) % 32 | 0) + 32 | 0) % 32 | 0;
+  var pos = (((f.ba_1 - phase | 0) % 32 | 0) + 32 | 0) % 32 | 0;
   var barInPhrase = (pos / 4 | 0) + 1 | 0;
   // Inline function 'kotlin.floorDiv' call
-  var this_2 = f.ha_1 - phase | 0;
+  var this_2 = f.ba_1 - phase | 0;
   var q = this_2 / 32 | 0;
   if ((this_2 ^ 32) < 0 && !(imul_0(q, 32) === this_2)) {
     q = q - 1 | 0;
   }
   var phrase = q + 1 | 0;
   var tmp_18;
-  switch (this.td_1.z_1) {
+  switch (this.nd_1.z_1) {
     case 4:
       var tmp_19;
-      if (this.ud_1.equals(DropKind_PENDING_getInstance())) {
+      if (this.od_1.equals(DropKind_PENDING_getInstance())) {
         tmp_19 = 'DROP?';
       } else {
         // Inline function 'kotlin.text.ifBlank' call
-        var this_3 = this.ud_1.xc_1;
+        var this_3 = this.od_1.rc_1;
         var tmp_20;
         if (isBlank(this_3)) {
           tmp_20 = 'DROP';
@@ -6619,19 +6602,19 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
 
       // Inline function 'kotlin.js.asDynamic' call
 
-      tmp_18 = this.td_1.uc_1.toUpperCase();
+      tmp_18 = this.nd_1.oc_1.toUpperCase();
       break;
   }
   var partName = tmp_18;
-  this.xd_1 = new StructureHud(partName, barInPhrase, phrase, this.pf_1, subRel, airTrend, build, this.ge_1, f.ca_1, this.td_1.equals(SongPart_VOCAL_getInstance()), f.x9_1);
-  var bar = f.ha_1 / 4 | 0;
-  if (!(bar === this.dg_1)) {
-    this.dg_1 = bar;
-    RaveLog_getInstance().nc('RaveGenre', fmt('takt %d/8 frase %d | %s | sub %+.1f dB (treff %+.1f) diskant %+.1f dB build %.0f%% grit %.2f snare/s %.1f klar=%b', [barInPhrase, phrase, partName, subRel, subHitRel, airTrend, build * 100.0, this.ge_1, this.ne_1, this.pf_1]));
+  this.rd_1 = new StructureHud(partName, barInPhrase, phrase, this.jf_1, subRel, airTrend, build, this.ae_1, f.w9_1, this.nd_1.equals(SongPart_VOCAL_getInstance()), f.r9_1);
+  var bar = f.ba_1 / 4 | 0;
+  if (!(bar === this.xf_1)) {
+    this.xf_1 = bar;
+    RaveLog_getInstance().hc('RaveGenre', fmt('takt %d/8 frase %d | %s | sub %+.1f dB (treff %+.1f) diskant %+.1f dB build %.0f%% grit %.2f snare/s %.1f klar=%b', [barInPhrase, phrase, partName, subRel, subHitRel, airTrend, build * 100.0, this.ae_1, this.he_1, this.jf_1]));
   }
-  var boost = this.zf_1;
+  var boost = this.tf_1;
   var tmp_21;
-  switch (this.td_1.z_1) {
+  switch (this.nd_1.z_1) {
     case 0:
       tmp_21 = 0.4;
       break;
@@ -6644,7 +6627,7 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
       break;
     case 4:
       var tmp_22;
-      switch (this.ud_1.z_1) {
+      switch (this.od_1.z_1) {
         case 1:
           tmp_22 = 0.9;
           break;
@@ -6681,14 +6664,14 @@ protoOf(HardstyleStructure).gg = function (f, now, positionMs, durationMs) {
       break;
   }
   var target = tmp_21;
-  var rate = target > this.ag_1 && this.td_1.equals(SongPart_DROP_getInstance()) ? 0.05 : 0.6;
+  var rate = target > this.uf_1 && this.nd_1.equals(SongPart_DROP_getInstance()) ? 0.05 : 0.6;
   var tmp_23 = this;
-  var tmp_24 = this.ag_1;
-  var tmp_25 = target - this.ag_1;
+  var tmp_24 = this.uf_1;
+  var tmp_25 = target - this.uf_1;
   // Inline function 'kotlin.math.exp' call
   var x_3 = -dt / rate;
-  tmp_23.ag_1 = tmp_24 + tmp_25 * (1.0 - Math.exp(x_3));
-  return this.ag_1;
+  tmp_23.uf_1 = tmp_24 + tmp_25 * (1.0 - Math.exp(x_3));
+  return this.uf_1;
 };
 var static_init_called_3;
 function static_init_3() {
@@ -6708,85 +6691,85 @@ var HardSub_UPTEMPO_instance;
 var HardSub_FRENCHCORE_instance;
 function HardSub(name, ordinal, label, shake, strobe, spike, particles, screech) {
   Enum.call(this, name, ordinal);
-  this.jg_1 = label;
-  this.kg_1 = shake;
-  this.lg_1 = strobe;
-  this.mg_1 = spike;
-  this.ng_1 = particles;
-  this.og_1 = screech;
+  this.dg_1 = label;
+  this.eg_1 = shake;
+  this.fg_1 = strobe;
+  this.gg_1 = spike;
+  this.hg_1 = particles;
+  this.ig_1 = screech;
 }
 function HardSubDetector() {
-  this.pg_1 = HardSub_RAW_getInstance();
-  this.qg_1 = new Long(0, 0);
-  this.rg_1 = new Float32Array(12);
-  this.sg_1 = 0;
-  this.tg_1 = 0;
+  this.jg_1 = HardSub_RAW_getInstance();
+  this.kg_1 = new Long(0, 0);
+  this.lg_1 = new Float32Array(12);
+  this.mg_1 = 0;
+  this.ng_1 = 0;
+  this.og_1 = new Long(0, 0);
+  this.pg_1 = 0.0;
+  this.qg_1 = 0.0;
+  this.rg_1 = 0.0;
+  this.sg_1 = new Long(0, 0);
+  this.tg_1 = HardSub_RAW_getInstance();
   this.ug_1 = new Long(0, 0);
-  this.vg_1 = 0.0;
-  this.wg_1 = 0.0;
-  this.xg_1 = 0.0;
-  this.yg_1 = new Long(0, 0);
-  this.zg_1 = HardSub_RAW_getInstance();
-  this.ah_1 = new Long(0, 0);
-  this.bh_1 = false;
-  this.ch_1 = null;
+  this.vg_1 = false;
+  this.wg_1 = null;
 }
-protoOf(HardSubDetector).dh = function () {
-  this.sg_1 = 0;
-  this.tg_1 = 0;
-  this.vg_1 = 0.0;
-  this.wg_1 = 0.0;
-  this.bh_1 = false;
-  this.ch_1 = null;
+protoOf(HardSubDetector).xg = function () {
+  this.mg_1 = 0;
+  this.ng_1 = 0;
+  this.pg_1 = 0.0;
+  this.qg_1 = 0.0;
+  this.vg_1 = false;
+  this.wg_1 = null;
 };
-protoOf(HardSubDetector).rc = function (f, now) {
+protoOf(HardSubDetector).lc = function (f, now) {
   var tmp;
-  if (equalsLong(this.yg_1, new Long(0, 0))) {
+  if (equalsLong(this.sg_1, new Long(0, 0))) {
     tmp = 0.0;
   } else {
     // Inline function 'kotlin.Long.div' call
-    var this_0 = subtract(now, this.yg_1);
+    var this_0 = subtract(now, this.sg_1);
     var tmp$ret$0 = toNumber(this_0) / 1000.0;
     tmp = coerceIn_0(tmp$ret$0, 0.0, 0.2);
   }
   var dt = tmp;
-  this.yg_1 = now;
+  this.sg_1 = now;
   // Inline function 'kotlin.math.exp' call
   var x = -dt / 8.0;
   var d = Math.exp(x);
-  this.vg_1 = this.vg_1 * d + f.w9_1 * (1.0 - d);
-  this.wg_1 = this.wg_1 * d + f.ca_1 * (1.0 - d);
-  this.xg_1 = this.xg_1 * d + f.na_1 * (1.0 - d);
-  if (f.x9_1 > 0.0 && compare(subtract(now, this.ug_1), new Long(1000, 0)) >= 0) {
-    this.ug_1 = now;
-    this.rg_1[this.tg_1] = f.x9_1;
-    this.tg_1 = (this.tg_1 + 1 | 0) % this.rg_1.length | 0;
+  this.pg_1 = this.pg_1 * d + f.q9_1 * (1.0 - d);
+  this.qg_1 = this.qg_1 * d + f.w9_1 * (1.0 - d);
+  this.rg_1 = this.rg_1 * d + f.ha_1 * (1.0 - d);
+  if (f.r9_1 > 0.0 && compare(subtract(now, this.og_1), new Long(1000, 0)) >= 0) {
+    this.og_1 = now;
+    this.lg_1[this.ng_1] = f.r9_1;
+    this.ng_1 = (this.ng_1 + 1 | 0) % this.lg_1.length | 0;
     var tmp_0 = this;
-    var tmp0 = this.sg_1 + 1 | 0;
+    var tmp0 = this.mg_1 + 1 | 0;
     // Inline function 'kotlin.comparisons.minOf' call
-    var b = this.rg_1.length;
-    tmp_0.sg_1 = Math.min(tmp0, b);
+    var b = this.lg_1.length;
+    tmp_0.mg_1 = Math.min(tmp0, b);
   }
-  if (!(this.ch_1 == null))
-    return this.pg_1;
-  if (this.sg_1 < 5)
-    return this.pg_1;
-  var bpm = sorted(copyOf_1(this.rg_1, this.sg_1)).n(this.sg_1 / 2 | 0);
-  var guess = bpm >= 222.0 ? HardSub_FRENCHCORE_getInstance() : bpm >= 188.0 ? HardSub_UPTEMPO_getInstance() : bpm >= 162.0 ? HardSub_HARDCORE_getInstance() : this.xg_1 > 0.5 && this.vg_1 < 0.35 ? HardSub_EUPHORIC_getInstance() : this.vg_1 > 0.22 || this.wg_1 > 0.08 ? HardSub_RAW_getInstance() : HardSub_EUPHORIC_getInstance();
-  if (!guess.equals(this.zg_1)) {
-    this.zg_1 = guess;
-    this.ah_1 = now;
+  if (!(this.wg_1 == null))
+    return this.jg_1;
+  if (this.mg_1 < 5)
+    return this.jg_1;
+  var bpm = sorted(copyOf_1(this.lg_1, this.mg_1)).n(this.mg_1 / 2 | 0);
+  var guess = bpm >= 222.0 ? HardSub_FRENCHCORE_getInstance() : bpm >= 188.0 ? HardSub_UPTEMPO_getInstance() : bpm >= 162.0 ? HardSub_HARDCORE_getInstance() : this.rg_1 > 0.5 && this.pg_1 < 0.35 ? HardSub_EUPHORIC_getInstance() : this.pg_1 > 0.22 || this.qg_1 > 0.08 ? HardSub_RAW_getInstance() : HardSub_EUPHORIC_getInstance();
+  if (!guess.equals(this.tg_1)) {
+    this.tg_1 = guess;
+    this.ug_1 = now;
   }
-  var needed = this.bh_1 ? new Long(40000, 0) : new Long(12000, 0);
-  if (!this.zg_1.equals(this.pg_1) && compare(subtract(now, this.ah_1), needed) >= 0 || (!this.bh_1 && this.zg_1.equals(this.pg_1) && compare(subtract(now, this.ah_1), new Long(12000, 0)) >= 0)) {
-    this.bh_1 = true;
-    if (this.zg_1.equals(this.pg_1))
-      return this.pg_1;
-    this.pg_1 = this.zg_1;
-    this.qg_1 = now;
-    RaveLog_getInstance().nc('RaveGenre', fmt('undersjanger \u2192 ' + this.pg_1.jg_1 + ' (bpm=%.0f grit=%.2f screech=%.2f)', [bpm, this.vg_1, this.wg_1]));
+  var needed = this.vg_1 ? new Long(40000, 0) : new Long(12000, 0);
+  if (!this.tg_1.equals(this.jg_1) && compare(subtract(now, this.ug_1), needed) >= 0 || (!this.vg_1 && this.tg_1.equals(this.jg_1) && compare(subtract(now, this.ug_1), new Long(12000, 0)) >= 0)) {
+    this.vg_1 = true;
+    if (this.tg_1.equals(this.jg_1))
+      return this.jg_1;
+    this.jg_1 = this.tg_1;
+    this.kg_1 = now;
+    RaveLog_getInstance().hc('RaveGenre', fmt('undersjanger \u2192 ' + this.jg_1.dg_1 + ' (bpm=%.0f grit=%.2f screech=%.2f)', [bpm, this.pg_1, this.qg_1]));
   }
-  return this.pg_1;
+  return this.jg_1;
 };
 function blendFrames$l($t, x, y) {
   return x + (y - x) * $t;
@@ -6934,86 +6917,92 @@ function HardstyleFrame(bass, kick, highs, energy, burst, build, spectrum, highM
   vocalHit = vocalHit === VOID ? 0.0 : vocalHit;
   gritFx = gritFx === VOID ? 0.0 : gritFx;
   heavyFx = heavyFx === VOID ? 0.0 : heavyFx;
-  this.n9_1 = bass;
-  this.o9_1 = kick;
-  this.p9_1 = highs;
-  this.q9_1 = energy;
-  this.r9_1 = burst;
-  this.s9_1 = build;
-  this.t9_1 = spectrum;
-  this.u9_1 = highMotion;
-  this.v9_1 = heavy;
-  this.w9_1 = grit;
-  this.x9_1 = bpm;
-  this.y9_1 = snare;
-  this.z9_1 = crash;
-  this.aa_1 = sub;
-  this.ba_1 = level;
-  this.ca_1 = screech;
-  this.da_1 = bassLevel;
-  this.ea_1 = air;
-  this.fa_1 = subLevel;
-  this.ga_1 = presence;
-  this.ha_1 = beat;
-  this.ia_1 = beatAt;
-  this.ja_1 = beatPeriod;
-  this.ka_1 = beatConfidence;
-  this.la_1 = noise;
-  this.ma_1 = centroid;
-  this.na_1 = offbeat;
-  this.oa_1 = vocal;
-  this.pa_1 = vocalHit;
-  this.qa_1 = gritFx;
-  this.ra_1 = heavyFx;
+  this.h9_1 = bass;
+  this.i9_1 = kick;
+  this.j9_1 = highs;
+  this.k9_1 = energy;
+  this.l9_1 = burst;
+  this.m9_1 = build;
+  this.n9_1 = spectrum;
+  this.o9_1 = highMotion;
+  this.p9_1 = heavy;
+  this.q9_1 = grit;
+  this.r9_1 = bpm;
+  this.s9_1 = snare;
+  this.t9_1 = crash;
+  this.u9_1 = sub;
+  this.v9_1 = level;
+  this.w9_1 = screech;
+  this.x9_1 = bassLevel;
+  this.y9_1 = air;
+  this.z9_1 = subLevel;
+  this.aa_1 = presence;
+  this.ba_1 = beat;
+  this.ca_1 = beatAt;
+  this.da_1 = beatPeriod;
+  this.ea_1 = beatConfidence;
+  this.fa_1 = noise;
+  this.ga_1 = centroid;
+  this.ha_1 = offbeat;
+  this.ia_1 = vocal;
+  this.ja_1 = vocalHit;
+  this.ka_1 = gritFx;
+  this.la_1 = heavyFx;
 }
-protoOf(HardstyleFrame).eh = function (bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx) {
+protoOf(HardstyleFrame).yg = function (bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx) {
   return new HardstyleFrame(bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx);
 };
-protoOf(HardstyleFrame).fb = function (bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx, $super) {
-  bass = bass === VOID ? this.n9_1 : bass;
-  kick = kick === VOID ? this.o9_1 : kick;
-  highs = highs === VOID ? this.p9_1 : highs;
-  energy = energy === VOID ? this.q9_1 : energy;
-  burst = burst === VOID ? this.r9_1 : burst;
-  build = build === VOID ? this.s9_1 : build;
-  spectrum = spectrum === VOID ? this.t9_1 : spectrum;
-  highMotion = highMotion === VOID ? this.u9_1 : highMotion;
-  heavy = heavy === VOID ? this.v9_1 : heavy;
-  grit = grit === VOID ? this.w9_1 : grit;
-  bpm = bpm === VOID ? this.x9_1 : bpm;
-  snare = snare === VOID ? this.y9_1 : snare;
-  crash = crash === VOID ? this.z9_1 : crash;
-  sub = sub === VOID ? this.aa_1 : sub;
-  level = level === VOID ? this.ba_1 : level;
-  screech = screech === VOID ? this.ca_1 : screech;
-  bassLevel = bassLevel === VOID ? this.da_1 : bassLevel;
-  air = air === VOID ? this.ea_1 : air;
-  subLevel = subLevel === VOID ? this.fa_1 : subLevel;
-  presence = presence === VOID ? this.ga_1 : presence;
-  beat = beat === VOID ? this.ha_1 : beat;
-  beatAt = beatAt === VOID ? this.ia_1 : beatAt;
-  beatPeriod = beatPeriod === VOID ? this.ja_1 : beatPeriod;
-  beatConfidence = beatConfidence === VOID ? this.ka_1 : beatConfidence;
-  noise = noise === VOID ? this.la_1 : noise;
-  centroid = centroid === VOID ? this.ma_1 : centroid;
-  offbeat = offbeat === VOID ? this.na_1 : offbeat;
-  vocal = vocal === VOID ? this.oa_1 : vocal;
-  vocalHit = vocalHit === VOID ? this.pa_1 : vocalHit;
-  gritFx = gritFx === VOID ? this.qa_1 : gritFx;
-  heavyFx = heavyFx === VOID ? this.ra_1 : heavyFx;
-  return $super === VOID ? this.eh(bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx) : $super.eh.call(this, bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx);
+protoOf(HardstyleFrame).za = function (bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx, $super) {
+  bass = bass === VOID ? this.h9_1 : bass;
+  kick = kick === VOID ? this.i9_1 : kick;
+  highs = highs === VOID ? this.j9_1 : highs;
+  energy = energy === VOID ? this.k9_1 : energy;
+  burst = burst === VOID ? this.l9_1 : burst;
+  build = build === VOID ? this.m9_1 : build;
+  spectrum = spectrum === VOID ? this.n9_1 : spectrum;
+  highMotion = highMotion === VOID ? this.o9_1 : highMotion;
+  heavy = heavy === VOID ? this.p9_1 : heavy;
+  grit = grit === VOID ? this.q9_1 : grit;
+  bpm = bpm === VOID ? this.r9_1 : bpm;
+  snare = snare === VOID ? this.s9_1 : snare;
+  crash = crash === VOID ? this.t9_1 : crash;
+  sub = sub === VOID ? this.u9_1 : sub;
+  level = level === VOID ? this.v9_1 : level;
+  screech = screech === VOID ? this.w9_1 : screech;
+  bassLevel = bassLevel === VOID ? this.x9_1 : bassLevel;
+  air = air === VOID ? this.y9_1 : air;
+  subLevel = subLevel === VOID ? this.z9_1 : subLevel;
+  presence = presence === VOID ? this.aa_1 : presence;
+  beat = beat === VOID ? this.ba_1 : beat;
+  beatAt = beatAt === VOID ? this.ca_1 : beatAt;
+  beatPeriod = beatPeriod === VOID ? this.da_1 : beatPeriod;
+  beatConfidence = beatConfidence === VOID ? this.ea_1 : beatConfidence;
+  noise = noise === VOID ? this.fa_1 : noise;
+  centroid = centroid === VOID ? this.ga_1 : centroid;
+  offbeat = offbeat === VOID ? this.ha_1 : offbeat;
+  vocal = vocal === VOID ? this.ia_1 : vocal;
+  vocalHit = vocalHit === VOID ? this.ja_1 : vocalHit;
+  gritFx = gritFx === VOID ? this.ka_1 : gritFx;
+  heavyFx = heavyFx === VOID ? this.la_1 : heavyFx;
+  return $super === VOID ? this.yg(bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx) : $super.yg.call(this, bass, kick, highs, energy, burst, build, spectrum, highMotion, heavy, grit, bpm, snare, crash, sub, level, screech, bassLevel, air, subLevel, presence, beat, beatAt, beatPeriod, beatConfidence, noise, centroid, offbeat, vocal, vocalHit, gritFx, heavyFx);
 };
 protoOf(HardstyleFrame).toString = function () {
-  return 'HardstyleFrame(bass=' + this.n9_1 + ', kick=' + this.o9_1 + ', highs=' + this.p9_1 + ', energy=' + this.q9_1 + ', burst=' + this.r9_1 + ', build=' + this.s9_1 + ', spectrum=' + toString_1(this.t9_1) + ', highMotion=' + this.u9_1 + ', heavy=' + this.v9_1 + ', grit=' + this.w9_1 + ', bpm=' + this.x9_1 + ', snare=' + this.y9_1 + ', crash=' + this.z9_1 + ', sub=' + this.aa_1 + ', level=' + this.ba_1 + ', screech=' + this.ca_1 + ', bassLevel=' + this.da_1 + ', air=' + this.ea_1 + ', subLevel=' + this.fa_1 + ', presence=' + this.ga_1 + ', beat=' + this.ha_1 + ', beatAt=' + this.ia_1.toString() + ', beatPeriod=' + this.ja_1 + ', beatConfidence=' + this.ka_1 + ', noise=' + this.la_1 + ', centroid=' + this.ma_1 + ', offbeat=' + this.na_1 + ', vocal=' + this.oa_1 + ', vocalHit=' + this.pa_1 + ', gritFx=' + this.qa_1 + ', heavyFx=' + this.ra_1 + ')';
+  return 'HardstyleFrame(bass=' + this.h9_1 + ', kick=' + this.i9_1 + ', highs=' + this.j9_1 + ', energy=' + this.k9_1 + ', burst=' + this.l9_1 + ', build=' + this.m9_1 + ', spectrum=' + toString_1(this.n9_1) + ', highMotion=' + this.o9_1 + ', heavy=' + this.p9_1 + ', grit=' + this.q9_1 + ', bpm=' + this.r9_1 + ', snare=' + this.s9_1 + ', crash=' + this.t9_1 + ', sub=' + this.u9_1 + ', level=' + this.v9_1 + ', screech=' + this.w9_1 + ', bassLevel=' + this.x9_1 + ', air=' + this.y9_1 + ', subLevel=' + this.z9_1 + ', presence=' + this.aa_1 + ', beat=' + this.ba_1 + ', beatAt=' + this.ca_1.toString() + ', beatPeriod=' + this.da_1 + ', beatConfidence=' + this.ea_1 + ', noise=' + this.fa_1 + ', centroid=' + this.ga_1 + ', offbeat=' + this.ha_1 + ', vocal=' + this.ia_1 + ', vocalHit=' + this.ja_1 + ', gritFx=' + this.ka_1 + ', heavyFx=' + this.la_1 + ')';
 };
 protoOf(HardstyleFrame).hashCode = function () {
-  var result = getNumberHashCode(this.n9_1);
+  var result = getNumberHashCode(this.h9_1);
+  result = imul_0(result, 31) + getNumberHashCode(this.i9_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.j9_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.k9_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.l9_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.m9_1) | 0;
+  result = imul_0(result, 31) + hashCode_0(this.n9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.o9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.p9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.q9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.r9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.s9_1) | 0;
-  result = imul_0(result, 31) + hashCode_0(this.t9_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.t9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.u9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.v9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.w9_1) | 0;
@@ -7021,29 +7010,35 @@ protoOf(HardstyleFrame).hashCode = function () {
   result = imul_0(result, 31) + getNumberHashCode(this.y9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.z9_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.aa_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.ba_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.ca_1) | 0;
+  result = imul_0(result, 31) + this.ba_1 | 0;
+  result = imul_0(result, 31) + this.ca_1.hashCode() | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.da_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.ea_1) | 0;
+  result = imul_0(result, 31) + this.ea_1 | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.fa_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.ga_1) | 0;
-  result = imul_0(result, 31) + this.ha_1 | 0;
-  result = imul_0(result, 31) + this.ia_1.hashCode() | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.ha_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.ia_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.ja_1) | 0;
-  result = imul_0(result, 31) + this.ka_1 | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.ka_1) | 0;
   result = imul_0(result, 31) + getNumberHashCode(this.la_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.ma_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.na_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.oa_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.pa_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.qa_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.ra_1) | 0;
   return result;
 };
 protoOf(HardstyleFrame).equals = function (other) {
   if (this === other)
     return true;
   if (!(other instanceof HardstyleFrame))
+    return false;
+  if (!equals(this.h9_1, other.h9_1))
+    return false;
+  if (!equals(this.i9_1, other.i9_1))
+    return false;
+  if (!equals(this.j9_1, other.j9_1))
+    return false;
+  if (!equals(this.k9_1, other.k9_1))
+    return false;
+  if (!equals(this.l9_1, other.l9_1))
+    return false;
+  if (!equals(this.m9_1, other.m9_1))
     return false;
   if (!equals(this.n9_1, other.n9_1))
     return false;
@@ -7073,46 +7068,34 @@ protoOf(HardstyleFrame).equals = function (other) {
     return false;
   if (!equals(this.aa_1, other.aa_1))
     return false;
-  if (!equals(this.ba_1, other.ba_1))
+  if (!(this.ba_1 === other.ba_1))
     return false;
-  if (!equals(this.ca_1, other.ca_1))
+  if (!equalsLong(this.ca_1, other.ca_1))
     return false;
   if (!equals(this.da_1, other.da_1))
     return false;
-  if (!equals(this.ea_1, other.ea_1))
+  if (!(this.ea_1 === other.ea_1))
     return false;
   if (!equals(this.fa_1, other.fa_1))
     return false;
   if (!equals(this.ga_1, other.ga_1))
     return false;
-  if (!(this.ha_1 === other.ha_1))
+  if (!equals(this.ha_1, other.ha_1))
     return false;
-  if (!equalsLong(this.ia_1, other.ia_1))
+  if (!equals(this.ia_1, other.ia_1))
     return false;
   if (!equals(this.ja_1, other.ja_1))
     return false;
-  if (!(this.ka_1 === other.ka_1))
+  if (!equals(this.ka_1, other.ka_1))
     return false;
   if (!equals(this.la_1, other.la_1))
-    return false;
-  if (!equals(this.ma_1, other.ma_1))
-    return false;
-  if (!equals(this.na_1, other.na_1))
-    return false;
-  if (!equals(this.oa_1, other.oa_1))
-    return false;
-  if (!equals(this.pa_1, other.pa_1))
-    return false;
-  if (!equals(this.qa_1, other.qa_1))
-    return false;
-  if (!equals(this.ra_1, other.ra_1))
     return false;
   return true;
 };
 function forEffects(_this__u8e3s4) {
-  var tmp0_grit = _this__u8e3s4.qa_1;
-  var tmp1_heavy = _this__u8e3s4.ra_1;
-  return _this__u8e3s4.fb(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, tmp1_heavy, tmp0_grit);
+  var tmp0_grit = _this__u8e3s4.ka_1;
+  var tmp1_heavy = _this__u8e3s4.la_1;
+  return _this__u8e3s4.za(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, tmp1_heavy, tmp0_grit);
 }
 function accept$smooth(dt, old, target, seconds) {
   var tmp = target - old;
@@ -7139,39 +7122,39 @@ function accept$heavyFrom(norm, lift, loudRel, g) {
   return coerceIn_0((norm * norm * (0.4 * g + 0.15 * lift + 0.25 * loudRel + 0.2 * norm) - 0.12) / 0.4, 0.0, 1.0);
 }
 function HardstyleAudio() {
-  this.fh_1 = new HardstyleSpectrum();
-  this.gh_1 = new DisplaySpectrum();
-  this.hh_1 = 8.0;
+  this.zg_1 = new HardstyleSpectrum();
+  this.ah_1 = new DisplaySpectrum();
+  this.bh_1 = 8.0;
+  this.ch_1 = 0.0;
+  this.dh_1 = 0.0;
+  this.eh_1 = new Long(0, 0);
+  this.fh_1 = new Long(-1000, -1);
+  this.gh_1 = new Long(-5000, -1);
+  this.hh_1 = 0.0;
   this.ih_1 = 0.0;
   this.jh_1 = 0.0;
-  this.kh_1 = new Long(0, 0);
-  this.lh_1 = new Long(-1000, -1);
-  this.mh_1 = new Long(-5000, -1);
+  this.kh_1 = 0.0;
+  this.lh_1 = 0.0;
+  this.mh_1 = new Long(-1000, -1);
   this.nh_1 = 0.0;
   this.oh_1 = 0.0;
-  this.ph_1 = 0.0;
+  this.ph_1 = new Long(-1000, -1);
   this.qh_1 = 0.0;
   this.rh_1 = 0.0;
-  this.sh_1 = new Long(-1000, -1);
+  this.sh_1 = 0.0;
   this.th_1 = 0.0;
-  this.uh_1 = 0.0;
-  this.vh_1 = new Long(-1000, -1);
+  this.uh_1 = false;
+  this.vh_1 = 0.0;
   this.wh_1 = 0.0;
   this.xh_1 = 0.0;
-  this.yh_1 = 0.0;
-  this.zh_1 = 0.0;
-  this.ai_1 = false;
-  this.bi_1 = 0.0;
-  this.ci_1 = 0.0;
-  this.di_1 = 0.0;
-  this.ei_1 = new Long(-1000, -1);
-  this.fi_1 = new BeatTracker();
-  this.gi_1 = 0.0;
-  this.hi_1 = new Long(-1000, -1);
-  this.ii_1 = new HardstyleFrame();
+  this.yh_1 = new Long(-1000, -1);
+  this.zh_1 = new BeatTracker();
+  this.ai_1 = 0.0;
+  this.bi_1 = new Long(-1000, -1);
+  this.ci_1 = new HardstyleFrame();
 }
-protoOf(HardstyleAudio).ji = function (into) {
-  var tmp0 = this.gh_1.z8_1;
+protoOf(HardstyleAudio).di = function (into) {
+  var tmp0 = this.ah_1.t8_1;
   // Inline function 'kotlin.comparisons.minOf' call
   var a = into.length;
   // Inline function 'kotlin.collections.copyInto' call
@@ -7182,43 +7165,43 @@ protoOf(HardstyleAudio).ji = function (into) {
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   arrayCopy(tmp, into, 0, 0, endIndex);
-  return this.gh_1.a9_1;
+  return this.ah_1.u8_1;
 };
-protoOf(HardstyleAudio).h9 = function () {
-  this.fh_1.h9();
-  this.gh_1.h9();
-  this.hh_1 = 8.0;
+protoOf(HardstyleAudio).b9 = function () {
+  this.zg_1.b9();
+  this.ah_1.b9();
+  this.bh_1 = 8.0;
+  this.ch_1 = 0.0;
+  this.dh_1 = 0.0;
+  this.eh_1 = new Long(0, 0);
+  this.fh_1 = new Long(-1000, -1);
+  this.gh_1 = new Long(-5000, -1);
+  this.hh_1 = 0.0;
   this.ih_1 = 0.0;
   this.jh_1 = 0.0;
-  this.kh_1 = new Long(0, 0);
-  this.lh_1 = new Long(-1000, -1);
-  this.mh_1 = new Long(-5000, -1);
-  this.nh_1 = 0.0;
-  this.oh_1 = 0.0;
-  this.ph_1 = 0.0;
-  this.ci_1 = 0.0;
-  this.di_1 = 0.0;
-  this.ei_1 = new Long(-1000, -1);
-  this.qh_1 = 0.0;
-  this.rh_1 = 0.0;
-  this.sh_1 = new Long(-1000, -1);
-  this.th_1 = 0.0;
-  this.uh_1 = 0.0;
-  this.vh_1 = new Long(-1000, -1);
   this.wh_1 = 0.0;
   this.xh_1 = 0.0;
-  this.yh_1 = 0.0;
-  this.zh_1 = 0.0;
-  this.bi_1 = 0.0;
-  this.fi_1.h9();
-  this.gi_1 = 0.0;
-  this.hi_1 = new Long(-1000, -1);
-  this.ii_1 = new HardstyleFrame();
+  this.yh_1 = new Long(-1000, -1);
+  this.kh_1 = 0.0;
+  this.lh_1 = 0.0;
+  this.mh_1 = new Long(-1000, -1);
+  this.nh_1 = 0.0;
+  this.oh_1 = 0.0;
+  this.ph_1 = new Long(-1000, -1);
+  this.qh_1 = 0.0;
+  this.rh_1 = 0.0;
+  this.sh_1 = 0.0;
+  this.th_1 = 0.0;
+  this.vh_1 = 0.0;
+  this.zh_1.b9();
+  this.ai_1 = 0.0;
+  this.bi_1 = new Long(-1000, -1);
+  this.ci_1 = new HardstyleFrame();
 };
-protoOf(HardstyleAudio).bj = function (fft, sampleRate, now) {
+protoOf(HardstyleAudio).vi = function (fft, sampleRate, now) {
   if (sampleRate <= 0 || fft.length < 4)
     return new HardstyleFrame();
-  this.gh_1.i9(fft, sampleRate);
+  this.ah_1.c9(fft, sampleRate);
   var low = 0.0;
   var bass = 0.0;
   var high = 0.0;
@@ -7350,45 +7333,45 @@ protoOf(HardstyleAudio).bj = function (fft, sampleRate, now) {
   var b_8 = bass;
   var value = Math.max(tmp0_0, b_8);
   var tmp_11;
-  if (equalsLong(this.kh_1, new Long(0, 0))) {
+  if (equalsLong(this.eh_1, new Long(0, 0))) {
     tmp_11 = 0.016;
   } else {
     // Inline function 'kotlin.Long.div' call
-    var this_0 = subtract(now, this.kh_1);
+    var this_0 = subtract(now, this.eh_1);
     var tmp$ret$14 = toNumber(this_0) / 1000.0;
     tmp_11 = coerceIn_0(tmp$ret$14, 0.001, 0.2);
   }
   var dt = tmp_11;
-  this.kh_1 = now;
+  this.eh_1 = now;
   var tmp_12 = this;
-  var tmp_13 = this.hh_1;
+  var tmp_13 = this.bh_1;
   // Inline function 'kotlin.math.exp' call
   var x_2 = -dt / 3.0;
   // Inline function 'kotlin.math.max' call
   var b_9 = tmp_13 * Math.exp(x_2);
   // Inline function 'kotlin.math.max' call
   var b_10 = Math.max(value, b_9);
-  tmp_12.hh_1 = Math.max(8.0, b_10);
+  tmp_12.bh_1 = Math.max(8.0, b_10);
   var tmp_14 = this;
   var tmp_15;
-  if (value > this.xh_1) {
-    var tmp_16 = this.xh_1;
-    var tmp_17 = value - this.xh_1;
+  if (value > this.rh_1) {
+    var tmp_16 = this.rh_1;
+    var tmp_17 = value - this.rh_1;
     // Inline function 'kotlin.math.exp' call
     var x_3 = -dt / 2.0;
     tmp_15 = tmp_16 + tmp_17 * (1.0 - Math.exp(x_3));
   } else {
-    var tmp_18 = this.xh_1;
+    var tmp_18 = this.rh_1;
     // Inline function 'kotlin.math.exp' call
     var x_4 = -dt / 25.0;
     tmp_15 = tmp_18 * Math.exp(x_4);
   }
-  tmp_14.xh_1 = tmp_15;
-  var tmp0_1 = this.hh_1;
+  tmp_14.rh_1 = tmp_15;
+  var tmp0_1 = this.bh_1;
   // Inline function 'kotlin.math.max' call
-  var b_11 = this.xh_1 * 0.55;
+  var b_11 = this.rh_1 * 0.55;
   var reference = Math.max(tmp0_1, b_11);
-  var norm = value < 2.0 || value < this.xh_1 * 0.1 ? 0.0 : coerceIn_0(value / (reference * 1.3), 0.0, 1.0);
+  var norm = value < 2.0 || value < this.rh_1 * 0.1 ? 0.0 : coerceIn_0(value / (reference * 1.3), 0.0, 1.0);
   var flatWeight = nf > 0 ? coerceIn_0((flatSum / nf - 2.0) / 3.0, 0.0, 1.0) : 0.0;
   var tmp_19;
   if (flatWeight > 0.0) {
@@ -7401,125 +7384,125 @@ protoOf(HardstyleAudio).bj = function (fft, sampleRate, now) {
   }
   var noise = tmp_19;
   var centroid = centDen > 1.0 ? centNum / centDen : 0.0;
-  var onset = value > 3.0 && value > this.jh_1 * 1.12 && value > this.ih_1 * 1.15 && compare(subtract(now, this.lh_1), new Long(120, 0)) >= 0;
+  var onset = value > 3.0 && value > this.dh_1 * 1.12 && value > this.ch_1 * 1.15 && compare(subtract(now, this.fh_1), new Long(120, 0)) >= 0;
   if (onset) {
-    var gap = toNumber(subtract(now, this.lh_1));
+    var gap = toNumber(subtract(now, this.fh_1));
     if (250.0 <= gap ? gap <= 1500.0 : false)
-      this.ph_1 = this.ph_1 === 0.0 ? gap : this.ph_1 * 0.85 + gap * 0.15;
-    this.lh_1 = now;
+      this.jh_1 = this.jh_1 === 0.0 ? gap : this.jh_1 * 0.85 + gap * 0.15;
+    this.fh_1 = now;
   }
-  var snareOnset = snareBand > 3.0 && snareBand > this.qh_1 * 1.45 && snareBand > this.rh_1 * 1.15 && compare(subtract(now, this.sh_1), new Long(90, 0)) >= 0;
+  var snareOnset = snareBand > 3.0 && snareBand > this.kh_1 * 1.45 && snareBand > this.lh_1 * 1.15 && compare(subtract(now, this.mh_1), new Long(90, 0)) >= 0;
   if (snareOnset)
-    this.sh_1 = now;
-  var vocalOnset = voice > 2.5 && tonality > 0.35 && voice > this.ci_1 * 1.3 && voice > this.di_1 * 1.12 && !onset && !snareOnset && compare(subtract(now, this.lh_1), new Long(80, 0)) > 0 && this.ii_1.ca_1 < 0.3 && compare(subtract(now, this.ei_1), new Long(180, 0)) >= 0;
+    this.mh_1 = now;
+  var vocalOnset = voice > 2.5 && tonality > 0.35 && voice > this.wh_1 * 1.3 && voice > this.xh_1 * 1.12 && !onset && !snareOnset && compare(subtract(now, this.fh_1), new Long(80, 0)) > 0 && this.ci_1.w9_1 < 0.3 && compare(subtract(now, this.yh_1), new Long(180, 0)) >= 0;
   if (vocalOnset)
-    this.ei_1 = now;
-  var crashOnset = air > 2.0 && air > this.th_1 * 1.8 && air > this.uh_1 * 1.3 && compare(subtract(now, this.vh_1), new Long(400, 0)) >= 0;
+    this.yh_1 = now;
+  var crashOnset = air > 2.0 && air > this.nh_1 * 1.8 && air > this.oh_1 * 1.3 && compare(subtract(now, this.ph_1), new Long(400, 0)) >= 0;
   if (crashOnset)
-    this.vh_1 = now;
+    this.ph_1 = now;
   // Inline function 'kotlin.math.max' call
-  var b_12 = value - this.jh_1;
+  var b_12 = value - this.dh_1;
   var flux = Math.max(0.0, b_12);
   var tmp_20;
   var tmp_21;
   if (value > 3.0) {
     // Inline function 'kotlin.math.max' call
-    var b_13 = this.gi_1 * 1.6;
+    var b_13 = this.ai_1 * 1.6;
     tmp_21 = flux > Math.max(1.5, b_13);
   } else {
     tmp_21 = false;
   }
   if (tmp_21) {
-    tmp_20 = compare(subtract(now, this.hi_1), new Long(100, 0)) >= 0;
+    tmp_20 = compare(subtract(now, this.bi_1), new Long(100, 0)) >= 0;
   } else {
     tmp_20 = false;
   }
   var candidate = tmp_20;
   if (candidate)
-    this.hi_1 = now;
-  this.gi_1 = this.gi_1 * 0.9 + flux * 0.1;
-  if (onset && this.fi_1.ui_1 > 0.0 && compare(this.fi_1.vi_1, new Long(0, 0)) > 0 && this.fi_1.xi_1 >= 3) {
-    var phase = toNumber(modulo(subtract(now, this.fi_1.vi_1), numberToLong(this.fi_1.ui_1))) / this.fi_1.ui_1;
+    this.bi_1 = now;
+  this.ai_1 = this.ai_1 * 0.9 + flux * 0.1;
+  if (onset && this.zh_1.oi_1 > 0.0 && compare(this.zh_1.pi_1, new Long(0, 0)) > 0 && this.zh_1.ri_1 >= 3) {
+    var phase = toNumber(modulo(subtract(now, this.zh_1.pi_1), numberToLong(this.zh_1.oi_1))) / this.zh_1.oi_1;
     var off = (0.4 <= phase ? phase <= 0.6 : false) ? 1.0 : 0.0;
-    this.bi_1 = this.bi_1 * 0.92 + off * 0.08;
+    this.vh_1 = this.vh_1 * 0.92 + off * 0.08;
   }
-  var beat = this.fi_1.cj(now, candidate || onset, norm > 0.3, norm > 0.55);
-  var burst = onset && norm > 0.55 && this.ii_1.q9_1 < 0.35 && compare(subtract(now, this.mh_1), new Long(1800, 0)) >= 0;
+  var beat = this.zh_1.wi(now, candidate || onset, norm > 0.3, norm > 0.55);
+  var burst = onset && norm > 0.55 && this.ci_1.k9_1 < 0.35 && compare(subtract(now, this.gh_1), new Long(1800, 0)) >= 0;
   if (burst)
-    this.mh_1 = now;
-  this.nh_1 = accept$smooth(dt, this.nh_1, value, 0.3);
-  this.oh_1 = this.oh_1 === 0.0 ? value : accept$smooth(dt, this.oh_1, value, 12.0);
-  var bassPresent = this.xh_1 > 0.0 ? coerceIn_0((value / this.xh_1 - 0.45) / 0.3, 0.0, 1.0) : 0.0;
+    this.gh_1 = now;
+  this.hh_1 = accept$smooth(dt, this.hh_1, value, 0.3);
+  this.ih_1 = this.ih_1 === 0.0 ? value : accept$smooth(dt, this.ih_1, value, 12.0);
+  var bassPresent = this.rh_1 > 0.0 ? coerceIn_0((value / this.rh_1 - 0.45) / 0.3, 0.0, 1.0) : 0.0;
   var tmp_22 = mid;
   // Inline function 'kotlin.math.max' call
   var ratio = tmp_22 / Math.max(value, 12.0);
   var level = coerceIn_0(value / 20.0, 0.0, 1.0) * bassPresent;
   var gritNow = coerceIn_0((ratio - 0.35) / 0.5, 0.0, 1.0) * level;
-  var gritFxNow = this.ai_1 ? gritNow : coerceIn_0((ratio - 0.14) / 0.16, 0.0, 1.0) * level;
-  var tmp0_2 = this.lh_1;
+  var gritFxNow = this.uh_1 ? gritNow : coerceIn_0((ratio - 0.14) / 0.16, 0.0, 1.0) * level;
+  var tmp0_2 = this.fh_1;
   // Inline function 'kotlin.math.max' call
-  var b_14 = this.fi_1.vi_1;
+  var b_14 = this.zh_1.pi_1;
   var anchor = compare(tmp0_2, b_14) >= 0 ? tmp0_2 : b_14;
   var sinceKick = subtract(now, anchor);
-  var grit = accept$held(sinceKick, dt, gritNow, this.yh_1);
-  this.yh_1 = grit;
-  var gritFx = accept$held(sinceKick, dt, gritFxNow, this.zh_1);
-  this.zh_1 = gritFx;
-  var tmp_23 = this.nh_1;
+  var grit = accept$held(sinceKick, dt, gritNow, this.sh_1);
+  this.sh_1 = grit;
+  var gritFx = accept$held(sinceKick, dt, gritFxNow, this.th_1);
+  this.th_1 = gritFx;
+  var tmp_23 = this.hh_1;
   // Inline function 'kotlin.math.max' call
-  var b_15 = this.oh_1;
+  var b_15 = this.ih_1;
   var tmp$ret$26 = Math.max(4.0, b_15);
   var lift = coerceIn_0((tmp_23 / tmp$ret$26 - 1.0) / 0.8, 0.0, 1.0);
-  var loudRel = this.xh_1 > 0.0 ? coerceIn_0((this.nh_1 / this.xh_1 - 0.45) / 0.45, 0.0, 1.0) : 0.0;
+  var loudRel = this.rh_1 > 0.0 ? coerceIn_0((this.hh_1 / this.rh_1 - 0.45) / 0.45, 0.0, 1.0) : 0.0;
   var heavyTarget = accept$heavyFrom(norm, lift, loudRel, grit);
   var heavyFxTarget = accept$heavyFrom(norm, lift, loudRel, gritFx);
   var tmp_24 = this;
-  var tmp_25 = accept$smooth(dt, this.ii_1.n9_1, norm, norm > this.ii_1.n9_1 ? 0.025 : 0.18);
+  var tmp_25 = accept$smooth(dt, this.ci_1.h9_1, norm, norm > this.ci_1.h9_1 ? 0.025 : 0.18);
   var tmp_26;
   if (beat) {
-    tmp_26 = this.fi_1.dj() ? 0.85 : 1.0;
+    tmp_26 = this.zh_1.xi() ? 0.85 : 1.0;
   } else if (onset) {
-    var tmp_27 = this.ii_1.o9_1;
+    var tmp_27 = this.ci_1.i9_1;
     // Inline function 'kotlin.math.exp' call
     var x_6 = -dt / 0.085;
     // Inline function 'kotlin.math.max' call
     var b_16 = tmp_27 * Math.exp(x_6);
     tmp_26 = Math.max(0.7, b_16);
   } else {
-    var tmp_28 = this.ii_1.o9_1;
+    var tmp_28 = this.ci_1.i9_1;
     // Inline function 'kotlin.math.exp' call
     var x_7 = -dt / 0.085;
     tmp_26 = tmp_28 * Math.exp(x_7);
   }
   var tmp_29 = tmp_26;
-  var tmp_30 = this.ii_1.p9_1;
+  var tmp_30 = this.ci_1.j9_1;
   var tmp_31 = high;
   // Inline function 'kotlin.math.max' call
-  var b_17 = this.hh_1;
+  var b_17 = this.bh_1;
   var tmp$ret$30 = Math.max(8.0, b_17);
   var tmp_32 = accept$smooth(dt, tmp_30, coerceIn_0(tmp_31 / tmp$ret$30, 0.0, 1.0), 0.08);
-  var tmp_33 = accept$smooth(dt, this.ii_1.q9_1, norm, 0.8);
+  var tmp_33 = accept$smooth(dt, this.ci_1.k9_1, norm, 0.8);
   var tmp_34;
   if (burst) {
     tmp_34 = 1.0;
   } else {
-    var tmp_35 = this.ii_1.r9_1;
+    var tmp_35 = this.ci_1.l9_1;
     // Inline function 'kotlin.math.exp' call
     var x_8 = -dt / 0.35;
     tmp_34 = tmp_35 * Math.exp(x_8);
   }
   var tmp_36 = tmp_34;
-  var tmp_37 = accept$smooth(dt, this.ii_1.s9_1, burst || this.ii_1.r9_1 > 0.1 ? 0.0 : coerceIn_0((norm - this.ii_1.q9_1) / 0.35, 0.0, 1.0), 0.3);
-  var tmp_38 = this.fh_1.ej(fft, sampleRate, dt);
-  var tmp_39 = this.fh_1.pi_1;
-  var tmp_40 = accept$smooth(dt, this.ii_1.v9_1, heavyTarget, heavyTarget > this.ii_1.v9_1 ? 0.02 : 0.5);
-  var tmp_41 = accept$smooth(dt, this.ii_1.w9_1, grit, grit > this.ii_1.w9_1 ? 0.02 : 0.25);
-  var tmp_42 = this.fi_1.ui_1 > 0.0 ? 60000.0 / this.fi_1.ui_1 : 0.0;
+  var tmp_37 = accept$smooth(dt, this.ci_1.m9_1, burst || this.ci_1.l9_1 > 0.1 ? 0.0 : coerceIn_0((norm - this.ci_1.k9_1) / 0.35, 0.0, 1.0), 0.3);
+  var tmp_38 = this.zg_1.yi(fft, sampleRate, dt);
+  var tmp_39 = this.zg_1.ji_1;
+  var tmp_40 = accept$smooth(dt, this.ci_1.p9_1, heavyTarget, heavyTarget > this.ci_1.p9_1 ? 0.02 : 0.5);
+  var tmp_41 = accept$smooth(dt, this.ci_1.q9_1, grit, grit > this.ci_1.q9_1 ? 0.02 : 0.25);
+  var tmp_42 = this.zh_1.oi_1 > 0.0 ? 60000.0 / this.zh_1.oi_1 : 0.0;
   var tmp_43;
   if (snareOnset) {
     tmp_43 = 1.0;
   } else {
-    var tmp_44 = this.ii_1.y9_1;
+    var tmp_44 = this.ci_1.s9_1;
     // Inline function 'kotlin.math.exp' call
     var x_9 = -dt / 0.09;
     tmp_43 = tmp_44 * Math.exp(x_9);
@@ -7529,13 +7512,13 @@ protoOf(HardstyleAudio).bj = function (fft, sampleRate, now) {
   if (crashOnset) {
     tmp_46 = 1.0;
   } else {
-    var tmp_47 = this.ii_1.z9_1;
+    var tmp_47 = this.ci_1.t9_1;
     // Inline function 'kotlin.math.exp' call
     var x_10 = -dt / 0.18;
     tmp_46 = tmp_47 * Math.exp(x_10);
   }
   var tmp_48 = tmp_46;
-  var tmp_49 = this.ii_1.aa_1;
+  var tmp_49 = this.ci_1.u9_1;
   var tmp_50;
   if (value > 3.0) {
     var tmp_51 = low;
@@ -7544,72 +7527,72 @@ protoOf(HardstyleAudio).bj = function (fft, sampleRate, now) {
     var tmp$ret$34 = Math.max(1.0, b_18);
     tmp_50 = coerceIn_0(tmp_51 / tmp$ret$34, 0.0, 1.0);
   } else {
-    tmp_50 = this.ii_1.aa_1;
+    tmp_50 = this.ci_1.u9_1;
   }
   var tmp_52 = accept$smooth(dt, tmp_49, tmp_50, 0.4);
   var tmp_53 = value + mid;
   // Inline function 'kotlin.run' call
-  var target = scr > 3.0 && this.wh_1 > 0.0 ? coerceIn_0((scr / this.wh_1 - 1.5) / 1.2, 0.0, 1.0) : 0.0;
-  var tmp_54 = accept$smooth(dt, this.ii_1.ca_1, target, target > this.ii_1.ca_1 ? 0.12 : 0.3);
+  var target = scr > 3.0 && this.qh_1 > 0.0 ? coerceIn_0((scr / this.qh_1 - 1.5) / 1.2, 0.0, 1.0) : 0.0;
+  var tmp_54 = accept$smooth(dt, this.ci_1.w9_1, target, target > this.ci_1.w9_1 ? 0.12 : 0.3);
   var tmp_55 = air;
   var tmp_56 = low;
   var tmp_57 = scr;
-  var tmp_58 = this.fi_1.aj_1;
-  var tmp_59 = this.fi_1.vi_1;
-  var tmp_60 = this.fi_1.ui_1;
-  var tmp_61 = this.fi_1.xi_1;
-  var tmp_62 = accept$smooth(dt, this.ii_1.la_1, noise, 0.3);
-  var tmp_63 = accept$smooth(dt, this.ii_1.ma_1, centroid, 0.3);
-  var tmp_64 = this.bi_1;
+  var tmp_58 = this.zh_1.ui_1;
+  var tmp_59 = this.zh_1.pi_1;
+  var tmp_60 = this.zh_1.oi_1;
+  var tmp_61 = this.zh_1.ri_1;
+  var tmp_62 = accept$smooth(dt, this.ci_1.fa_1, noise, 0.3);
+  var tmp_63 = accept$smooth(dt, this.ci_1.ga_1, centroid, 0.3);
+  var tmp_64 = this.vh_1;
   // Inline function 'kotlin.run' call
-  var target_0 = voice > 2.0 && this.ci_1 > 0.0 ? coerceIn_0((voice / this.ci_1 - 1.0) / 0.6, 0.0, 1.0) * coerceIn_0((tonality - 0.25) / 0.35, 0.0, 1.0) * (1.0 - this.ii_1.ca_1) : 0.0;
-  var tmp_65 = accept$smooth(dt, this.ii_1.oa_1, target_0, target_0 > this.ii_1.oa_1 ? 0.08 : 0.4);
+  var target_0 = voice > 2.0 && this.wh_1 > 0.0 ? coerceIn_0((voice / this.wh_1 - 1.0) / 0.6, 0.0, 1.0) * coerceIn_0((tonality - 0.25) / 0.35, 0.0, 1.0) * (1.0 - this.ci_1.w9_1) : 0.0;
+  var tmp_65 = accept$smooth(dt, this.ci_1.ia_1, target_0, target_0 > this.ci_1.ia_1 ? 0.08 : 0.4);
   var tmp_66;
   if (vocalOnset) {
     tmp_66 = 1.0;
   } else {
-    var tmp_67 = this.ii_1.pa_1;
+    var tmp_67 = this.ci_1.ja_1;
     // Inline function 'kotlin.math.exp' call
     var x_11 = -dt / 0.3;
     tmp_66 = tmp_67 * Math.exp(x_11);
   }
-  tmp_24.ii_1 = new HardstyleFrame(tmp_25, tmp_29, tmp_32, tmp_33, tmp_36, tmp_37, tmp_38, tmp_39, tmp_40, tmp_41, tmp_42, tmp_45, tmp_48, tmp_52, tmp_53, tmp_54, value, tmp_55, tmp_56, tmp_57, tmp_58, tmp_59, tmp_60, tmp_61, tmp_62, tmp_63, tmp_64, tmp_65, tmp_66, accept$smooth(dt, this.ii_1.qa_1, gritFx, gritFx > this.ii_1.qa_1 ? 0.02 : 0.25), accept$smooth(dt, this.ii_1.ra_1, heavyFxTarget, heavyFxTarget > this.ii_1.ra_1 ? 0.02 : 0.5));
-  this.ih_1 = accept$smooth(dt, this.ih_1, value, 0.5);
-  this.jh_1 = value;
-  this.ci_1 = this.ci_1 === 0.0 ? voice : accept$smooth(dt, this.ci_1, voice, 8.0);
-  this.di_1 = voice;
-  this.wh_1 = this.wh_1 === 0.0 ? scr : accept$smooth(dt, this.wh_1, scr, 6.0);
-  this.qh_1 = accept$smooth(dt, this.qh_1, snareBand, 0.6);
-  this.rh_1 = snareBand;
-  this.th_1 = accept$smooth(dt, this.th_1, air, 0.8);
-  this.uh_1 = air;
-  return this.ii_1;
+  tmp_24.ci_1 = new HardstyleFrame(tmp_25, tmp_29, tmp_32, tmp_33, tmp_36, tmp_37, tmp_38, tmp_39, tmp_40, tmp_41, tmp_42, tmp_45, tmp_48, tmp_52, tmp_53, tmp_54, value, tmp_55, tmp_56, tmp_57, tmp_58, tmp_59, tmp_60, tmp_61, tmp_62, tmp_63, tmp_64, tmp_65, tmp_66, accept$smooth(dt, this.ci_1.ka_1, gritFx, gritFx > this.ci_1.ka_1 ? 0.02 : 0.25), accept$smooth(dt, this.ci_1.la_1, heavyFxTarget, heavyFxTarget > this.ci_1.la_1 ? 0.02 : 0.5));
+  this.ch_1 = accept$smooth(dt, this.ch_1, value, 0.5);
+  this.dh_1 = value;
+  this.wh_1 = this.wh_1 === 0.0 ? voice : accept$smooth(dt, this.wh_1, voice, 8.0);
+  this.xh_1 = voice;
+  this.qh_1 = this.qh_1 === 0.0 ? scr : accept$smooth(dt, this.qh_1, scr, 6.0);
+  this.kh_1 = accept$smooth(dt, this.kh_1, snareBand, 0.6);
+  this.lh_1 = snareBand;
+  this.nh_1 = accept$smooth(dt, this.nh_1, air, 0.8);
+  this.oh_1 = air;
+  return this.ci_1;
 };
 function addOnset($this, now) {
-  $this.qi_1[$this.si_1] = now;
-  $this.si_1 = ($this.si_1 + 1 | 0) % $this.qi_1.length | 0;
+  $this.ki_1[$this.mi_1] = now;
+  $this.mi_1 = ($this.mi_1 + 1 | 0) % $this.ki_1.length | 0;
   var tmp = $this;
-  var tmp0 = $this.ri_1 + 1 | 0;
+  var tmp0 = $this.li_1 + 1 | 0;
   // Inline function 'kotlin.comparisons.minOf' call
-  var b = $this.qi_1.length;
-  tmp.ri_1 = Math.min(tmp0, b);
-  fill_0($this.ti_1, 0.0);
+  var b = $this.ki_1.length;
+  tmp.li_1 = Math.min(tmp0, b);
+  fill_0($this.ni_1, 0.0);
   var inductionVariable = 0;
-  var last = $this.ri_1;
+  var last = $this.li_1;
   if (inductionVariable < last)
     $l$loop: do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var a = $this.qi_1[i];
+      var a = $this.ki_1[i];
       if (compare(subtract(now, a), new Long(6000, 0)) > 0)
         continue $l$loop;
       var inductionVariable_0 = 0;
-      var last_0 = $this.ri_1;
+      var last_0 = $this.li_1;
       if (inductionVariable_0 < last_0)
         $l$loop_0: do {
           var j = inductionVariable_0;
           inductionVariable_0 = inductionVariable_0 + 1 | 0;
-          var d = toNumber(subtract($this.qi_1[j], a));
+          var d = toNumber(subtract($this.ki_1[j], a));
           if (d <= 0.0 || d > 1600.0)
             continue $l$loop_0;
           var inductionVariable_1 = 1;
@@ -7620,7 +7603,7 @@ function addOnset($this, now) {
               var p = d / k;
               if (p < 240.0 || p >= 530.0)
                 continue $l$loop_1;
-              var _array__4zh2yp = $this.ti_1;
+              var _array__4zh2yp = $this.ni_1;
               var _index_0__fvwizt = numberToInt((p - 240.0) / 10.0);
               _array__4zh2yp[_index_0__fvwizt] = _array__4zh2yp[_index_0__fvwizt] + 1.0 / k;
             }
@@ -7632,7 +7615,7 @@ function addOnset($this, now) {
   var best = -1;
   var bestScore = 0.0;
   var inductionVariable_2 = 0;
-  var last_1 = $this.ti_1.length - 1 | 0;
+  var last_1 = $this.ni_1.length - 1 | 0;
   if (inductionVariable_2 <= last_1)
     do {
       var b_0 = inductionVariable_2;
@@ -7645,11 +7628,11 @@ function addOnset($this, now) {
     }
      while (inductionVariable_2 <= last_1);
   var hinted = false;
-  if ($this.zi_1 > 0.0 && best >= 0) {
+  if ($this.ti_1 > 0.0 && best >= 0) {
     // Inline function 'kotlin.math.roundToInt' call
-    var this_0 = ($this.zi_1 - 245.0) / 10.0;
+    var this_0 = ($this.ti_1 - 245.0) / 10.0;
     var tmp$ret$1 = roundToInt(this_0);
-    var hb = coerceIn_1(tmp$ret$1, 0, $this.ti_1.length - 1 | 0);
+    var hb = coerceIn_1(tmp$ret$1, 0, $this.ni_1.length - 1 | 0);
     var hBest = -1;
     var hScore = 0.0;
     var inductionVariable_3 = hb - 2 | 0;
@@ -7658,13 +7641,13 @@ function addOnset($this, now) {
       do {
         var b_1 = inductionVariable_3;
         inductionVariable_3 = inductionVariable_3 + 1 | 0;
-        if ((0 <= b_1 ? b_1 <= ($this.ti_1.length - 1 | 0) : false) && addOnset$score($this, b_1) > hScore) {
+        if ((0 <= b_1 ? b_1 <= ($this.ni_1.length - 1 | 0) : false) && addOnset$score($this, b_1) > hScore) {
           hScore = addOnset$score($this, b_1);
           hBest = b_1;
         }
       }
        while (!(b_1 === last_2));
-    if (hBest >= 0 && $this.ri_1 >= 6 && hScore >= 2.5 && hScore >= bestScore * 0.3) {
+    if (hBest >= 0 && $this.li_1 >= 6 && hScore >= 2.5 && hScore >= bestScore * 0.3) {
       best = hBest;
       // Inline function 'kotlin.comparisons.maxOf' call
       var a_0 = bestScore;
@@ -7675,16 +7658,16 @@ function addOnset($this, now) {
   if (best >= 0 && bestScore >= 3.0) {
     if (best < 4 && !hinted) {
       var double = imul_0(best, 2) + 24 | 0;
-      if (double < $this.ti_1.length && $this.ti_1[double] >= $this.ti_1[best] * 0.5)
+      if (double < $this.ni_1.length && $this.ni_1[double] >= $this.ni_1[best] * 0.5)
         best = double;
     }
     var estimate = 245.0 + best * 10.0;
-    $this.ui_1 = $this.ui_1 === 0.0 ? estimate : $this.ui_1 * 0.8 + estimate * 0.2;
+    $this.oi_1 = $this.oi_1 === 0.0 ? estimate : $this.oi_1 * 0.8 + estimate * 0.2;
   }
 }
 function addOnset$score(this$0, b) {
-  var tmp = this$0.ti_1[b];
-  var tmp0 = this$0.ti_1;
+  var tmp = this$0.ni_1[b];
+  var tmp0 = this$0.ni_1;
   // Inline function 'kotlin.collections.getOrElse' call
   var index = b - 1 | 0;
   var tmp_0;
@@ -7694,7 +7677,7 @@ function addOnset$score(this$0, b) {
     tmp_0 = 0.0;
   }
   var tmp_1 = tmp_0;
-  var tmp0_0 = this$0.ti_1;
+  var tmp0_0 = this$0.ni_1;
   // Inline function 'kotlin.collections.getOrElse' call
   var index_0 = b + 1 | 0;
   var tmp_2;
@@ -7706,72 +7689,72 @@ function addOnset$score(this$0, b) {
   return tmp + 0.5 * (tmp_1 + tmp_2);
 }
 function BeatTracker() {
-  this.qi_1 = longArray(48);
+  this.ki_1 = longArray(48);
+  this.li_1 = 0;
+  this.mi_1 = 0;
+  this.ni_1 = new Float32Array(29);
+  this.oi_1 = 0.0;
+  this.pi_1 = new Long(0, 0);
+  this.qi_1 = new Long(0, 0);
   this.ri_1 = 0;
   this.si_1 = 0;
-  this.ti_1 = new Float32Array(29);
-  this.ui_1 = 0.0;
-  this.vi_1 = new Long(0, 0);
-  this.wi_1 = new Long(0, 0);
-  this.xi_1 = 0;
-  this.yi_1 = 0;
-  this.zi_1 = 0.0;
-  this.aj_1 = 0;
+  this.ti_1 = 0.0;
+  this.ui_1 = 0;
 }
-protoOf(BeatTracker).dj = function () {
-  return this.yi_1 > 2;
+protoOf(BeatTracker).xi = function () {
+  return this.si_1 > 2;
 };
-protoOf(BeatTracker).h9 = function () {
+protoOf(BeatTracker).b9 = function () {
+  this.li_1 = 0;
+  this.mi_1 = 0;
+  this.oi_1 = 0.0;
+  this.pi_1 = new Long(0, 0);
+  this.qi_1 = new Long(0, 0);
   this.ri_1 = 0;
   this.si_1 = 0;
-  this.ui_1 = 0.0;
-  this.vi_1 = new Long(0, 0);
-  this.wi_1 = new Long(0, 0);
-  this.xi_1 = 0;
-  this.yi_1 = 0;
-  this.aj_1 = 0;
+  this.ui_1 = 0;
 };
-protoOf(BeatTracker).cj = function (now, onset, bassPresent, strongBass) {
+protoOf(BeatTracker).wi = function (now, onset, bassPresent, strongBass) {
   var beat = false;
   if (onset) {
     addOnset(this, now);
-    this.wi_1 = now;
-    if (this.ui_1 > 0.0 && compare(this.vi_1, new Long(0, 0)) > 0) {
-      var since = toNumber(subtract(now, this.vi_1));
-      var err = (since + this.ui_1 / 2.0) % this.ui_1 - this.ui_1 / 2.0;
+    this.qi_1 = now;
+    if (this.oi_1 > 0.0 && compare(this.pi_1, new Long(0, 0)) > 0) {
+      var since = toNumber(subtract(now, this.pi_1));
+      var err = (since + this.oi_1 / 2.0) % this.oi_1 - this.oi_1 / 2.0;
       // Inline function 'kotlin.math.abs' call
-      if (Math.abs(err) < this.ui_1 * 0.22) {
-        if (since > this.ui_1 * 0.5) {
+      if (Math.abs(err) < this.oi_1 * 0.22) {
+        if (since > this.oi_1 * 0.5) {
           beat = true;
           var tmp = this;
           // Inline function 'kotlin.comparisons.minOf' call
-          var a = this.xi_1 + 1 | 0;
-          tmp.xi_1 = Math.min(a, 8);
-          this.yi_1 = 0;
+          var a = this.ri_1 + 1 | 0;
+          tmp.ri_1 = Math.min(a, 8);
+          this.si_1 = 0;
         }
-        this.vi_1 = now;
+        this.pi_1 = now;
       } else {
-        if (this.xi_1 < 2) {
+        if (this.ri_1 < 2) {
           beat = true;
-          this.vi_1 = now;
+          this.pi_1 = now;
         }
       }
     } else {
       beat = true;
-      this.vi_1 = now;
+      this.pi_1 = now;
     }
   }
-  if (!beat && this.ui_1 > 0.0 && compare(this.vi_1, new Long(0, 0)) > 0 && this.xi_1 >= 3 && bassPresent && this.yi_1 < (strongBass ? 8 : 2) && toNumber(subtract(now, this.vi_1)) >= this.ui_1 - 25.0) {
+  if (!beat && this.oi_1 > 0.0 && compare(this.pi_1, new Long(0, 0)) > 0 && this.ri_1 >= 3 && bassPresent && this.si_1 < (strongBass ? 8 : 2) && toNumber(subtract(now, this.pi_1)) >= this.oi_1 - 25.0) {
     beat = true;
-    this.vi_1 = add(this.vi_1, numberToLong(this.ui_1));
-    if (!strongBass || (this.yi_1 % 4 | 0) === 0)
-      this.xi_1 = this.xi_1 - 1 | 0;
-    this.yi_1 = this.yi_1 + 1 | 0;
+    this.pi_1 = add(this.pi_1, numberToLong(this.oi_1));
+    if (!strongBass || (this.si_1 % 4 | 0) === 0)
+      this.ri_1 = this.ri_1 - 1 | 0;
+    this.si_1 = this.si_1 + 1 | 0;
   }
-  if (this.ui_1 > 0.0 && compare(this.vi_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.vi_1)) > this.ui_1 * 2.5)
-    this.xi_1 = 0;
+  if (this.oi_1 > 0.0 && compare(this.pi_1, new Long(0, 0)) > 0 && toNumber(subtract(now, this.pi_1)) > this.oi_1 * 2.5)
+    this.ri_1 = 0;
   if (beat) {
-    this.aj_1 = this.aj_1 + 1 | 0;
+    this.ui_1 = this.ui_1 + 1 | 0;
   }
   return beat;
 };
@@ -7793,26 +7776,26 @@ function accept$magnitude(lastBin, $fft, bin) {
   return tmp;
 }
 function HardstyleSpectrum() {
-  this.ki_1 = new Float32Array(48);
-  this.li_1 = new Float32Array(48);
-  this.mi_1 = new Float32Array(48);
-  this.ni_1 = 8.0;
-  this.oi_1 = 0.0;
-  this.pi_1 = 0.0;
+  this.ei_1 = new Float32Array(48);
+  this.fi_1 = new Float32Array(48);
+  this.gi_1 = new Float32Array(48);
+  this.hi_1 = 8.0;
+  this.ii_1 = 0.0;
+  this.ji_1 = 0.0;
 }
-protoOf(HardstyleSpectrum).h9 = function () {
-  fill_0(this.ki_1, 0.0);
-  fill_0(this.li_1, 0.0);
-  fill_0(this.mi_1, 0.0);
-  this.ni_1 = 8.0;
-  this.oi_1 = 0.0;
-  this.pi_1 = 0.0;
+protoOf(HardstyleSpectrum).b9 = function () {
+  fill_0(this.ei_1, 0.0);
+  fill_0(this.fi_1, 0.0);
+  fill_0(this.gi_1, 0.0);
+  this.hi_1 = 8.0;
+  this.ii_1 = 0.0;
+  this.ji_1 = 0.0;
 };
-protoOf(HardstyleSpectrum).ej = function (fft, sampleRate, dt) {
+protoOf(HardstyleSpectrum).yi = function (fft, sampleRate, dt) {
   var binHz = sampleRate / fft.length;
   var lastBin = (fft.length / 2 | 0) - 1 | 0;
   var inductionVariable = 0;
-  var last = this.li_1.length - 1 | 0;
+  var last = this.fi_1.length - 1 | 0;
   if (inductionVariable <= last)
     do {
       var i = inductionVariable;
@@ -7860,7 +7843,7 @@ protoOf(HardstyleSpectrum).ej = function (fft, sampleRate, dt) {
         var b_2 = value - 2.0;
         tmp = Math.max(0.0, b_2);
       }
-      this.li_1[i] = tmp;
+      this.fi_1[i] = tmp;
     }
      while (inductionVariable <= last);
   var positiveFlux = 0.0;
@@ -7871,19 +7854,19 @@ protoOf(HardstyleSpectrum).ej = function (fft, sampleRate, dt) {
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
       var tmp_0 = positiveFlux;
       // Inline function 'kotlin.math.max' call
-      var b_3 = this.li_1[i_0] - this.mi_1[i_0];
+      var b_3 = this.fi_1[i_0] - this.gi_1[i_0];
       positiveFlux = tmp_0 + Math.max(0.0, b_3);
     }
      while (inductionVariable_1 < 48);
   var tmp_1 = this;
   var tmp_2 = positiveFlux / 16.0;
   // Inline function 'kotlin.math.max' call
-  var b_4 = this.ni_1;
+  var b_4 = this.hi_1;
   var tmp$ret$10 = Math.max(8.0, b_4);
-  tmp_1.pi_1 = coerceIn_0(tmp_2 / tmp$ret$10 * 3.0, 0.0, 1.0);
-  var tmp0_0 = this.li_1;
+  tmp_1.ji_1 = coerceIn_0(tmp_2 / tmp$ret$10 * 3.0, 0.0, 1.0);
+  var tmp0_0 = this.fi_1;
   // Inline function 'kotlin.collections.copyInto' call
-  var destination = this.mi_1;
+  var destination = this.gi_1;
   var endIndex = tmp0_0.length;
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -7891,35 +7874,35 @@ protoOf(HardstyleSpectrum).ej = function (fft, sampleRate, dt) {
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   arrayCopy(tmp_3, destination, 0, 0, endIndex);
-  var tmp0_elvis_lhs = maxOrNull(this.li_1);
+  var tmp0_elvis_lhs = maxOrNull(this.fi_1);
   var loudest = tmp0_elvis_lhs == null ? 0.0 : tmp0_elvis_lhs;
   var tmp_4 = this;
   var tmp_5;
-  if (loudest > this.oi_1) {
-    var tmp_6 = this.oi_1;
-    var tmp_7 = loudest - this.oi_1;
+  if (loudest > this.ii_1) {
+    var tmp_6 = this.ii_1;
+    var tmp_7 = loudest - this.ii_1;
     // Inline function 'kotlin.math.exp' call
     var x_3 = -dt / 2.0;
     tmp_5 = tmp_6 + tmp_7 * (1.0 - Math.exp(x_3));
   } else {
-    var tmp_8 = this.oi_1;
+    var tmp_8 = this.ii_1;
     // Inline function 'kotlin.math.exp' call
     var x_4 = -dt / 25.0;
     tmp_5 = tmp_8 * Math.exp(x_4);
   }
-  tmp_4.oi_1 = tmp_5;
+  tmp_4.ii_1 = tmp_5;
   var tmp_9 = this;
-  var tmp_10 = this.ni_1;
+  var tmp_10 = this.hi_1;
   // Inline function 'kotlin.math.exp' call
   var x_5 = -dt / 3.0;
   var tmp2 = tmp_10 * Math.exp(x_5);
   // Inline function 'kotlin.comparisons.maxOf' call
-  var c = this.oi_1 * 0.55;
+  var c = this.ii_1 * 0.55;
   // Inline function 'kotlin.math.max' call
   var b_5 = Math.max(loudest, tmp2, c);
-  tmp_9.ni_1 = Math.max(8.0, b_5);
+  tmp_9.hi_1 = Math.max(8.0, b_5);
   var inductionVariable_2 = 0;
-  var last_0 = this.ki_1.length - 1 | 0;
+  var last_0 = this.ei_1.length - 1 | 0;
   if (inductionVariable_2 <= last_0)
     do {
       var i_1 = inductionVariable_2;
@@ -7927,32 +7910,32 @@ protoOf(HardstyleSpectrum).ej = function (fft, sampleRate, dt) {
       // Inline function 'kotlin.math.max' call
       var b_6 = i_1 - 1 | 0;
       var tmp$ret$21 = Math.max(0, b_6);
-      var tmp_11 = this.li_1[tmp$ret$21] * 0.15 + this.li_1[i_1] * 0.7;
-      var tmp0_1 = get_lastIndex_2(this.li_1);
+      var tmp_11 = this.fi_1[tmp$ret$21] * 0.15 + this.fi_1[i_1] * 0.7;
+      var tmp0_1 = get_lastIndex_2(this.fi_1);
       // Inline function 'kotlin.math.min' call
       var b_7 = i_1 + 1 | 0;
       var tmp$ret$22 = Math.min(tmp0_1, b_7);
-      var neighbor = tmp_11 + this.li_1[tmp$ret$22] * 0.15;
-      var ratio = neighbor / this.ni_1;
+      var neighbor = tmp_11 + this.fi_1[tmp$ret$22] * 0.15;
+      var ratio = neighbor / this.hi_1;
       // Inline function 'kotlin.math.ln' call
       var x_6 = 1.0 + 3.0 * ratio;
       var tmp_12 = Math.log(x_6);
       // Inline function 'kotlin.math.ln' call
       var tmp$ret$24 = Math.log(5.0);
       var target = coerceIn_0(tmp_12 / tmp$ret$24, 0.0, 1.0);
-      var seconds = target > this.ki_1[i_1] ? 0.01 : 0.07;
-      var _array__4zh2yp = this.ki_1;
+      var seconds = target > this.ei_1[i_1] ? 0.01 : 0.07;
+      var _array__4zh2yp = this.ei_1;
       var tmp_13 = _array__4zh2yp[i_1];
-      var tmp_14 = target - this.ki_1[i_1];
+      var tmp_14 = target - this.ei_1[i_1];
       // Inline function 'kotlin.math.exp' call
       var x_7 = -dt / seconds;
       _array__4zh2yp[i_1] = tmp_13 + tmp_14 * (1.0 - Math.exp(x_7));
-      if (this.ki_1[i_1] < 1.0E-4) {
-        this.ki_1[i_1] = 0.0;
+      if (this.ei_1[i_1] < 1.0E-4) {
+        this.ei_1[i_1] = 0.0;
       }
     }
      while (inductionVariable_2 <= last_0);
-  return toList(this.ki_1);
+  return toList(this.ei_1);
 };
 var properties_initialized_HardstyleSpectrum_kt_p97tt3;
 function _init_properties_HardstyleSpectrum_kt__r0hi3f() {
@@ -7974,54 +7957,347 @@ function _init_properties_HardstyleSpectrum_kt__r0hi3f() {
   }
 }
 function step($this, nowMs, auto) {
-  $this.mj_1 = ($this.mj_1 + 1 | 0) % 24 | 0;
-  $this.ij_1 = nowMs;
-  $this.lj_1 = auto;
+  $this.fj_1 = ($this.fj_1 + 1 | 0) % 24 | 0;
+  $this.bj_1 = nowMs;
+  $this.ej_1 = auto;
 }
 function KokoHakken() {
-  this.fj_1 = false;
-  this.gj_1 = 0;
-  this.hj_1 = new Long(0, -2147483648);
-  this.ij_1 = new Long(0, -2147483648);
-  this.jj_1 = 400.0;
-  this.kj_1 = true;
-  this.lj_1 = false;
-  this.mj_1 = -1;
+  this.zi_1 = false;
+  this.aj_1 = 0;
+  this.bj_1 = new Long(0, -2147483648);
+  this.cj_1 = 400.0;
+  this.dj_1 = true;
+  this.ej_1 = false;
+  this.fj_1 = -1;
 }
-protoOf(KokoHakken).nj = function (nowMs, dropPart, heavy, kick, bpm) {
-  if (dropPart && heavy >= 0.55)
-    this.hj_1 = nowMs;
-  var was = this.fj_1;
-  this.fj_1 = (dropPart && !equalsLong(this.hj_1, new Long(0, -2147483648)) && compare(subtract(nowMs, this.hj_1), new Long(600, 0)) <= 0);
-  if (!this.fj_1)
+protoOf(KokoHakken).gj = function (nowMs, want, kick, bpm) {
+  var was = this.zi_1;
+  this.zi_1 = want;
+  if (!this.zi_1)
     return Unit_instance;
   var beatBpm = bpm <= 0.0 ? 0.0 : bpm < 110.0 ? bpm * 2.0 : bpm > 250.0 ? bpm / 2.0 : bpm;
   var fromBpm = beatBpm > 0.0 ? 60000.0 / beatBpm : 0.0;
   if (fromBpm > 0.0)
-    this.jj_1 = coerceIn_0(fromBpm, 240.0, 600.0);
-  var sinceStep = equalsLong(this.ij_1, new Long(0, -2147483648)) ? 3.4028235E38 : toNumber(subtract(nowMs, this.ij_1));
-  var onset = this.kj_1 && kick >= 0.55;
+    this.cj_1 = coerceIn_0(fromBpm, 240.0, 600.0);
+  var sinceStep = equalsLong(this.bj_1, new Long(0, -2147483648)) ? 3.4028235E38 : toNumber(subtract(nowMs, this.bj_1));
+  var onset = this.dj_1 && kick >= 0.55;
   if (kick < 0.3)
-    this.kj_1 = true;
+    this.dj_1 = true;
   if (onset && sinceStep >= 240.0 * 0.8) {
-    this.kj_1 = false;
-    if (fromBpm <= 0.0 && !this.lj_1 && sinceStep < 600.0 * 1.5) {
-      this.jj_1 = coerceIn_0(sinceStep, 240.0, 600.0);
+    this.dj_1 = false;
+    if (fromBpm <= 0.0 && !this.ej_1 && sinceStep < 600.0 * 1.5) {
+      this.cj_1 = coerceIn_0(sinceStep, 240.0, 600.0);
     }
     step(this, nowMs, false);
-  } else if (onset && this.lj_1) {
-    this.kj_1 = false;
-    this.lj_1 = false;
-    this.ij_1 = nowMs;
-  } else if (!was || sinceStep >= this.jj_1 * 1.05) {
+  } else if (onset && this.ej_1) {
+    this.dj_1 = false;
+    this.ej_1 = false;
+    this.bj_1 = nowMs;
+  } else if (!was || sinceStep >= this.cj_1 * 1.05) {
     step(this, nowMs, was);
   }
-  var tmp0 = subtract(nowMs, this.ij_1);
+  var tmp0 = subtract(nowMs, this.bj_1);
   // Inline function 'kotlin.Long.div' call
-  var other = this.jj_1;
+  var other = this.cj_1;
   var tmp$ret$0 = toNumber(tmp0) / other;
   var phase = coerceIn_0(tmp$ret$0, 0.0, 0.999);
-  this.gj_1 = imul_0(this.mj_1, 6) + numberToInt(phase * 6) | 0;
+  this.aj_1 = imul_0(this.fj_1, 6) + numberToInt(phase * 6) | 0;
+};
+function KokoInput(now, playing, hardstyle, part, dropConfirmed, buildModel, rawKick, kick, heavy, bpm) {
+  this.hj_1 = now;
+  this.ij_1 = playing;
+  this.jj_1 = hardstyle;
+  this.kj_1 = part;
+  this.lj_1 = dropConfirmed;
+  this.mj_1 = buildModel;
+  this.nj_1 = rawKick;
+  this.oj_1 = kick;
+  this.pj_1 = heavy;
+  this.qj_1 = bpm;
+}
+var static_init_called_4;
+function static_init_4() {
+  if (static_init_called_4)
+    return Unit_instance;
+  static_init_called_4 = true;
+  Act_HIDDEN_instance = new Act('HIDDEN', 0);
+  Act_GLIDE_instance = new Act('GLIDE', 1);
+  Act_HAKKEN_instance = new Act('HAKKEN', 2);
+  Act_OUTRO_instance = new Act('OUTRO', 3);
+  Act_BOW_instance = new Act('BOW', 4);
+  Act_EXIT_instance = new Act('EXIT', 5);
+}
+var Act_HIDDEN_instance;
+var Act_GLIDE_instance;
+var Act_HAKKEN_instance;
+var Act_OUTRO_instance;
+var Act_BOW_instance;
+var Act_EXIT_instance;
+function Act(name, ordinal) {
+  Enum.call(this, name, ordinal);
+}
+function _get_ordinary__jvbqqx($this) {
+  return !$this.sj_1.j8_1.equals(Phase_HIDDEN_getInstance());
+}
+function isDrop($this, part) {
+  return part.equals(SongPart_DROP_getInstance()) || part.equals(SongPart_ANTI_CLIMAX_getInstance());
+}
+function listen($this, i, dt) {
+  if (!i.ij_1) {
+    $this.hk_1 = new Long(0, 0);
+    $this.ik_1 = new Long(0, 0);
+    return Unit_instance;
+  }
+  var drop = isDrop($this, i.kj_1);
+  $this.hk_1 = !i.kj_1.equals(SongPart_BUILDUP_getInstance()) ? new Long(0, 0) : equalsLong($this.hk_1, new Long(0, 0)) ? i.hj_1 : $this.hk_1;
+  $this.ik_1 = drop || i.mj_1 < 0.5 ? new Long(0, 0) : equalsLong($this.ik_1, new Long(0, 0)) ? i.hj_1 : $this.ik_1;
+  if (drop)
+    $this.jk_1 = i.hj_1;
+  if (i.nj_1 >= 0.55)
+    $this.kk_1 = i.hj_1;
+  $this.mk_1 = add($this.mk_1, dt);
+  if (i.lj_1) {
+    if (equalsLong($this.nk_1, new Long(0, 0)) || compare(subtract($this.mk_1, $this.nk_1), new Long(8000, 0)) > 0) {
+      $this.ok_1 = new Long(0, 0);
+      $this.pk_1 = false;
+      $this.qk_1 = false;
+    }
+    $this.nk_1 = $this.mk_1;
+    $this.ok_1 = add($this.ok_1, dt);
+    if (!$this.pk_1 && compare($this.ok_1, new Long(4000, 0)) >= 0) {
+      $this.pk_1 = true;
+      $this.lk_1 = $this.lk_1 + 1 | 0;
+    }
+  }
+}
+function hisTurn($this, i) {
+  return ((i.lj_1 && $this.pk_1 ? $this.lk_1 - 1 | 0 : $this.lk_1) % 2 | 0) === 0;
+}
+function show_0($this, i, dt) {
+  var now = i.hj_1;
+  var drop = isDrop($this, i.kj_1);
+  if (!i.ij_1 && !$this.uj_1.equals(Act_HIDDEN_getInstance()) && !$this.uj_1.equals(Act_EXIT_getInstance())) {
+    exit($this, now);
+  }
+  var kickStarts = drop && i.nj_1 >= 0.95;
+  switch ($this.uj_1.z_1) {
+    case 0:
+      var build = compare($this.hk_1, new Long(0, 0)) > 0 && compare(subtract(now, $this.hk_1), new Long(800, 0)) >= 0 || (compare($this.ik_1, new Long(0, 0)) > 0 && compare(subtract(now, $this.ik_1), new Long(1000, 0)) >= 0);
+      var afterDrop = compare($this.jk_1, new Long(0, 0)) > 0 && compare(subtract(now, $this.jk_1), new Long(3000, 0)) < 0;
+      var rested = equalsLong($this.dk_1, new Long(0, 0)) || compare(subtract(now, $this.dk_1), new Long(20000, 0)) >= 0;
+      if (i.ij_1 && hisTurn($this, i) && (build && rested && !afterDrop || (i.lj_1 && !$this.qk_1 && compare(subtract(now, $this.kk_1), new Long(1600, 0)) < 0))) {
+        $this.vj_1 = $this.rj_1.w6() ? 1 : -1;
+        $this.fk_1 = new Long(0, 0);
+        $this.xj_1 = $this.gk_1 ? $this.yj_1 : $this.xj_1 % 176;
+        $this.gk_1 = false;
+        $this.bk_1 = now;
+        $this.ek_1 = now;
+        go($this, Act_GLIDE_getInstance(), now);
+      }
+
+      break;
+    case 1:
+      if (kickStarts) {
+        $this.ek_1 = now;
+        $this.yj_1 = $this.xj_1;
+        go($this, Act_HAKKEN_getInstance(), now);
+      } else if (!drop && compare($this.fk_1, new Long(4000, 0)) >= 0) {
+        outro($this, now);
+      } else if (compare(subtract(now, $this.ek_1), compare($this.hk_1, new Long(0, 0)) > 0 || compare($this.ik_1, new Long(0, 0)) > 0 ? new Long(45000, 0) : new Long(25000, 0)) >= 0) {
+        exit($this, now);
+      }
+
+      break;
+    case 2:
+      $this.fk_1 = add($this.fk_1, dt);
+      $this.ek_1 = now;
+      if (!drop) {
+        outro($this, now);
+      } else {
+        var tmp0 = $this.kk_1;
+        // Inline function 'kotlin.math.max' call
+        var b = $this.ak_1;
+        var tmp$ret$0 = compare(tmp0, b) >= 0 ? tmp0 : b;
+        if (compare(subtract(now, tmp$ret$0), new Long(1600, 0)) >= 0) {
+          go($this, Act_GLIDE_getInstance(), now);
+        }
+      }
+
+      break;
+    case 3:
+      if (kickStarts) {
+        go($this, Act_HAKKEN_getInstance(), now);
+      } else if ($this.xj_1 >= 102)
+        if (compare($this.fk_1, new Long(4000, 0)) >= 0 && !drop) {
+          $this.gk_1 = true;
+          $this.qk_1 = true;
+          $this.xj_1 = 176;
+          go($this, Act_BOW_getInstance(), now);
+        } else {
+          go($this, Act_GLIDE_getInstance(), now);
+        }
+
+      break;
+    case 4:
+      var frames = 18;
+      var tmp = $this;
+      // Inline function 'kotlin.Long.div' call
+
+      var this_0 = subtract(now, $this.ak_1);
+      var tmp$ret$1 = toNumber(this_0) / 1000.0;
+      tmp.xj_1 = coerceAtMost_0(176 + tmp$ret$1 * 12.5, 194 - 1.0);
+      if (compare(subtract(now, $this.ak_1), add(numberToLong(frames * 1000.0 / 12.5), new Long(800, 0))) >= 0) {
+        exit($this, now);
+      }
+
+      break;
+    case 5:
+      if (compare(subtract(now, $this.ak_1), new Long(1200, 0)) >= 0) {
+        $this.dk_1 = now;
+        go($this, Act_HIDDEN_getInstance(), now);
+      }
+
+      break;
+    default:
+      noWhenBranchMatchedException();
+      break;
+  }
+  $this.tj_1.gj(now, $this.uj_1.equals(Act_HAKKEN_getInstance()), i.oj_1, i.qj_1);
+  var shown = slide($this, subtract(now, $this.bk_1));
+  switch ($this.uj_1.z_1) {
+    case 0:
+      return 0.0;
+    case 5:
+      return $this.ck_1 * (1.0 - slide($this, subtract(now, $this.ak_1)));
+    default:
+      return shown;
+  }
+}
+function outro($this, now) {
+  $this.xj_1 = 52;
+  go($this, Act_OUTRO_getInstance(), now);
+}
+function exit($this, now) {
+  $this.ck_1 = slide($this, subtract(now, $this.bk_1));
+  go($this, Act_EXIT_getInstance(), now);
+}
+function go($this, next, now) {
+  $this.uj_1 = next;
+  $this.ak_1 = now;
+}
+function slide($this, ms) {
+  // Inline function 'kotlin.math.pow' call
+  var this_0 = 1.0 - coerceIn_0(toNumber(ms) / toNumber(new Long(1200, 0)), 0.0, 1.0);
+  return 1.0 - Math.pow(this_0, 3);
+}
+function visit($this, i) {
+  var visibility = $this.sj_1.s8(i.hj_1, i.ij_1, i.pj_1);
+  $this.vj_1 = $this.sj_1.p8_1;
+  if (i.ij_1 && isDrop($this, i.kj_1) && i.pj_1 >= 0.55)
+    $this.rk_1 = i.hj_1;
+  $this.tj_1.gj(i.hj_1, _get_ordinary__jvbqqx($this) && i.ij_1 && isDrop($this, i.kj_1) && compare($this.rk_1, new Long(0, 0)) > 0 && compare(subtract(i.hj_1, $this.rk_1), new Long(600, 0)) <= 0, i.oj_1, i.qj_1);
+  return visibility;
+}
+function Companion_10() {
+  Companion_instance_10 = this;
+  this.sk_1 = new Long(1200, 0);
+}
+var Companion_instance_10;
+function Companion_getInstance_10() {
+  if (Companion_instance_10 == null)
+    new Companion_10();
+  return Companion_instance_10;
+}
+function Act_HIDDEN_getInstance() {
+  static_init_4();
+  return Act_HIDDEN_instance;
+}
+function Act_GLIDE_getInstance() {
+  static_init_4();
+  return Act_GLIDE_instance;
+}
+function Act_HAKKEN_getInstance() {
+  static_init_4();
+  return Act_HAKKEN_instance;
+}
+function Act_OUTRO_getInstance() {
+  static_init_4();
+  return Act_OUTRO_instance;
+}
+function Act_BOW_getInstance() {
+  static_init_4();
+  return Act_BOW_instance;
+}
+function Act_EXIT_getInstance() {
+  static_init_4();
+  return Act_EXIT_instance;
+}
+function KokoShow(firstWaitMs, random) {
+  Companion_getInstance_10();
+  firstWaitMs = firstWaitMs === VOID ? Default_getInstance().v6(new Long(30000, 0), new Long(45000, 0)) : firstWaitMs;
+  random = random === VOID ? Default_getInstance() : random;
+  this.rj_1 = random;
+  this.sj_1 = new DancerDirector(firstWaitMs);
+  this.tj_1 = new KokoHakken();
+  this.uj_1 = Act_HIDDEN_getInstance();
+  this.vj_1 = 1;
+  this.wj_1 = 0.0;
+  this.xj_1 = 0.0;
+  this.yj_1 = 0.0;
+  this.zj_1 = new Long(0, 0);
+  this.ak_1 = new Long(0, 0);
+  this.bk_1 = new Long(0, 0);
+  this.ck_1 = 0.0;
+  this.dk_1 = new Long(0, 0);
+  this.ek_1 = new Long(0, 0);
+  this.fk_1 = new Long(0, 0);
+  this.gk_1 = false;
+  this.hk_1 = new Long(0, 0);
+  this.ik_1 = new Long(0, 0);
+  this.jk_1 = new Long(0, 0);
+  this.kk_1 = new Long(0, 0);
+  this.lk_1 = 0;
+  this.mk_1 = new Long(1, 0);
+  this.nk_1 = new Long(0, 0);
+  this.ok_1 = new Long(0, 0);
+  this.pk_1 = false;
+  this.qk_1 = false;
+  this.rk_1 = new Long(0, 0);
+}
+protoOf(KokoShow).tk = function () {
+  return !this.uj_1.equals(Act_HIDDEN_getInstance()) || _get_ordinary__jvbqqx(this);
+};
+protoOf(KokoShow).uk = function () {
+  return !this.uj_1.equals(Act_HIDDEN_getInstance());
+};
+protoOf(KokoShow).vk = function () {
+  return this.tj_1.zi_1;
+};
+protoOf(KokoShow).wk = function () {
+  return this.tj_1.aj_1;
+};
+protoOf(KokoShow).xk = function () {
+  return coerceIn_1(numberToInt(this.xj_1), 0, this.uj_1.equals(Act_OUTRO_getInstance()) ? 101 : 193);
+};
+protoOf(KokoShow).yk = function (i) {
+  var dt = equalsLong(this.zj_1, new Long(0, 0)) ? new Long(0, 0) : coerceIn(subtract(i.hj_1, this.zj_1), new Long(0, 0), new Long(500, 0));
+  this.zj_1 = i.hj_1;
+  listen(this, i, dt);
+  var visibility = !this.uj_1.equals(Act_HIDDEN_getInstance()) || (i.jj_1 && !_get_ordinary__jvbqqx(this)) ? show_0(this, i, dt) : visit(this, i);
+  if (this.tk() && i.ij_1 && !this.tj_1.zi_1 && !this.uj_1.equals(Act_BOW_getInstance()) && !(this.uj_1.equals(Act_EXIT_getInstance()) && this.gk_1)) {
+    var tmp = this;
+    var tmp_0 = this.wj_1;
+    // Inline function 'kotlin.Long.div' call
+    tmp.wj_1 = tmp_0 + toNumber(dt) / 1000.0;
+    var tmp_1 = this;
+    var tmp_2 = this.xj_1;
+    // Inline function 'kotlin.Long.div' call
+    tmp_1.xj_1 = tmp_2 + toNumber(dt) / 1000.0 * 12.5;
+    var end = this.uj_1.equals(Act_HIDDEN_getInstance()) ? 194 : 176;
+    if (this.xj_1 >= end)
+      this.xj_1 = coerceIn_0(this.xj_1 - end, 0.0, 10.0);
+  }
+  return visibility;
 };
 function get_ORB_BANDS() {
   _init_properties_OrbGeometry_kt__mo1801();
@@ -8044,24 +8320,24 @@ function get_AURA_LAYER_SMOOTH_CRISP() {
 }
 var AURA_LAYER_SMOOTH_CRISP;
 function OrbBandSpec(fromHz, toHz, span, attackS, releaseS, share) {
-  this.oj_1 = fromHz;
-  this.pj_1 = toHz;
-  this.qj_1 = span;
-  this.rj_1 = attackS;
-  this.sj_1 = releaseS;
-  this.tj_1 = share;
+  this.zk_1 = fromHz;
+  this.al_1 = toHz;
+  this.bl_1 = span;
+  this.cl_1 = attackS;
+  this.dl_1 = releaseS;
+  this.el_1 = share;
 }
 function OrbLayerSpec(slow, smoothPasses, size, restAlpha) {
-  this.uj_1 = slow;
-  this.vj_1 = smoothPasses;
-  this.wj_1 = size;
-  this.xj_1 = restAlpha;
+  this.fl_1 = slow;
+  this.gl_1 = smoothPasses;
+  this.hl_1 = size;
+  this.il_1 = restAlpha;
 }
-var static_init_called_4;
-function static_init_4() {
-  if (static_init_called_4)
+var static_init_called_5;
+function static_init_5() {
+  if (static_init_called_5)
     return Unit_instance;
-  static_init_called_4 = true;
+  static_init_called_5 = true;
   OrbSource_PCM_instance = new OrbSource('PCM', 0, 1.5, 5.0, 4.0);
   OrbSource_VISUALIZER_instance = new OrbSource('VISUALIZER', 1, 2.5, 12.0, 10.0);
 }
@@ -8069,9 +8345,9 @@ var OrbSource_PCM_instance;
 var OrbSource_VISUALIZER_instance;
 function OrbSource(name, ordinal, noiseFloor, refFloor, openMinLevel) {
   Enum.call(this, name, ordinal);
-  this.ak_1 = noiseFloor;
-  this.bk_1 = refFloor;
-  this.ck_1 = openMinLevel;
+  this.ll_1 = noiseFloor;
+  this.ml_1 = refFloor;
+  this.nl_1 = openMinLevel;
 }
 function auraLayerAlpha(layer, sharp) {
   sharp = sharp === VOID ? 1.0 : sharp;
@@ -8127,35 +8403,35 @@ function easeCoverKick(eased, kick, dt) {
   return eased + tmp * (1.0 - Math.exp(x));
 }
 function sharpOf($this, soft, now, crisp) {
-  return auraSharp(soft, now, crisp, $this.ik_1);
+  return auraSharp(soft, now, crisp, $this.tl_1);
 }
 function forgetSong($this) {
   var inductionVariable = 0;
-  var last = $this.fk_1;
+  var last = $this.ql_1;
   if (inductionVariable < last)
     do {
       var l = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      fill_0($this.wk_1[l], 0.0);
-      fill_0($this.xk_1[l], 0.0);
-      fill_0($this.yk_1[l], 0.0);
-      $this.ll_1[l] = 0.0;
+      fill_0($this.hm_1[l], 0.0);
+      fill_0($this.im_1[l], 0.0);
+      fill_0($this.jm_1[l], 0.0);
+      $this.wm_1[l] = 0.0;
     }
      while (inductionVariable < last);
   var inductionVariable_0 = 0;
-  var last_0 = $this.pk_1;
+  var last_0 = $this.am_1;
   if (inductionVariable_0 < last_0)
     do {
       var r = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      $this.hl_1[r] = $this.gk_1.bk_1;
-      $this.il_1[r] = 0.0;
+      $this.sm_1[r] = $this.rl_1.ml_1;
+      $this.tm_1[r] = 0.0;
     }
      while (inductionVariable_0 < last_0);
-  $this.ml_1 = 0.0;
-  $this.nl_1 = 0.0;
-  $this.ol_1 = 0.0;
-  $this.ql_1 = 1.0;
+  $this.xm_1 = 0.0;
+  $this.ym_1 = 0.0;
+  $this.zm_1 = 0.0;
+  $this.bn_1 = 1.0;
 }
 function sane($this, value) {
   return isFinite(value) ? value : 0.0;
@@ -8171,93 +8447,93 @@ function rate($this, seconds, tau) {
   }
   return tmp;
 }
-function listen($this, bands, dt) {
+function listen_0($this, bands, dt) {
   var lastBand = bands.length - 1 | 0;
-  var floors = $this.gk_1;
-  fill_0($this.jl_1, 0.0);
+  var floors = $this.rl_1;
+  fill_0($this.um_1, 0.0);
   if (lastBand < 0) {
-    fill_0($this.vk_1, 0.0);
+    fill_0($this.gm_1, 0.0);
   } else {
     var inductionVariable = 0;
-    var last = $this.nk_1;
+    var last = $this.yl_1;
     if (inductionVariable <= last)
       do {
         var j = inductionVariable;
         inductionVariable = inductionVariable + 1 | 0;
-        var position = coerceIn_0($this.rk_1[j], 0.0, lastBand);
+        var position = coerceIn_0($this.cm_1[j], 0.0, lastBand);
         var index = numberToInt(position);
         // Inline function 'kotlin.math.min' call
         var a = index + 1 | 0;
         var next = Math.min(a, lastBand);
-        var heard = bands[index] + (bands[next] - bands[index]) * (position - index) - floors.ak_1;
-        $this.vk_1[j] = heard > 0.0 && isFinite(heard) ? heard : 0.0;
-        var tmp = $this.qk_1[j];
-        var tmp0 = $this.jl_1[$this.qk_1[j]];
+        var heard = bands[index] + (bands[next] - bands[index]) * (position - index) - floors.ll_1;
+        $this.gm_1[j] = heard > 0.0 && isFinite(heard) ? heard : 0.0;
+        var tmp = $this.bm_1[j];
+        var tmp0 = $this.um_1[$this.bm_1[j]];
         // Inline function 'kotlin.math.max' call
-        var b = $this.vk_1[j];
+        var b = $this.gm_1[j];
         var tmp$ret$1 = Math.max(tmp0, b);
-        $this.jl_1[tmp] = tmp$ret$1;
+        $this.um_1[tmp] = tmp$ret$1;
       }
        while (!(j === last));
   }
   var total = 0.0;
   var inductionVariable_0 = 0;
-  var last_0 = $this.pk_1;
+  var last_0 = $this.am_1;
   if (inductionVariable_0 < last_0)
     do {
       var r = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      var peak = $this.jl_1[r];
-      $this.il_1[r] = follow($this, $this.il_1[r], peak, dt);
-      var tmp0_0 = floors.bk_1;
-      var tmp_0 = $this.hl_1[r];
+      var peak = $this.um_1[r];
+      $this.tm_1[r] = follow($this, $this.tm_1[r], peak, dt);
+      var tmp0_0 = floors.ml_1;
+      var tmp_0 = $this.sm_1[r];
       // Inline function 'kotlin.math.exp' call
       var x = -dt / 3.0;
       var tmp0_1 = tmp_0 * Math.exp(x);
       // Inline function 'kotlin.math.max' call
-      var b_0 = $this.il_1[r] * 0.55;
+      var b_0 = $this.tm_1[r] * 0.55;
       // Inline function 'kotlin.math.max' call
       var b_1 = Math.max(tmp0_1, b_0);
       // Inline function 'kotlin.math.max' call
       var b_2 = Math.max(peak, b_1);
       var tmp$ret$5 = Math.max(tmp0_0, b_2);
-      $this.hl_1[r] = tmp$ret$5;
+      $this.sm_1[r] = tmp$ret$5;
       total = total + peak;
     }
      while (inductionVariable_0 < last_0);
-  $this.nl_1 = follow($this, $this.nl_1, total, dt);
+  $this.ym_1 = follow($this, $this.ym_1, total, dt);
   var tmp_1 = $this;
   var tmp_2;
-  if (total < floors.ck_1) {
+  if (total < floors.nl_1) {
     tmp_2 = 0.0;
   } else {
     var tmp_3 = total;
     // Inline function 'kotlin.math.max' call
-    var a_0 = $this.nl_1;
+    var a_0 = $this.ym_1;
     var tmp$ret$6 = Math.max(a_0, 0.001);
     tmp_2 = coerceIn_0(tmp_3 / tmp$ret$6, 0.0, 1.0);
   }
-  tmp_1.ol_1 = tmp_2;
-  var main = $this.wk_1[0];
+  tmp_1.zm_1 = tmp_2;
+  var main = $this.hm_1[0];
   var contrast = sharpOf($this, 1.6, 2.0, 2.0);
   var levelCurve = sharpOf($this, 0.5, 0.85, 1.0);
   var bass = 0.0;
   var bassPoints = 0;
   var inductionVariable_1 = 0;
-  var last_1 = $this.nk_1;
+  var last_1 = $this.yl_1;
   if (inductionVariable_1 <= last_1)
     do {
       var j_0 = inductionVariable_1;
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
-      var r_0 = $this.qk_1[j_0];
-      var peak_0 = $this.jl_1[r_0];
+      var r_0 = $this.bm_1[j_0];
+      var peak_0 = $this.um_1[r_0];
       var tmp_4;
       if (peak_0 > 0.0) {
         // Inline function 'kotlin.math.pow' call
-        var this_0 = $this.vk_1[j_0] / peak_0;
+        var this_0 = $this.gm_1[j_0] / peak_0;
         var tmp_5 = Math.pow(this_0, contrast);
         // Inline function 'kotlin.math.pow' call
-        var this_1 = coerceIn_0(peak_0 / $this.hl_1[r_0], 0.0, 1.0);
+        var this_1 = coerceIn_0(peak_0 / $this.sm_1[r_0], 0.0, 1.0);
         tmp_4 = tmp_5 * Math.pow(this_1, levelCurve);
       } else {
         tmp_4 = 0.0;
@@ -8267,34 +8543,34 @@ function listen($this, bands, dt) {
         bass = bass + v;
         bassPoints = bassPoints + 1 | 0;
       }
-      main[j_0] = coerceIn_0(v, 0.0, 1.0) * $this.sk_1[j_0];
+      main[j_0] = coerceIn_0(v, 0.0, 1.0) * $this.dm_1[j_0];
     }
      while (!(j_0 === last_1));
-  $this.ml_1 = bassPoints > 0 ? coerceIn_0(bass / bassPoints, 0.0, 1.0) : 0.0;
-  var bottomFrom = numberToInt($this.nk_1 * (1.0 - 0.4));
+  $this.xm_1 = bassPoints > 0 ? coerceIn_0(bass / bassPoints, 0.0, 1.0) : 0.0;
+  var bottomFrom = numberToInt($this.yl_1 * (1.0 - 0.4));
   var inductionVariable_2 = bottomFrom + 1 | 0;
-  var last_2 = $this.nk_1;
+  var last_2 = $this.yl_1;
   if (inductionVariable_2 <= last_2)
     do {
       var j_1 = inductionVariable_2;
       inductionVariable_2 = inductionVariable_2 + 1 | 0;
-      var t = (j_1 - bottomFrom | 0) / ($this.nk_1 - bottomFrom | 0);
+      var t = (j_1 - bottomFrom | 0) / ($this.yl_1 - bottomFrom | 0);
       var ramp = t * t * (3.0 - 2.0 * t);
       var tmp0_2 = main[j_1];
       // Inline function 'kotlin.math.max' call
-      var b_3 = main[$this.nk_1 - j_1 | 0] * 0.8 * ramp;
+      var b_3 = main[$this.yl_1 - j_1 | 0] * 0.8 * ramp;
       main[j_1] = Math.max(tmp0_2, b_3);
     }
      while (!(j_1 === last_2));
   blurBy($this, main, sharpOf($this, 2, 1, 1));
   var inductionVariable_3 = 1;
-  var last_3 = $this.fk_1;
+  var last_3 = $this.ql_1;
   if (inductionVariable_3 < last_3)
     do {
       var l = inductionVariable_3;
       inductionVariable_3 = inductionVariable_3 + 1 | 0;
       // Inline function 'kotlin.collections.copyInto' call
-      var destination = $this.wk_1[l];
+      var destination = $this.hm_1[l];
       var endIndex = main.length;
       // Inline function 'kotlin.js.unsafeCast' call
       // Inline function 'kotlin.js.asDynamic' call
@@ -8321,7 +8597,7 @@ function listen($this, bands, dt) {
       }
       var tmp$ret$17 = tmp_9;
       var extra = sharpOf($this, tmp_8, 0.0, tmp$ret$17);
-      blurBy($this, $this.wk_1[l], $this.dk_1.n(l).vj_1 + extra);
+      blurBy($this, $this.hm_1[l], $this.ol_1.n(l).gl_1 + extra);
     }
      while (inductionVariable_3 < last_3);
 }
@@ -8354,7 +8630,7 @@ function blurBy($this, values, passes) {
   var frac = p - whole;
   if (frac > 0.001) {
     // Inline function 'kotlin.collections.copyInto' call
-    var destination = $this.wl_1;
+    var destination = $this.hn_1;
     var endIndex = values.length;
     // Inline function 'kotlin.js.unsafeCast' call
     // Inline function 'kotlin.js.asDynamic' call
@@ -8362,15 +8638,15 @@ function blurBy($this, values, passes) {
     // Inline function 'kotlin.js.unsafeCast' call
     // Inline function 'kotlin.js.asDynamic' call
     arrayCopy(tmp, destination, 0, 0, endIndex);
-    blur($this, $this.wl_1);
+    blur($this, $this.hn_1);
     var inductionVariable_0 = 0;
-    var last = $this.nk_1;
+    var last = $this.yl_1;
     if (inductionVariable_0 <= last)
       do {
         var j = inductionVariable_0;
         inductionVariable_0 = inductionVariable_0 + 1 | 0;
         var _index_0__fvwizt = j;
-        values[_index_0__fvwizt] = values[_index_0__fvwizt] + ($this.wl_1[j] - values[j]) * frac;
+        values[_index_0__fvwizt] = values[_index_0__fvwizt] + ($this.hn_1[j] - values[j]) * frac;
       }
        while (!(j === last));
   }
@@ -8378,13 +8654,13 @@ function blurBy($this, values, passes) {
 function blur($this, values) {
   var previous = values[1];
   var inductionVariable = 0;
-  var last = $this.nk_1;
+  var last = $this.yl_1;
   if (inductionVariable <= last)
     do {
       var j = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
       var current = values[j];
-      var next = j < $this.nk_1 ? values[j + 1 | 0] : previous;
+      var next = j < $this.yl_1 ? values[j + 1 | 0] : previous;
       values[j] = 0.25 * previous + 0.5 * current + 0.25 * next;
       previous = current;
     }
@@ -8392,24 +8668,24 @@ function blur($this, values) {
 }
 function smoothLevels($this, steps, h) {
   var inductionVariable = 0;
-  var last = $this.fk_1;
+  var last = $this.ql_1;
   if (inductionVariable < last)
     do {
       var l = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var slow = $this.dk_1.n(l).uj_1;
-      var goal = $this.wk_1[l];
-      var first = $this.xk_1[l];
-      var second = $this.yk_1[l];
+      var slow = $this.ol_1.n(l).fl_1;
+      var goal = $this.hm_1[l];
+      var first = $this.im_1[l];
+      var second = $this.jm_1[l];
       var sum = 0.0;
       var inductionVariable_0 = 0;
-      var last_0 = $this.nk_1;
+      var last_0 = $this.yl_1;
       if (inductionVariable_0 <= last_0)
         do {
           var j = inductionVariable_0;
           inductionVariable_0 = inductionVariable_0 + 1 | 0;
-          var up = rate($this, h, $this.tk_1[j] * slow * 0.5);
-          var down = rate($this, h, $this.uk_1[j] * slow * 0.5);
+          var up = rate($this, h, $this.em_1[j] * slow * 0.5);
+          var down = rate($this, h, $this.fm_1[j] * slow * 0.5);
           var t = goal[j];
           var a = first[j];
           var b = second[j];
@@ -8430,10 +8706,10 @@ function smoothLevels($this, steps, h) {
           }
           first[j] = a;
           second[j] = b;
-          sum = sum + (j === 0 || j === $this.nk_1 ? b * 0.5 : b);
+          sum = sum + (j === 0 || j === $this.yl_1 ? b * 0.5 : b);
         }
          while (!(j === last_0));
-      $this.ll_1[l] = coerceIn_0(sum / $this.nk_1, 0.0, 1.0);
+      $this.wm_1[l] = coerceIn_0(sum / $this.yl_1, 0.0, 1.0);
     }
      while (inductionVariable < last);
 }
@@ -8465,17 +8741,17 @@ function outline($this, halfSide, radius) {
   var arc = 3.141592653589793 / 2 * r;
   var length = 4.0 * flat + 2.0 * arc;
   var inductionVariable = 0;
-  var last = $this.nk_1;
+  var last = $this.yl_1;
   if (inductionVariable <= last)
     $l$loop_2: do {
       var j = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var s = length * j / $this.nk_1;
+      var s = length * j / $this.yl_1;
       if (j === 0 || s < flat) {
-        $this.dl_1[j] = j === 0 ? 0.0 : s;
-        $this.el_1[j] = -halfSide;
-        $this.fl_1[j] = 0.0;
-        $this.gl_1[j] = -1.0;
+        $this.om_1[j] = j === 0 ? 0.0 : s;
+        $this.pm_1[j] = -halfSide;
+        $this.qm_1[j] = 0.0;
+        $this.rm_1[j] = -1.0;
         continue $l$loop_2;
       }
       s = s - flat;
@@ -8483,40 +8759,40 @@ function outline($this, halfSide, radius) {
         var a = s / r;
         // Inline function 'kotlin.math.sin' call
         var tmp$ret$1 = Math.sin(a);
-        $this.fl_1[j] = tmp$ret$1;
+        $this.qm_1[j] = tmp$ret$1;
         // Inline function 'kotlin.math.cos' call
         var tmp$ret$2 = Math.cos(a);
-        $this.gl_1[j] = -tmp$ret$2;
-        $this.dl_1[j] = flat + r * $this.fl_1[j];
-        $this.el_1[j] = -flat + r * $this.gl_1[j];
+        $this.rm_1[j] = -tmp$ret$2;
+        $this.om_1[j] = flat + r * $this.qm_1[j];
+        $this.pm_1[j] = -flat + r * $this.rm_1[j];
         continue $l$loop_2;
       }
       s = s - arc;
       if (s < 2.0 * flat) {
-        $this.dl_1[j] = halfSide;
-        $this.el_1[j] = -flat + s;
-        $this.fl_1[j] = 1.0;
-        $this.gl_1[j] = 0.0;
+        $this.om_1[j] = halfSide;
+        $this.pm_1[j] = -flat + s;
+        $this.qm_1[j] = 1.0;
+        $this.rm_1[j] = 0.0;
         continue $l$loop_2;
       }
       s = s - 2.0 * flat;
-      if (s < arc && r > 0.0 && j < $this.nk_1) {
+      if (s < arc && r > 0.0 && j < $this.yl_1) {
         var a_0 = s / r;
         // Inline function 'kotlin.math.cos' call
         var tmp$ret$3 = Math.cos(a_0);
-        $this.fl_1[j] = tmp$ret$3;
+        $this.qm_1[j] = tmp$ret$3;
         // Inline function 'kotlin.math.sin' call
         var tmp$ret$4 = Math.sin(a_0);
-        $this.gl_1[j] = tmp$ret$4;
-        $this.dl_1[j] = flat + r * $this.fl_1[j];
-        $this.el_1[j] = flat + r * $this.gl_1[j];
+        $this.rm_1[j] = tmp$ret$4;
+        $this.om_1[j] = flat + r * $this.qm_1[j];
+        $this.pm_1[j] = flat + r * $this.rm_1[j];
         continue $l$loop_2;
       }
       s = s - arc;
-      $this.dl_1[j] = j === $this.nk_1 ? 0.0 : coerceIn_0(flat - s, 0.0, flat);
-      $this.el_1[j] = halfSide;
-      $this.fl_1[j] = 0.0;
-      $this.gl_1[j] = 1.0;
+      $this.om_1[j] = j === $this.yl_1 ? 0.0 : coerceIn_0(flat - s, 0.0, flat);
+      $this.pm_1[j] = halfSide;
+      $this.qm_1[j] = 0.0;
+      $this.rm_1[j] = 1.0;
     }
      while (!(j === last));
 }
@@ -8524,43 +8800,43 @@ function shape_0($this, coverSide, cornerRadius, coverScale, spike, volume, heav
   var side = coverSide > 0.0 && isFinite(coverSide) ? coverSide : 0.0;
   var scale = isFinite(coverScale) ? coerceIn_0(coverScale, 0.1, 10.0) : 1.0;
   outline($this, side * 0.5 * scale, cornerRadius * scale);
-  var openAmp = 0.06 + (1.0 - 0.06) * $this.jk_1;
+  var openAmp = 0.06 + (1.0 - 0.06) * $this.ul_1;
   var drive = coerceIn_0(spike, 0.0, 2.0) * volumeGain(volume);
-  var sizeMul = isFinite($this.hk_1) ? coerceIn_0($this.hk_1, 0.1, 3.0) : 1.0;
+  var sizeMul = isFinite($this.sl_1) ? coerceIn_0($this.sl_1, 0.1, 3.0) : 1.0;
   var full = side * 0.23 * maxVolumeBoost(volume) * openAmp * sizeMul;
   var gap = side * 0.02;
-  var pumpPx = side * 0.01 * $this.rl_1 * $this.jk_1 * (0.4 + (1.0 - 0.4) * heavy);
+  var pumpPx = side * 0.01 * $this.cn_1 * $this.ul_1 * (0.4 + (1.0 - 0.4) * heavy);
   var tmp = side * 0.21;
   // Inline function 'kotlin.math.min' call
   // Inline function 'kotlin.math.max' call
   var a = tmp * Math.min(sizeMul, 1.5) - gap;
   var ceiling = Math.max(a, 0.0);
-  $this.lk_1 = gap + ceiling;
-  var resized = !(side === $this.tl_1);
-  $this.tl_1 = side;
+  $this.wl_1 = gap + ceiling;
+  var resized = !(side === $this.en_1);
+  $this.en_1 = side;
   var furthest = side * 0.7 * step;
   var inductionVariable = 0;
   if (inductionVariable < 128)
     do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var j = i <= $this.nk_1 ? i : 128 - i | 0;
-      $this.cl_1[imul_0(i, 2)] = i <= $this.nk_1 ? $this.dl_1[j] : -$this.dl_1[j];
-      $this.cl_1[imul_0(i, 2) + 1 | 0] = $this.el_1[j];
+      var j = i <= $this.yl_1 ? i : 128 - i | 0;
+      $this.nm_1[imul_0(i, 2)] = i <= $this.yl_1 ? $this.om_1[j] : -$this.om_1[j];
+      $this.nm_1[imul_0(i, 2) + 1 | 0] = $this.pm_1[j];
     }
      while (inductionVariable < 128);
   var inductionVariable_0 = 0;
-  var last = $this.fk_1;
+  var last = $this.ql_1;
   if (inductionVariable_0 < last)
     do {
       var l = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      var size = $this.dk_1.n(l).wj_1;
-      var off = $this.zk_1[l];
-      var level = $this.yk_1[l];
-      var p = $this.al_1[l];
+      var size = $this.ol_1.n(l).hl_1;
+      var off = $this.km_1[l];
+      var level = $this.jm_1[l];
+      var p = $this.lm_1[l];
       var inductionVariable_1 = 0;
-      var last_0 = $this.nk_1;
+      var last_0 = $this.yl_1;
       if (inductionVariable_1 <= last_0)
         do {
           var j_0 = inductionVariable_1;
@@ -8569,18 +8845,18 @@ function shape_0($this, coverSide, cornerRadius, coverScale, spike, volume, heav
           var wanted = gap + knee($this, (v * (1.0 + 0.2 * heavy * v) * drive * full + pumpPx) * size, ceiling);
           var o = resized ? wanted : coerceIn_0(off[j_0] + coerceIn_0(wanted - off[j_0], -furthest, furthest), gap, gap + ceiling);
           off[j_0] = o;
-          var x = $this.dl_1[j_0] + $this.fl_1[j_0] * o;
-          var y = $this.el_1[j_0] + $this.gl_1[j_0] * o;
+          var x = $this.om_1[j_0] + $this.qm_1[j_0] * o;
+          var y = $this.pm_1[j_0] + $this.rm_1[j_0] * o;
           p[imul_0(j_0, 2)] = x;
           p[imul_0(j_0, 2) + 1 | 0] = y;
-          if (1 <= j_0 ? j_0 < $this.nk_1 : false) {
+          if (1 <= j_0 ? j_0 < $this.yl_1 : false) {
             var m = 128 - j_0 | 0;
             p[imul_0(m, 2)] = -x;
             p[imul_0(m, 2) + 1 | 0] = y;
           }
         }
          while (!(j_0 === last_0));
-      var c = $this.bl_1[l];
+      var c = $this.mm_1[l];
       var tension = sharpOf($this, 0.16, 0.09, 0.06);
       var inductionVariable_2 = 0;
       if (inductionVariable_2 < 128)
@@ -8606,163 +8882,163 @@ function shape_0($this, coverSide, cornerRadius, coverScale, spike, volume, heav
 function OrbGeometry(layers, ranges) {
   layers = layers === VOID ? get_ORB_LAYERS() : layers;
   ranges = ranges === VOID ? get_ORB_BANDS() : ranges;
-  this.dk_1 = layers;
-  this.ek_1 = ranges;
-  this.fk_1 = this.dk_1.m();
-  this.gk_1 = OrbSource_PCM_getInstance();
-  this.hk_1 = 1.0;
-  this.ik_1 = 1.0;
-  this.jk_1 = 0.0;
-  this.kk_1 = 0.25;
-  this.lk_1 = 0.0;
-  this.mk_1 = 0.0;
-  this.nk_1 = 64;
-  this.ok_1 = this.nk_1 + 1 | 0;
-  this.pk_1 = this.ek_1.m();
-  this.qk_1 = new Int32Array(this.ok_1);
-  this.rk_1 = new Float32Array(this.ok_1);
-  this.sk_1 = new Float32Array(this.ok_1);
-  this.tk_1 = new Float32Array(this.ok_1);
-  this.uk_1 = new Float32Array(this.ok_1);
-  this.vk_1 = new Float32Array(this.ok_1);
+  this.ol_1 = layers;
+  this.pl_1 = ranges;
+  this.ql_1 = this.ol_1.m();
+  this.rl_1 = OrbSource_PCM_getInstance();
+  this.sl_1 = 1.0;
+  this.tl_1 = 1.0;
+  this.ul_1 = 0.0;
+  this.vl_1 = 0.25;
+  this.wl_1 = 0.0;
+  this.xl_1 = 0.0;
+  this.yl_1 = 64;
+  this.zl_1 = this.yl_1 + 1 | 0;
+  this.am_1 = this.pl_1.m();
+  this.bm_1 = new Int32Array(this.zl_1);
+  this.cm_1 = new Float32Array(this.zl_1);
+  this.dm_1 = new Float32Array(this.zl_1);
+  this.em_1 = new Float32Array(this.zl_1);
+  this.fm_1 = new Float32Array(this.zl_1);
+  this.gm_1 = new Float32Array(this.zl_1);
   var tmp = this;
   var tmp_0 = 0;
-  var tmp_1 = this.fk_1;
+  var tmp_1 = this.ql_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_2 = Array(tmp_1);
   while (tmp_0 < tmp_1) {
-    tmp_2[tmp_0] = new Float32Array(this.ok_1);
+    tmp_2[tmp_0] = new Float32Array(this.zl_1);
     tmp_0 = tmp_0 + 1 | 0;
   }
-  tmp.wk_1 = tmp_2;
+  tmp.hm_1 = tmp_2;
   var tmp_3 = this;
   var tmp_4 = 0;
-  var tmp_5 = this.fk_1;
+  var tmp_5 = this.ql_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_6 = Array(tmp_5);
   while (tmp_4 < tmp_5) {
-    tmp_6[tmp_4] = new Float32Array(this.ok_1);
+    tmp_6[tmp_4] = new Float32Array(this.zl_1);
     tmp_4 = tmp_4 + 1 | 0;
   }
-  tmp_3.xk_1 = tmp_6;
+  tmp_3.im_1 = tmp_6;
   var tmp_7 = this;
   var tmp_8 = 0;
-  var tmp_9 = this.fk_1;
+  var tmp_9 = this.ql_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_10 = Array(tmp_9);
   while (tmp_8 < tmp_9) {
-    tmp_10[tmp_8] = new Float32Array(this.ok_1);
+    tmp_10[tmp_8] = new Float32Array(this.zl_1);
     tmp_8 = tmp_8 + 1 | 0;
   }
-  tmp_7.yk_1 = tmp_10;
+  tmp_7.jm_1 = tmp_10;
   var tmp_11 = this;
   var tmp_12 = 0;
-  var tmp_13 = this.fk_1;
+  var tmp_13 = this.ql_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_14 = Array(tmp_13);
   while (tmp_12 < tmp_13) {
-    tmp_14[tmp_12] = new Float32Array(this.ok_1);
+    tmp_14[tmp_12] = new Float32Array(this.zl_1);
     tmp_12 = tmp_12 + 1 | 0;
   }
-  tmp_11.zk_1 = tmp_14;
+  tmp_11.km_1 = tmp_14;
   var tmp_15 = this;
   var tmp_16 = 0;
-  var tmp_17 = this.fk_1;
+  var tmp_17 = this.ql_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_18 = Array(tmp_17);
   while (tmp_16 < tmp_17) {
     tmp_18[tmp_16] = new Float32Array(256);
     tmp_16 = tmp_16 + 1 | 0;
   }
-  tmp_15.al_1 = tmp_18;
+  tmp_15.lm_1 = tmp_18;
   var tmp_19 = this;
   var tmp_20 = 0;
-  var tmp_21 = this.fk_1;
+  var tmp_21 = this.ql_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_22 = Array(tmp_21);
   while (tmp_20 < tmp_21) {
     tmp_22[tmp_20] = new Float32Array(768);
     tmp_20 = tmp_20 + 1 | 0;
   }
-  tmp_19.bl_1 = tmp_22;
-  this.cl_1 = new Float32Array(256);
-  this.dl_1 = new Float32Array(this.ok_1);
-  this.el_1 = new Float32Array(this.ok_1);
-  this.fl_1 = new Float32Array(this.ok_1);
-  this.gl_1 = new Float32Array(this.ok_1);
+  tmp_19.mm_1 = tmp_22;
+  this.nm_1 = new Float32Array(256);
+  this.om_1 = new Float32Array(this.zl_1);
+  this.pm_1 = new Float32Array(this.zl_1);
+  this.qm_1 = new Float32Array(this.zl_1);
+  this.rm_1 = new Float32Array(this.zl_1);
   var tmp_23 = this;
   var tmp_24 = 0;
-  var tmp_25 = this.pk_1;
+  var tmp_25 = this.am_1;
   var tmp_26 = new Float32Array(tmp_25);
   while (tmp_24 < tmp_25) {
     tmp_26[tmp_24] = 5.0;
     tmp_24 = tmp_24 + 1 | 0;
   }
-  tmp_23.hl_1 = tmp_26;
-  this.il_1 = new Float32Array(this.pk_1);
-  this.jl_1 = new Float32Array(this.pk_1);
+  tmp_23.sm_1 = tmp_26;
+  this.tm_1 = new Float32Array(this.am_1);
+  this.um_1 = new Float32Array(this.am_1);
   var tmp_27 = this;
   var tmp_28 = 0;
-  var tmp_29 = this.fk_1;
+  var tmp_29 = this.ql_1;
   var tmp_30 = new Float32Array(tmp_29);
   while (tmp_28 < tmp_29) {
     var tmp_31 = tmp_28;
-    tmp_30[tmp_31] = this.dk_1.n(tmp_31).xj_1;
+    tmp_30[tmp_31] = this.ol_1.n(tmp_31).il_1;
     tmp_28 = tmp_28 + 1 | 0;
   }
-  tmp_27.kl_1 = tmp_30;
-  this.ll_1 = new Float32Array(this.fk_1);
-  this.ml_1 = 0.0;
-  this.nl_1 = 0.0;
-  this.ol_1 = 0.0;
-  this.pl_1 = -2147483648;
-  this.ql_1 = 1.0;
-  this.rl_1 = 0.0;
-  this.sl_1 = 0.0;
-  this.tl_1 = 0.0;
-  this.ul_1 = 0.0;
-  this.vl_1 = 0.0;
+  tmp_27.vm_1 = tmp_30;
+  this.wm_1 = new Float32Array(this.ql_1);
+  this.xm_1 = 0.0;
+  this.ym_1 = 0.0;
+  this.zm_1 = 0.0;
+  this.an_1 = -2147483648;
+  this.bn_1 = 1.0;
+  this.cn_1 = 0.0;
+  this.dn_1 = 0.0;
+  this.en_1 = 0.0;
+  this.fn_1 = 0.0;
+  this.gn_1 = 0.0;
   // Inline function 'kotlin.collections.sumOf' call
   var sum = 0;
-  var _iterator__ex2g4s = this.ek_1.j();
+  var _iterator__ex2g4s = this.pl_1.j();
   while (_iterator__ex2g4s.k()) {
     var element = _iterator__ex2g4s.l();
     var tmp_32 = sum;
-    sum = tmp_32 + element.qj_1;
+    sum = tmp_32 + element.bl_1;
   }
   var total = sum;
   var r = 0;
   var start = 0.0;
   var inductionVariable = 0;
-  var last = this.nk_1;
+  var last = this.yl_1;
   if (inductionVariable <= last)
     do {
       var j = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var t = j / this.nk_1 * total;
-      while (r < (this.pk_1 - 1 | 0) && t >= start + this.ek_1.n(r).qj_1) {
-        start = start + this.ek_1.n(r).qj_1;
+      var t = j / this.yl_1 * total;
+      while (r < (this.am_1 - 1 | 0) && t >= start + this.pl_1.n(r).bl_1) {
+        start = start + this.pl_1.n(r).bl_1;
         r = r + 1 | 0;
       }
-      var within = coerceIn_0((t - start) / this.ek_1.n(r).qj_1, 0.0, 1.0);
-      var from = displayBandAt(this.ek_1.n(r).oj_1);
-      var to = displayBandAt(this.ek_1.n(r).pj_1);
-      this.qk_1[j] = r;
-      this.rk_1[j] = from + (to - from) * within;
+      var within = coerceIn_0((t - start) / this.pl_1.n(r).bl_1, 0.0, 1.0);
+      var from = displayBandAt(this.pl_1.n(r).zk_1);
+      var to = displayBandAt(this.pl_1.n(r).al_1);
+      this.bm_1[j] = r;
+      this.cm_1[j] = from + (to - from) * within;
       var rise = r === 0 ? coerceIn_0(within / 0.35, 0.0, 1.0) : 1.0;
-      this.sk_1[j] = this.ek_1.n(r).tj_1 * (0.55 + (1.0 - 0.55) * rise * rise * (3.0 - 2.0 * rise));
-      this.tk_1[j] = this.ek_1.n(r).rj_1;
-      this.uk_1[j] = this.ek_1.n(r).sj_1;
+      this.dm_1[j] = this.pl_1.n(r).el_1 * (0.55 + (1.0 - 0.55) * rise * rise * (3.0 - 2.0 * rise));
+      this.em_1[j] = this.pl_1.n(r).cl_1;
+      this.fm_1[j] = this.pl_1.n(r).dl_1;
     }
      while (!(j === last));
-  this.wl_1 = new Float32Array(this.ok_1);
+  this.hn_1 = new Float32Array(this.zl_1);
 }
-protoOf(OrbGeometry).xl = function () {
+protoOf(OrbGeometry).in = function () {
   forgetSong(this);
-  this.vl_1 = this.jk_1;
-  this.ul_1 = this.jk_1 > 0.0 ? 1.0 : 0.0;
+  this.gn_1 = this.ul_1;
+  this.fn_1 = this.ul_1 > 0.0 ? 1.0 : 0.0;
 };
-protoOf(OrbGeometry).yl = function (dt, playing, bands, bandsVersion, side, cornerRadius, coverScale, phaseLevel, spike, volume, heavy, kick, pulse) {
+protoOf(OrbGeometry).jn = function (dt, playing, bands, bandsVersion, side, cornerRadius, coverScale, phaseLevel, spike, volume, heavy, kick, pulse) {
   var tmp;
   if (dt > 0.0) {
     // Inline function 'kotlin.math.min' call
@@ -8773,28 +9049,28 @@ protoOf(OrbGeometry).yl = function (dt, playing, bands, bandsVersion, side, corn
   var elapsed = tmp;
   var tmp_0 = this;
   // Inline function 'kotlin.math.min' call
-  var a = this.ql_1 + elapsed;
-  tmp_0.ql_1 = Math.min(a, 10.0);
-  if (!(bandsVersion === this.pl_1)) {
-    this.pl_1 = bandsVersion;
+  var a = this.bn_1 + elapsed;
+  tmp_0.bn_1 = Math.min(a, 10.0);
+  if (!(bandsVersion === this.an_1)) {
+    this.an_1 = bandsVersion;
     if (playing) {
-      listen(this, bands, coerceIn_0(this.ql_1, 0.001, 0.2));
+      listen_0(this, bands, coerceIn_0(this.bn_1, 0.001, 0.2));
     }
-    this.ql_1 = 0.0;
+    this.bn_1 = 0.0;
   }
-  var live = playing && this.ql_1 < 1.0;
+  var live = playing && this.bn_1 < 1.0;
   if (!live) {
     var inductionVariable = 0;
-    var last = this.fk_1;
+    var last = this.ql_1;
     if (inductionVariable < last)
       do {
         var l = inductionVariable;
         inductionVariable = inductionVariable + 1 | 0;
-        fill_0(this.wk_1[l], 0.0);
+        fill_0(this.hm_1[l], 0.0);
       }
        while (inductionVariable < last);
-    this.ol_1 = 0.0;
-    this.ml_1 = 0.0;
+    this.zm_1 = 0.0;
+    this.xm_1 = 0.0;
   }
   // Inline function 'kotlin.math.min' call
   var step = Math.min(elapsed, 0.05);
@@ -8827,52 +9103,52 @@ protoOf(OrbGeometry).yl = function (dt, playing, bands, bandsVersion, side, corn
     do {
       var index = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      this.rl_1 = this.rl_1 + (pumpGoal - this.rl_1) * (pumpGoal > this.rl_1 ? pumpUp : pumpDown);
+      this.cn_1 = this.cn_1 + (pumpGoal - this.cn_1) * (pumpGoal > this.cn_1 ? pumpUp : pumpDown);
     }
      while (inductionVariable_0 < steps);
-  if (pumpGoal === 0.0 && this.rl_1 < 5.0E-4)
-    this.rl_1 = 0.0;
+  if (pumpGoal === 0.0 && this.cn_1 < 5.0E-4)
+    this.cn_1 = 0.0;
   var phaseOpen = 0.35 + (1.0 - 0.35) * coerceIn_0((sane(this, phaseLevel) - 0.4) / 0.5, 0.0, 1.0);
-  var loudOpen = coerceIn_0((this.ol_1 - 0.12) / 0.45, 0.0, 1.0);
+  var loudOpen = coerceIn_0((this.zm_1 - 0.12) / 0.45, 0.0, 1.0);
   var openGoal = playing ? phaseOpen * loudOpen : 0.0;
-  this.jk_1 = this.jk_1 + (openGoal - this.jk_1) * rate(this, step, openGoal > this.jk_1 ? 1.5 : 3.0);
-  if (openGoal === 0.0 && this.jk_1 < 5.0E-4)
-    this.jk_1 = 0.0;
-  if (this.ul_1 > 0.0) {
+  this.ul_1 = this.ul_1 + (openGoal - this.ul_1) * rate(this, step, openGoal > this.ul_1 ? 1.5 : 3.0);
+  if (openGoal === 0.0 && this.ul_1 < 5.0E-4)
+    this.ul_1 = 0.0;
+  if (this.fn_1 > 0.0) {
     var tmp_3 = this;
     // Inline function 'kotlin.math.max' call
-    var b_0 = this.ul_1 - elapsed / 0.9;
-    tmp_3.ul_1 = Math.max(0.0, b_0);
-    var cap = this.vl_1 * this.ul_1 * this.ul_1 * (3.0 - 2.0 * this.ul_1);
-    if (this.jk_1 > cap)
-      this.jk_1 = cap;
+    var b_0 = this.fn_1 - elapsed / 0.9;
+    tmp_3.fn_1 = Math.max(0.0, b_0);
+    var cap = this.gn_1 * this.fn_1 * this.fn_1 * (3.0 - 2.0 * this.fn_1);
+    if (this.ul_1 > cap)
+      this.ul_1 = cap;
   }
-  var bassGoal = coerceAtMost_0(this.ml_1 * 1.5, 1.0);
-  this.sl_1 = this.sl_1 + (bassGoal - this.sl_1) * rate(this, step, bassGoal > this.sl_1 ? 0.08 : 0.35);
-  this.kk_1 = coerceIn_0(0.25 + (1.0 - 0.25) * this.sl_1 * (0.3 + 0.7 * this.jk_1), 0.0, 1.0);
+  var bassGoal = coerceAtMost_0(this.xm_1 * 1.5, 1.0);
+  this.dn_1 = this.dn_1 + (bassGoal - this.dn_1) * rate(this, step, bassGoal > this.dn_1 ? 0.08 : 0.35);
+  this.vl_1 = coerceIn_0(0.25 + (1.0 - 0.25) * this.dn_1 * (0.3 + 0.7 * this.ul_1), 0.0, 1.0);
   var inductionVariable_1 = 0;
-  var last_0 = this.fk_1;
+  var last_0 = this.ql_1;
   if (inductionVariable_1 < last_0)
     do {
       var l_0 = inductionVariable_1;
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
-      this.kl_1[l_0] = this.dk_1.n(l_0).xj_1 + (1.0 - this.dk_1.n(l_0).xj_1) * this.jk_1;
+      this.vm_1[l_0] = this.ol_1.n(l_0).il_1 + (1.0 - this.ol_1.n(l_0).il_1) * this.ul_1;
     }
      while (inductionVariable_1 < last_0);
-  this.mk_1 = (this.mk_1 + elapsed / 50.0) % 1.0;
+  this.xl_1 = (this.xl_1 + elapsed / 50.0) % 1.0;
   shape_0(this, side, cornerRadius, coverScale, sane(this, spike), sane(this, volume), coerceIn_0(sane(this, heavy), 0.0, 1.0), step);
 };
-protoOf(OrbGeometry).zl = function (layer) {
-  return this.al_1[layer];
+protoOf(OrbGeometry).kn = function (layer) {
+  return this.lm_1[layer];
 };
-protoOf(OrbGeometry).am = function (layer) {
-  return this.bl_1[layer];
+protoOf(OrbGeometry).ln = function (layer) {
+  return this.mm_1[layer];
 };
-protoOf(OrbGeometry).bm = function (layer) {
-  return this.kl_1[layer];
+protoOf(OrbGeometry).mn = function (layer) {
+  return this.vm_1[layer];
 };
 function OrbSource_PCM_getInstance() {
-  static_init_4();
+  static_init_5();
   return OrbSource_PCM_instance;
 }
 var properties_initialized_OrbGeometry_kt_y663nl;
@@ -8887,11 +9163,11 @@ function _init_properties_OrbGeometry_kt__mo1801() {
     AURA_LAYER_SMOOTH_CRISP = new Int32Array([0, 0, -1]);
   }
 }
-var static_init_called_5;
-function static_init_5() {
-  if (static_init_called_5)
+var static_init_called_6;
+function static_init_6() {
+  if (static_init_called_6)
     return Unit_instance;
-  static_init_called_5 = true;
+  static_init_called_6 = true;
   PartyFx_WAVE_STRENGTH_instance = new PartyFx('WAVE_STRENGTH', 0, 'bolger_styrke', 0.0, 2.0, false, 0.0);
   PartyFx_WAVE_WIDTH_instance = new PartyFx('WAVE_WIDTH', 1, 'bolger_bredde', 0.5, 2.0, true);
   PartyFx_WAVE_OFTEN_instance = new PartyFx('WAVE_OFTEN', 2, 'bolger_ofte', 0.5, 2.0, true);
@@ -8900,9 +9176,9 @@ function static_init_5() {
   PartyFx_FLASHES_instance = new PartyFx('FLASHES', 5, 'blink', 0.0, 2.0, false);
   PartyFx_AURA_SIZE_instance = new PartyFx('AURA_SIZE', 6, 'aura_utslag', 0.5, 1.5, false);
   PartyFx_AURA_SHARP_instance = new PartyFx('AURA_SHARP', 7, 'aura_skarphet', 0.0, 2.0, false);
-  if (Companion_instance_10 == null) {
+  if (Companion_instance_11 == null) {
     Companion_instance;
-    new Companion_10();
+    new Companion_11();
   }
 }
 var PartyFx_WAVE_STRENGTH_instance;
@@ -8913,9 +9189,9 @@ var PartyFx_STROBE_instance;
 var PartyFx_FLASHES_instance;
 var PartyFx_AURA_SIZE_instance;
 var PartyFx_AURA_SHARP_instance;
-function Companion_10() {
+function Companion_11() {
 }
-protoOf(Companion_10).cm = function (key) {
+protoOf(Companion_11).nn = function (key) {
   var tmp0 = get_entries_0();
   var tmp$ret$0;
   $l$block: {
@@ -8923,7 +9199,7 @@ protoOf(Companion_10).cm = function (key) {
     var _iterator__ex2g4s = tmp0.j();
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
-      if (element.fm_1 === key) {
+      if (element.qn_1 === key) {
         tmp$ret$0 = element;
         break $l$block;
       }
@@ -8932,16 +9208,16 @@ protoOf(Companion_10).cm = function (key) {
   }
   return tmp$ret$0;
 };
-var Companion_instance_10;
-function Companion_getInstance_10() {
-  return Companion_instance_10;
+var Companion_instance_11;
+function Companion_getInstance_11() {
+  return Companion_instance_11;
 }
 function values_0() {
-  static_init_5();
+  static_init_6();
   return [PartyFx_WAVE_STRENGTH_getInstance(), PartyFx_WAVE_WIDTH_getInstance(), PartyFx_WAVE_OFTEN_getInstance(), PartyFx_SHAKE_getInstance(), PartyFx_STROBE_getInstance(), PartyFx_FLASHES_getInstance(), PartyFx_AURA_SIZE_getInstance(), PartyFx_AURA_SHARP_getInstance()];
 }
 function get_entries_0() {
-  static_init_5();
+  static_init_6();
   if ($ENTRIES_0 == null)
     $ENTRIES_0 = enumEntries(values_0());
   return $ENTRIES_0;
@@ -8950,44 +9226,44 @@ var $ENTRIES_0;
 function PartyFx(name, ordinal, key, min, max, log, default_0) {
   default_0 = default_0 === VOID ? 1.0 : default_0;
   Enum.call(this, name, ordinal);
-  this.fm_1 = key;
-  this.gm_1 = min;
-  this.hm_1 = max;
-  this.im_1 = log;
-  this.jm_1 = default_0;
+  this.qn_1 = key;
+  this.rn_1 = min;
+  this.sn_1 = max;
+  this.tn_1 = log;
+  this.un_1 = default_0;
 }
-protoOf(PartyFx).km = function (value) {
-  return isNaN_1(value) ? this.jm_1 : coerceIn_0(value, this.gm_1, this.hm_1);
+protoOf(PartyFx).vn = function (value) {
+  return isNaN_1(value) ? this.un_1 : coerceIn_0(value, this.rn_1, this.sn_1);
 };
-protoOf(PartyFx).lm = function (position) {
+protoOf(PartyFx).wn = function (position) {
   var p = isNaN_1(position) ? 0.5 : coerceIn_0(position, 0.0, 1.0);
   // Inline function 'kotlin.math.abs' call
   var x = p - 0.5;
   if (Math.abs(x) < 0.03)
     return 1.0;
   var tmp;
-  if (this.im_1) {
+  if (this.tn_1) {
     // Inline function 'kotlin.math.pow' call
-    var this_0 = this.hm_1 / this.gm_1;
+    var this_0 = this.sn_1 / this.rn_1;
     var tmp$ret$1 = Math.pow(this_0, p);
-    tmp = this.gm_1 * tmp$ret$1;
+    tmp = this.rn_1 * tmp$ret$1;
   } else {
-    tmp = this.gm_1 + (this.hm_1 - this.gm_1) * p;
+    tmp = this.rn_1 + (this.sn_1 - this.rn_1) * p;
   }
-  return this.km(tmp);
+  return this.vn(tmp);
 };
-protoOf(PartyFx).mm = function (value) {
-  var v = this.km(value);
+protoOf(PartyFx).xn = function (value) {
+  var v = this.vn(value);
   var tmp;
-  if (this.im_1) {
+  if (this.tn_1) {
     // Inline function 'kotlin.math.ln' call
-    var x = v / this.gm_1;
+    var x = v / this.rn_1;
     var tmp_0 = Math.log(x);
     // Inline function 'kotlin.math.ln' call
-    var x_0 = this.hm_1 / this.gm_1;
+    var x_0 = this.sn_1 / this.rn_1;
     tmp = tmp_0 / Math.log(x_0);
   } else {
-    tmp = (v - this.gm_1) / (this.hm_1 - this.gm_1);
+    tmp = (v - this.rn_1) / (this.sn_1 - this.rn_1);
   }
   return coerceIn_0(tmp, 0.0, 1.0);
 };
@@ -9008,87 +9284,87 @@ function PartySettings() {
   var tmp_2 = new Float32Array(tmp_1);
   while (tmp_0 < tmp_1) {
     var tmp_3 = tmp_0;
-    tmp_2[tmp_3] = get_entries_0().n(tmp_3).jm_1;
+    tmp_2[tmp_3] = get_entries_0().n(tmp_3).un_1;
     tmp_0 = tmp_0 + 1 | 0;
   }
-  tmp.nm_1 = tmp_2;
+  tmp.yn_1 = tmp_2;
 }
-protoOf(PartySettings).om = function (fx) {
-  return this.nm_1[fx.z_1];
+protoOf(PartySettings).zn = function (fx) {
+  return this.yn_1[fx.z_1];
 };
-protoOf(PartySettings).pm = function (fx, value) {
-  this.nm_1[fx.z_1] = fx.km(value);
+protoOf(PartySettings).ao = function (fx, value) {
+  this.yn_1[fx.z_1] = fx.vn(value);
 };
-protoOf(PartySettings).h9 = function () {
+protoOf(PartySettings).b9 = function () {
   // Inline function 'kotlin.collections.forEach' call
   var _iterator__ex2g4s = get_entries_0().j();
   while (_iterator__ex2g4s.k()) {
     var element = _iterator__ex2g4s.l();
-    this.nm_1[element.z_1] = element.jm_1;
+    this.yn_1[element.z_1] = element.un_1;
   }
 };
-protoOf(PartySettings).qm = function () {
-  return 0.5 * this.om(PartyFx_WAVE_STRENGTH_getInstance());
+protoOf(PartySettings).bo = function () {
+  return 0.5 * this.zn(PartyFx_WAVE_STRENGTH_getInstance());
 };
-protoOf(PartySettings).rm = function () {
-  return 0.04 * this.om(PartyFx_WAVE_WIDTH_getInstance());
+protoOf(PartySettings).co = function () {
+  return 0.04 * this.zn(PartyFx_WAVE_WIDTH_getInstance());
 };
-protoOf(PartySettings).sm = function () {
-  return 0.15 * this.om(PartyFx_WAVE_WIDTH_getInstance());
+protoOf(PartySettings).do = function () {
+  return 0.15 * this.zn(PartyFx_WAVE_WIDTH_getInstance());
 };
-protoOf(PartySettings).tm = function () {
+protoOf(PartySettings).eo = function () {
   var tmp0 = new Long(400, 0);
   // Inline function 'kotlin.Long.div' call
-  var other = this.om(PartyFx_WAVE_OFTEN_getInstance());
+  var other = this.zn(PartyFx_WAVE_OFTEN_getInstance());
   // Inline function 'kotlin.math.roundToLong' call
   var this_0 = toNumber(tmp0) / other;
   return roundToLong(this_0);
 };
-protoOf(PartySettings).um = function () {
-  return this.om(PartyFx_SHAKE_getInstance());
+protoOf(PartySettings).fo = function () {
+  return this.zn(PartyFx_SHAKE_getInstance());
 };
-protoOf(PartySettings).vm = function () {
-  return this.om(PartyFx_STROBE_getInstance());
+protoOf(PartySettings).go = function () {
+  return this.zn(PartyFx_STROBE_getInstance());
 };
-protoOf(PartySettings).wm = function () {
-  return this.om(PartyFx_FLASHES_getInstance());
+protoOf(PartySettings).ho = function () {
+  return this.zn(PartyFx_FLASHES_getInstance());
 };
-protoOf(PartySettings).xm = function () {
-  return this.om(PartyFx_AURA_SIZE_getInstance());
+protoOf(PartySettings).io = function () {
+  return this.zn(PartyFx_AURA_SIZE_getInstance());
 };
-protoOf(PartySettings).ym = function () {
-  return this.om(PartyFx_AURA_SHARP_getInstance());
+protoOf(PartySettings).jo = function () {
+  return this.zn(PartyFx_AURA_SHARP_getInstance());
 };
 function PartyFx_WAVE_STRENGTH_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_WAVE_STRENGTH_instance;
 }
 function PartyFx_WAVE_WIDTH_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_WAVE_WIDTH_instance;
 }
 function PartyFx_WAVE_OFTEN_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_WAVE_OFTEN_instance;
 }
 function PartyFx_SHAKE_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_SHAKE_instance;
 }
 function PartyFx_STROBE_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_STROBE_instance;
 }
 function PartyFx_FLASHES_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_FLASHES_instance;
 }
 function PartyFx_AURA_SIZE_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_AURA_SIZE_instance;
 }
 function PartyFx_AURA_SHARP_getInstance() {
-  static_init_5();
+  static_init_6();
   return PartyFx_AURA_SHARP_instance;
 }
 function fft($this, re, im) {
@@ -9157,32 +9433,32 @@ function push$b(scale, v) {
   return toByte(coerceIn_1(tmp$ret$0, -128, 127));
 }
 function PcmFft(size) {
-  this.zm_1 = size;
-  this.an_1 = this.zm_1 / 2 | 0;
+  this.ko_1 = size;
+  this.lo_1 = this.ko_1 / 2 | 0;
   var tmp = this;
   var tmp_0 = 0;
-  var tmp_1 = this.zm_1;
+  var tmp_1 = this.ko_1;
   var tmp_2 = new Float32Array(tmp_1);
   while (tmp_0 < tmp_1) {
     var tmp_3 = tmp_0;
     // Inline function 'kotlin.math.cos' call
-    var x = 2.0 * 3.141592653589793 * tmp_3 / (this.zm_1 - 1 | 0);
+    var x = 2.0 * 3.141592653589793 * tmp_3 / (this.ko_1 - 1 | 0);
     tmp_2[tmp_3] = 0.5 - 0.5 * Math.cos(x);
     tmp_0 = tmp_0 + 1 | 0;
   }
-  tmp.bn_1 = tmp_2;
-  this.cn_1 = new Float32Array(this.zm_1);
-  this.dn_1 = new Float32Array(this.zm_1);
-  this.en_1 = new Float32Array(this.zm_1);
-  this.fn_1 = new Int8Array(this.zm_1);
-  this.gn_1 = 1.0;
+  tmp.mo_1 = tmp_2;
+  this.no_1 = new Float32Array(this.ko_1);
+  this.oo_1 = new Float32Array(this.ko_1);
+  this.po_1 = new Float32Array(this.ko_1);
+  this.qo_1 = new Int8Array(this.ko_1);
+  this.ro_1 = 1.0;
 }
-protoOf(PcmFft).hn = function (samples, rateHz) {
-  var tmp0 = this.cn_1;
-  var tmp2 = this.cn_1;
-  var tmp6 = this.an_1;
+protoOf(PcmFft).so = function (samples, rateHz) {
+  var tmp0 = this.no_1;
+  var tmp2 = this.no_1;
+  var tmp6 = this.lo_1;
   // Inline function 'kotlin.collections.copyInto' call
-  var endIndex = this.zm_1;
+  var endIndex = this.ko_1;
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   var tmp = tmp0;
@@ -9190,36 +9466,36 @@ protoOf(PcmFft).hn = function (samples, rateHz) {
   // Inline function 'kotlin.js.asDynamic' call
   arrayCopy(tmp, tmp2, 0, tmp6, endIndex);
   var inductionVariable = 0;
-  var last = this.an_1;
+  var last = this.lo_1;
   if (inductionVariable < last)
     do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      this.cn_1[(this.zm_1 - this.an_1 | 0) + i | 0] = samples[i];
+      this.no_1[(this.ko_1 - this.lo_1 | 0) + i | 0] = samples[i];
     }
      while (inductionVariable < last);
   var inductionVariable_0 = 0;
-  var last_0 = this.zm_1;
+  var last_0 = this.ko_1;
   if (inductionVariable_0 < last_0)
     do {
       var i_0 = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      this.dn_1[i_0] = this.cn_1[i_0] * this.bn_1[i_0];
-      this.en_1[i_0] = 0.0;
+      this.oo_1[i_0] = this.no_1[i_0] * this.mo_1[i_0];
+      this.po_1[i_0] = 0.0;
     }
      while (inductionVariable_0 < last_0);
-  fft(this, this.dn_1, this.en_1);
+  fft(this, this.oo_1, this.po_1);
   var frameMax = 0.0;
   var inductionVariable_1 = 1;
-  var last_1 = this.zm_1 / 2 | 0;
+  var last_1 = this.ko_1 / 2 | 0;
   if (inductionVariable_1 < last_1)
     do {
       var k = inductionVariable_1;
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
       var tmp0_0 = frameMax;
-      var tmp0_1 = this.dn_1[k];
+      var tmp0_1 = this.oo_1[k];
       // Inline function 'kotlin.math.hypot' call
-      var y = this.en_1[k];
+      var y = this.po_1[k];
       // Inline function 'kotlin.math.max' call
       var b = hypot(tmp0_1, y);
       frameMax = Math.max(tmp0_0, b);
@@ -9227,30 +9503,30 @@ protoOf(PcmFft).hn = function (samples, rateHz) {
      while (inductionVariable_1 < last_1);
   var tmp_0 = this;
   var tmp0_2 = frameMax;
-  var tmp_1 = this.gn_1;
+  var tmp_1 = this.ro_1;
   // Inline function 'kotlin.math.exp' call
-  var x = -(this.an_1 / rateHz) / 30.0;
+  var x = -(this.lo_1 / rateHz) / 30.0;
   // Inline function 'kotlin.math.max' call
   var b_0 = tmp_1 * Math.exp(x);
   // Inline function 'kotlin.math.max' call
   var b_1 = Math.max(0.001, b_0);
-  tmp_0.gn_1 = Math.max(tmp0_2, b_1);
-  var scale = 100.0 / this.gn_1;
-  this.fn_1[0] = push$b(scale, this.dn_1[0]);
-  this.fn_1[1] = push$b(scale, this.dn_1[this.zm_1 / 2 | 0]);
+  tmp_0.ro_1 = Math.max(tmp0_2, b_1);
+  var scale = 100.0 / this.ro_1;
+  this.qo_1[0] = push$b(scale, this.oo_1[0]);
+  this.qo_1[1] = push$b(scale, this.oo_1[this.ko_1 / 2 | 0]);
   var inductionVariable_2 = 1;
-  var last_2 = this.zm_1 / 2 | 0;
+  var last_2 = this.ko_1 / 2 | 0;
   if (inductionVariable_2 < last_2)
     do {
       var k_0 = inductionVariable_2;
       inductionVariable_2 = inductionVariable_2 + 1 | 0;
-      this.fn_1[imul_0(2, k_0)] = push$b(scale, this.dn_1[k_0]);
-      this.fn_1[imul_0(2, k_0) + 1 | 0] = push$b(scale, this.en_1[k_0]);
+      this.qo_1[imul_0(2, k_0)] = push$b(scale, this.oo_1[k_0]);
+      this.qo_1[imul_0(2, k_0) + 1 | 0] = push$b(scale, this.po_1[k_0]);
     }
      while (inductionVariable_2 < last_2);
   // Inline function 'kotlin.collections.copyOf' call
   // Inline function 'kotlin.js.asDynamic' call
-  return this.fn_1.slice();
+  return this.qo_1.slice();
 };
 function RaveLog$sink$lambda(_unused_var__etf5q3, _unused_var__etf5q3_0) {
   return Unit_instance;
@@ -9258,10 +9534,10 @@ function RaveLog$sink$lambda(_unused_var__etf5q3, _unused_var__etf5q3_0) {
 function RaveLog() {
   RaveLog_instance = this;
   var tmp = this;
-  tmp.mc_1 = RaveLog$sink$lambda;
+  tmp.gc_1 = RaveLog$sink$lambda;
 }
-protoOf(RaveLog).nc = function (tag, message) {
-  return this.mc_1(tag, message);
+protoOf(RaveLog).hc = function (tag, message) {
+  return this.gc_1(tag, message);
 };
 var RaveLog_instance;
 function RaveLog_getInstance() {
@@ -9285,14 +9561,14 @@ function get_MODEL_LAGS() {
 }
 var MODEL_LAGS;
 function resetSlot($this) {
-  $this.fo_1 = 0.0;
-  $this.go_1 = 0.0;
-  $this.ho_1 = 0.0;
-  $this.io_1 = 0.0;
-  $this.jo_1 = 0.0;
-  $this.ko_1 = 0;
-  $this.lo_1 = 0;
-  $this.mo_1 = 0;
+  $this.qp_1 = 0.0;
+  $this.rp_1 = 0.0;
+  $this.sp_1 = 0.0;
+  $this.tp_1 = 0.0;
+  $this.up_1 = 0.0;
+  $this.vp_1 = 0;
+  $this.wp_1 = 0;
+  $this.xp_1 = 0;
 }
 function fold($this, b) {
   var x = b;
@@ -9303,24 +9579,24 @@ function fold($this, b) {
   return x;
 }
 function nextSlotMs($this) {
-  var tmp0 = $this.so_1;
+  var tmp0 = $this.dq_1;
   // Inline function 'kotlin.comparisons.minOf' call
-  var b = $this.ro_1.length;
+  var b = $this.cq_1.length;
   var n = Math.min(tmp0, b);
   if (n < 8)
-    return $this.qo_1;
+    return $this.bq_1;
   // Inline function 'kotlin.also' call
-  var this_0 = copyOf_1($this.ro_1, n);
+  var this_0 = copyOf_1($this.cq_1, n);
   sort(this_0);
   var med = this_0[n / 2 | 0];
   var want = 60000.0 / med;
   var tmp;
   // Inline function 'kotlin.math.abs' call
-  var x = want - $this.qo_1;
-  if (Math.abs(x) > $this.qo_1 * 0.03) {
+  var x = want - $this.bq_1;
+  if (Math.abs(x) > $this.bq_1 * 0.03) {
     tmp = want;
   } else {
-    tmp = $this.qo_1;
+    tmp = $this.bq_1;
   }
   return tmp;
 }
@@ -9332,74 +9608,74 @@ function db_0($this, x) {
 }
 function closeSlot($this, pos, dur, now) {
   // Inline function 'kotlin.math.max' call
-  var a = $this.ko_1;
+  var a = $this.vp_1;
   var n = Math.max(a, 1);
-  $this.yn_1.i(db_0($this, $this.ho_1 / n));
-  $this.zn_1.i(db_0($this, $this.io_1 / n));
-  $this.ao_1.i(db_0($this, $this.jo_1 / n));
-  $this.bo_1.i($this.fo_1 / n);
-  $this.co_1.i($this.go_1 / n);
-  $this.do_1.i($this.lo_1);
-  $this.eo_1.i($this.mo_1);
-  var c = $this.yn_1.m();
-  $this.xn_1[0] = $this.yn_1.n(c - 1 | 0);
-  $this.xn_1[1] = $this.zn_1.n(c - 1 | 0);
-  $this.xn_1[2] = $this.ao_1.n(c - 1 | 0);
-  $this.xn_1[3] = $this.lo_1;
-  $this.xn_1[4] = $this.mo_1;
-  $this.ap_1 = $this.ap_1 + 1 | 0;
+  $this.jp_1.i(db_0($this, $this.sp_1 / n));
+  $this.kp_1.i(db_0($this, $this.tp_1 / n));
+  $this.lp_1.i(db_0($this, $this.up_1 / n));
+  $this.mp_1.i($this.qp_1 / n);
+  $this.np_1.i($this.rp_1 / n);
+  $this.op_1.i($this.wp_1);
+  $this.pp_1.i($this.xp_1);
+  var c = $this.jp_1.m();
+  $this.ip_1[0] = $this.jp_1.n(c - 1 | 0);
+  $this.ip_1[1] = $this.kp_1.n(c - 1 | 0);
+  $this.ip_1[2] = $this.lp_1.n(c - 1 | 0);
+  $this.ip_1[3] = $this.wp_1;
+  $this.ip_1[4] = $this.xp_1;
+  $this.lq_1 = $this.lq_1 + 1 | 0;
   if (c < 16) {
     setPart($this, SongPart_INTRO_getInstance(), pos, now, dur);
     return Unit_instance;
   }
-  if ((c - $this.vo_1 | 0) < 10)
+  if ((c - $this.gq_1 | 0) < 10)
     return Unit_instance;
-  var ss = sorted_0($this.yn_1);
+  var ss = sorted_0($this.jp_1);
   var p10 = ss.n(numberToInt(c * 0.1));
   var p90 = ss.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0));
   var range = p90 - p10;
   var sRange = p90 - p10;
-  var aS = sorted_0($this.zn_1);
+  var aS = sorted_0($this.kp_1);
   var aRange = aS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - aS.n(numberToInt(c * 0.1));
-  var pS = sorted_0($this.ao_1);
+  var pS = sorted_0($this.lp_1);
   var pRange = pS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - pS.n(numberToInt(c * 0.1));
-  var curSub = closeSlot$mean($this.yn_1, c - 2 | 0, c);
+  var curSub = closeSlot$mean($this.jp_1, c - 2 | 0, c);
   var posSub = closeSlot$posS(p10, sRange, curSub);
   var posNow = closeSlot$full($this, p10, sRange, aS, c, aRange, pS, pRange, c - 2 | 0, c);
   var posPre = closeSlot$full($this, p10, sRange, aS, c, aRange, pS, pRange, (c - 2 | 0) - 4 | 0, c - 2 | 0);
   var barPos = closeSlot$full($this, p10, sRange, aS, c, aRange, pS, pRange, c - 4 | 0, c);
-  var kickNow = sum(takeLast($this.do_1, 2));
-  var kickBar = sum(takeLast($this.do_1, 4));
-  var curAir = closeSlot$mean($this.zn_1, c - 2 | 0, c);
-  var curPres = closeSlot$mean($this.ao_1, c - 2 | 0, c);
-  $this.mn_1 = (closeSlot$rank(c, $this.yn_1, curSub) + closeSlot$rank(c, $this.zn_1, curAir) + closeSlot$rank(c, $this.ao_1, curPres)) / 3.0;
-  var airRise = (curAir - closeSlot$mean($this.zn_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(aRange, 1.0);
-  var presRise = (curPres - closeSlot$mean($this.ao_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(pRange, 1.0);
-  var snareNow = sum(takeLast($this.eo_1, 4));
-  var snareBefore = sum($this.eo_1.d2(c - 8 | 0, c - 4 | 0));
+  var kickNow = sum(takeLast($this.op_1, 2));
+  var kickBar = sum(takeLast($this.op_1, 4));
+  var curAir = closeSlot$mean($this.kp_1, c - 2 | 0, c);
+  var curPres = closeSlot$mean($this.lp_1, c - 2 | 0, c);
+  $this.xo_1 = (closeSlot$rank(c, $this.jp_1, curSub) + closeSlot$rank(c, $this.kp_1, curAir) + closeSlot$rank(c, $this.lp_1, curPres)) / 3.0;
+  var airRise = (curAir - closeSlot$mean($this.kp_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(aRange, 1.0);
+  var presRise = (curPres - closeSlot$mean($this.lp_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(pRange, 1.0);
+  var snareNow = sum(takeLast($this.pp_1, 4));
+  var snareBefore = sum($this.pp_1.d2(c - 8 | 0, c - 4 | 0));
   var snareRise = snareNow >= 3 && snareNow >= snareBefore * 1.5;
-  var nS = sorted_0($this.bo_1);
-  var cS = sorted_0($this.co_1);
-  var noiseRise = (closeSlot$mean($this.bo_1, c - 2 | 0, c) - closeSlot$mean($this.bo_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(nS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - nS.n(numberToInt(c * 0.1)), 0.02);
-  var centRise = (closeSlot$mean($this.co_1, c - 2 | 0, c) - closeSlot$mean($this.co_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(cS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - cS.n(numberToInt(c * 0.1)), 0.05);
+  var nS = sorted_0($this.mp_1);
+  var cS = sorted_0($this.np_1);
+  var noiseRise = (closeSlot$mean($this.mp_1, c - 2 | 0, c) - closeSlot$mean($this.mp_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(nS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - nS.n(numberToInt(c * 0.1)), 0.02);
+  var centRise = (closeSlot$mean($this.np_1, c - 2 | 0, c) - closeSlot$mean($this.np_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(cS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - cS.n(numberToInt(c * 0.1)), 0.05);
   var signs = ((airRise > 0.15 || presRise > 0.15 ? 1 : 0) + (snareRise ? 1 : 0) | 0) + (noiseRise > 0.15 || centRise > 0.15 ? 1 : 0) | 0;
   var rising = signs >= 2;
-  $this.qn_1[0] = posSub;
-  $this.qn_1[1] = posNow;
-  $this.qn_1[2] = posPre;
-  $this.qn_1[3] = posNow - posPre;
-  $this.qn_1[4] = airRise;
-  $this.qn_1[5] = presRise;
-  $this.qn_1[6] = noiseRise;
-  $this.qn_1[7] = centRise;
-  $this.qn_1[8] = snareNow;
-  $this.qn_1[9] = snareNow / (snareBefore + 1.0);
-  $this.qn_1[10] = kickNow;
-  $this.qn_1[11] = $this.mn_1;
-  $this.qn_1[12] = range;
-  $this.qn_1[13] = posSub - closeSlot$posS(p10, sRange, closeSlot$mean($this.yn_1, (c - 2 | 0) - 4 | 0, c - 2 | 0));
-  $this.qn_1[14] = closeSlot$posA(aS, c, aRange, curAir);
-  $this.qn_1[15] = closeSlot$posP(pS, c, pRange, curPres);
+  $this.bp_1[0] = posSub;
+  $this.bp_1[1] = posNow;
+  $this.bp_1[2] = posPre;
+  $this.bp_1[3] = posNow - posPre;
+  $this.bp_1[4] = airRise;
+  $this.bp_1[5] = presRise;
+  $this.bp_1[6] = noiseRise;
+  $this.bp_1[7] = centRise;
+  $this.bp_1[8] = snareNow;
+  $this.bp_1[9] = snareNow / (snareBefore + 1.0);
+  $this.bp_1[10] = kickNow;
+  $this.bp_1[11] = $this.xo_1;
+  $this.bp_1[12] = range;
+  $this.bp_1[13] = posSub - closeSlot$posS(p10, sRange, closeSlot$mean($this.jp_1, (c - 2 | 0) - 4 | 0, c - 2 | 0));
+  $this.bp_1[14] = closeSlot$posA(aS, c, aRange, curAir);
+  $this.bp_1[15] = closeSlot$posP(pS, c, pRange, curPres);
   runModel($this);
   var buildEvidence = range >= 3.0 && posSub < 0.55 && rising;
   var tmp = $this;
@@ -9412,33 +9688,33 @@ function closeSlot($this, pos, dur, now) {
     var tmp$ret$1 = Math.max(airRise, presRise);
     tmp_0 = tmp_1 + coerceIn_0(tmp$ret$1 / (2 * 0.15), 0.0, 1.0) * 0.5;
   }
-  tmp.nn_1 = tmp_0;
-  var buildSlots = $this.ap_1;
-  var expectDrop = $this.in_1.equals(SongPart_BUILDUP_getInstance()) && $this.cp_1 > 0 && buildSlots >= ($this.cp_1 - 2 | 0);
+  tmp.yo_1 = tmp_0;
+  var buildSlots = $this.lq_1;
+  var expectDrop = $this.to_1.equals(SongPart_BUILDUP_getInstance()) && $this.nq_1 > 0 && buildSlots >= ($this.nq_1 - 2 | 0);
   var jumpNeeded = expectDrop ? 0.18 : 0.25;
-  $this.tn_1 = jumpNeeded;
+  $this.ep_1 = jumpNeeded;
   var jump = posNow - posPre;
-  $this.on_1 = range < 3.0 ? 0.0 : coerceIn_0(jump / jumpNeeded, 0.0, 1.0) * (kickNow > 0 ? 1.0 : 0.3);
-  var fromBuild = $this.in_1.equals(SongPart_BUILDUP_getInstance());
-  var hit = range >= 3.0 && posNow >= 0.6 && jump >= jumpNeeded && kickNow >= 1 && !$this.in_1.equals(SongPart_DROP_getInstance()) && (fromBuild || $this.ap_1 >= 8 || $this.pn_1 === 0);
-  $this.to_1 = hit ? $this.to_1 + 1 | 0 : 0;
-  var dropHit = $this.to_1 >= 2 || (hit && jump >= jumpNeeded * 2.0);
-  $this.yo_1 = buildEvidence ? $this.yo_1 + 1 | 0 : 0;
-  $this.zo_1 = buildEvidence ? 0 : $this.zo_1 + 1 | 0;
-  if ($this.in_1.equals(SongPart_DROP_getInstance())) {
-    $this.wo_1 = $this.wo_1 + (barPos - $this.wo_1) * 0.05;
-    var fell = $this.ap_1 >= 8 && (barPos < $this.wo_1 - 0.35 || kickBar === 0);
-    $this.xo_1 = fell ? $this.xo_1 + 1 | 0 : 0;
-    if ($this.xo_1 >= 4) {
+  $this.zo_1 = range < 3.0 ? 0.0 : coerceIn_0(jump / jumpNeeded, 0.0, 1.0) * (kickNow > 0 ? 1.0 : 0.3);
+  var fromBuild = $this.to_1.equals(SongPart_BUILDUP_getInstance());
+  var hit = range >= 3.0 && posNow >= 0.6 && jump >= jumpNeeded && kickNow >= 1 && !$this.to_1.equals(SongPart_DROP_getInstance()) && (fromBuild || $this.lq_1 >= 8 || $this.ap_1 === 0);
+  $this.eq_1 = hit ? $this.eq_1 + 1 | 0 : 0;
+  var dropHit = $this.eq_1 >= 2 || (hit && jump >= jumpNeeded * 2.0);
+  $this.jq_1 = buildEvidence ? $this.jq_1 + 1 | 0 : 0;
+  $this.kq_1 = buildEvidence ? 0 : $this.kq_1 + 1 | 0;
+  if ($this.to_1.equals(SongPart_DROP_getInstance())) {
+    $this.hq_1 = $this.hq_1 + (barPos - $this.hq_1) * 0.05;
+    var fell = $this.lq_1 >= 8 && (barPos < $this.hq_1 - 0.35 || kickBar === 0);
+    $this.iq_1 = fell ? $this.iq_1 + 1 | 0 : 0;
+    if ($this.iq_1 >= 4) {
       setPart($this, buildEvidence ? SongPart_BUILDUP_getInstance() : SongPart_BREAKDOWN_getInstance(), pos, now, dur);
-      $this.xo_1 = 0;
+      $this.iq_1 = 0;
     }
   } else if (dropHit) {
-    $this.pn_1 = $this.pn_1 + 1 | 0;
+    $this.ap_1 = $this.ap_1 + 1 | 0;
     setPart($this, SongPart_DROP_getInstance(), pos, now, dur);
     var tmp_2 = $this;
     var tmp_3;
-    if ($this.pn_1 === 1) {
+    if ($this.ap_1 === 1) {
       tmp_3 = DropKind_FIRST_getInstance();
     } else {
       var tmp_4;
@@ -9455,22 +9731,22 @@ function closeSlot($this, pos, dur, now) {
         tmp_3 = DropKind_MIDDLE_getInstance();
       }
     }
-    tmp_2.jn_1 = tmp_3;
-    $this.wo_1 = posNow;
-    $this.xo_1 = 0;
+    tmp_2.uo_1 = tmp_3;
+    $this.hq_1 = posNow;
+    $this.iq_1 = 0;
   } else {
-    switch ($this.in_1.z_1) {
+    switch ($this.to_1.z_1) {
       case 0:
       case 5:
       case 2:
-        if ($this.yo_1 >= 2) {
+        if ($this.jq_1 >= 2) {
           setPart($this, SongPart_BUILDUP_getInstance(), pos, now, dur);
         }
 
         break;
       case 3:
-        if ($this.zo_1 >= 8) {
-          setPart($this, $this.pn_1 === 0 ? SongPart_INTRO_getInstance() : SongPart_BREAKDOWN_getInstance(), pos, now, dur);
+        if ($this.kq_1 >= 8) {
+          setPart($this, $this.ap_1 === 0 ? SongPart_INTRO_getInstance() : SongPart_BREAKDOWN_getInstance(), pos, now, dur);
         }
 
         break;
@@ -9478,10 +9754,10 @@ function closeSlot($this, pos, dur, now) {
         break;
     }
   }
-  if (compare(dur, new Long(0, 0)) > 0 && compare(pos, subtract(dur, new Long(20000, 0))) > 0 && $this.pn_1 > 0 && !$this.in_1.equals(SongPart_DROP_getInstance())) {
+  if (compare(dur, new Long(0, 0)) > 0 && compare(pos, subtract(dur, new Long(20000, 0))) > 0 && $this.ap_1 > 0 && !$this.to_1.equals(SongPart_DROP_getInstance())) {
     setPart($this, SongPart_OUTRO_getInstance(), pos, now, dur);
   }
-  $this.bp_1 = $this.bp_1 + (0.35 + 0.95 * $this.mn_1 - $this.bp_1) * 0.25;
+  $this.mq_1 = $this.mq_1 + (0.35 + 0.95 * $this.xo_1 - $this.mq_1) * 0.25;
 }
 function runModel($this) {
   var tmp = 0;
@@ -9489,11 +9765,11 @@ function runModel($this) {
   var tmp_1 = new Float32Array(tmp_0);
   while (tmp < tmp_0) {
     var tmp_2 = tmp;
-    tmp_1[tmp_2] = $this.qn_1[get_MODEL_BASE()[tmp_2]];
+    tmp_1[tmp_2] = $this.bp_1[get_MODEL_BASE()[tmp_2]];
     tmp = tmp + 1 | 0;
   }
   var base = tmp_1;
-  $this.vn_1.i(base);
+  $this.gp_1.i(base);
   var x = new Float32Array(imul_0(base.length, 1 + get_MODEL_LAGS().length | 0));
   var inductionVariable = 0;
   var last = base.length - 1 | 0;
@@ -9512,9 +9788,9 @@ function runModel($this) {
     var lag = indexedObject[inductionVariable_0];
     inductionVariable_0 = inductionVariable_0 + 1 | 0;
     // Inline function 'kotlin.math.max' call
-    var a = ($this.vn_1.m() - 1 | 0) - lag | 0;
+    var a = ($this.gp_1.m() - 1 | 0) - lag | 0;
     var tmp$ret$1 = Math.max(a, 0);
-    var past = $this.vn_1.n(tmp$ret$1);
+    var past = $this.gp_1.n(tmp$ret$1);
     var inductionVariable_1 = 0;
     var last_1 = base.length - 1 | 0;
     if (inductionVariable_1 <= last_1)
@@ -9526,7 +9802,7 @@ function runModel($this) {
        while (inductionVariable_1 <= last_1);
   }
   // Inline function 'kotlin.collections.copyInto' call
-  var destination = $this.sn_1;
+  var destination = $this.dp_1;
   var endIndex = x.length;
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -9534,34 +9810,34 @@ function runModel($this) {
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   arrayCopy(tmp_3, destination, 0, 0, endIndex);
-  $this.un_1 = BuildUpModel_getInstance().i8(x);
-  $this.wn_1.i($this.un_1);
+  $this.fp_1 = BuildUpModel_getInstance().i8(x);
+  $this.hp_1.i($this.fp_1);
   // Inline function 'kotlin.math.max' call
-  var b = $this.wn_1.m() - 4 | 0;
+  var b = $this.hp_1.m() - 4 | 0;
   var from = Math.max(0, b);
   var sum = 0.0;
   var inductionVariable_2 = from;
-  var last_2 = $this.wn_1.m();
+  var last_2 = $this.hp_1.m();
   if (inductionVariable_2 < last_2)
     do {
       var i_1 = inductionVariable_2;
       inductionVariable_2 = inductionVariable_2 + 1 | 0;
-      sum = sum + $this.wn_1.n(i_1);
+      sum = sum + $this.hp_1.n(i_1);
     }
      while (inductionVariable_2 < last_2);
-  $this.rn_1 = sum / ($this.wn_1.m() - from | 0);
+  $this.cp_1 = sum / ($this.hp_1.m() - from | 0);
 }
 function setPart($this, p, pos, now, dur) {
-  if (p.equals($this.in_1))
+  if (p.equals($this.to_1))
     return Unit_instance;
-  if ($this.in_1.equals(SongPart_BUILDUP_getInstance()))
-    $this.cp_1 = $this.ap_1;
-  $this.in_1 = p;
-  $this.ap_1 = 0;
+  if ($this.to_1.equals(SongPart_BUILDUP_getInstance()))
+    $this.nq_1 = $this.lq_1;
+  $this.to_1 = p;
+  $this.lq_1 = 0;
   if (!p.equals(SongPart_DROP_getInstance()))
-    $this.jn_1 = DropKind_NONE_getInstance();
-  $this.kn_1 = p.y_1;
-  $this.ln_1 = now;
+    $this.uo_1 = DropKind_NONE_getInstance();
+  $this.vo_1 = p.y_1;
+  $this.wo_1 = now;
 }
 function closeSlot$posS(p10, sRange, x) {
   return coerceIn_0((x - p10) / coerceAtLeast_1(sRange, 0.1), -0.5, 1.5);
@@ -9585,9 +9861,9 @@ function closeSlot$posP(pS, c, pRange, x) {
   return coerceIn_0((x - pS.n(numberToInt(c * 0.1))) / coerceAtLeast_1(pRange, 1.0), -0.5, 1.5);
 }
 function closeSlot$full(this$0, p10, sRange, aS, c, aRange, pS, pRange, from, to) {
-  var tmp0 = closeSlot$posS(p10, sRange, closeSlot$mean(this$0.yn_1, from, to));
+  var tmp0 = closeSlot$posS(p10, sRange, closeSlot$mean(this$0.jp_1, from, to));
   // Inline function 'kotlin.comparisons.minOf' call
-  var b = (closeSlot$posA(aS, c, aRange, closeSlot$mean(this$0.zn_1, from, to)) + closeSlot$posP(pS, c, pRange, closeSlot$mean(this$0.ao_1, from, to))) / 2.0;
+  var b = (closeSlot$posA(aS, c, aRange, closeSlot$mean(this$0.kp_1, from, to)) + closeSlot$posP(pS, c, pRange, closeSlot$mean(this$0.lp_1, from, to))) / 2.0;
   return Math.min(tmp0, b);
 }
 function closeSlot$rank(c, l, x) {
@@ -9602,156 +9878,156 @@ function closeSlot$rank(c, l, x) {
   return k / c;
 }
 function SongListener() {
-  this.in_1 = SongPart_INTRO_getInstance();
-  this.jn_1 = DropKind_NONE_getInstance();
-  this.kn_1 = '';
-  this.ln_1 = new Long(0, 0);
-  this.mn_1 = 0.0;
-  this.nn_1 = 0.0;
-  this.on_1 = 0.0;
-  this.pn_1 = 0;
-  this.qn_1 = new Float32Array(get_LISTENER_FEATURES().m());
-  this.rn_1 = 0.0;
-  this.sn_1 = new Float32Array(imul_0(get_MODEL_BASE().length, 1 + get_MODEL_LAGS().length | 0));
-  this.tn_1 = 0.25;
-  this.un_1 = 0.0;
-  this.vn_1 = ArrayList_init_$Create$();
-  this.wn_1 = ArrayList_init_$Create$();
-  this.xn_1 = new Float32Array(5);
-  this.yn_1 = ArrayList_init_$Create$();
-  this.zn_1 = ArrayList_init_$Create$();
-  this.ao_1 = ArrayList_init_$Create$();
-  this.bo_1 = ArrayList_init_$Create$();
-  this.co_1 = ArrayList_init_$Create$();
-  this.do_1 = ArrayList_init_$Create$();
-  this.eo_1 = ArrayList_init_$Create$();
-  this.fo_1 = 0.0;
-  this.go_1 = 0.0;
-  this.ho_1 = 0.0;
-  this.io_1 = 0.0;
-  this.jo_1 = 0.0;
-  this.ko_1 = 0;
-  this.lo_1 = 0;
-  this.mo_1 = 0;
-  this.no_1 = 0.0;
-  this.oo_1 = 0.0;
-  this.po_1 = new Long(-1, -1);
-  this.qo_1 = 400.0;
-  this.ro_1 = new Float32Array(32);
-  this.so_1 = 0;
-  this.to_1 = 0;
-  this.uo_1 = null;
-  this.vo_1 = 0;
-  this.wo_1 = 0.0;
-  this.xo_1 = 0;
-  this.yo_1 = 0;
-  this.zo_1 = 0;
+  this.to_1 = SongPart_INTRO_getInstance();
+  this.uo_1 = DropKind_NONE_getInstance();
+  this.vo_1 = '';
+  this.wo_1 = new Long(0, 0);
+  this.xo_1 = 0.0;
+  this.yo_1 = 0.0;
+  this.zo_1 = 0.0;
   this.ap_1 = 0;
-  this.bp_1 = 0.4;
-  this.cp_1 = 0;
-  this.dp_1 = 0;
+  this.bp_1 = new Float32Array(get_LISTENER_FEATURES().m());
+  this.cp_1 = 0.0;
+  this.dp_1 = new Float32Array(imul_0(get_MODEL_BASE().length, 1 + get_MODEL_LAGS().length | 0));
+  this.ep_1 = 0.25;
+  this.fp_1 = 0.0;
+  this.gp_1 = ArrayList_init_$Create$();
+  this.hp_1 = ArrayList_init_$Create$();
+  this.ip_1 = new Float32Array(5);
+  this.jp_1 = ArrayList_init_$Create$();
+  this.kp_1 = ArrayList_init_$Create$();
+  this.lp_1 = ArrayList_init_$Create$();
+  this.mp_1 = ArrayList_init_$Create$();
+  this.np_1 = ArrayList_init_$Create$();
+  this.op_1 = ArrayList_init_$Create$();
+  this.pp_1 = ArrayList_init_$Create$();
+  this.qp_1 = 0.0;
+  this.rp_1 = 0.0;
+  this.sp_1 = 0.0;
+  this.tp_1 = 0.0;
+  this.up_1 = 0.0;
+  this.vp_1 = 0;
+  this.wp_1 = 0;
+  this.xp_1 = 0;
+  this.yp_1 = 0.0;
+  this.zp_1 = 0.0;
+  this.aq_1 = new Long(-1, -1);
+  this.bq_1 = 400.0;
+  this.cq_1 = new Float32Array(32);
+  this.dq_1 = 0;
+  this.eq_1 = 0;
+  this.fq_1 = null;
+  this.gq_1 = 0;
+  this.hq_1 = 0.0;
+  this.iq_1 = 0;
+  this.jq_1 = 0;
+  this.kq_1 = 0;
+  this.lq_1 = 0;
+  this.mq_1 = 0.4;
+  this.nq_1 = 0;
+  this.oq_1 = 0;
 }
-protoOf(SongListener).ep = function () {
-  return this.qo_1;
+protoOf(SongListener).pq = function () {
+  return this.bq_1;
 };
-protoOf(SongListener).fp = function () {
-  return this.yn_1.m();
+protoOf(SongListener).qq = function () {
+  return this.jp_1.m();
 };
-protoOf(SongListener).pc = function (now) {
-  this.bo_1.j2();
-  this.co_1.j2();
-  this.yn_1.j2();
-  this.zn_1.j2();
-  this.ao_1.j2();
-  this.do_1.j2();
-  this.eo_1.j2();
-  this.fo_1 = 0.0;
-  this.go_1 = 0.0;
-  this.ho_1 = 0.0;
-  this.io_1 = 0.0;
-  this.jo_1 = 0.0;
-  this.ko_1 = 0;
-  this.lo_1 = 0;
-  this.mo_1 = 0;
-  this.no_1 = 0.0;
-  this.oo_1 = 0.0;
-  this.po_1 = now;
-  this.qo_1 = 400.0;
-  this.so_1 = 0;
-  this.in_1 = SongPart_INTRO_getInstance();
-  this.jn_1 = DropKind_NONE_getInstance();
-  this.kn_1 = '';
-  this.ln_1 = now;
-  this.mn_1 = 0.0;
-  this.nn_1 = 0.0;
-  this.on_1 = 0.0;
-  this.pn_1 = 0;
-  this.vn_1.j2();
-  this.wn_1.j2();
-  this.rn_1 = 0.0;
-  this.un_1 = 0.0;
-  this.uo_1 = null;
-  this.vo_1 = 0;
-  this.to_1 = 0;
-  this.wo_1 = 0.0;
-  this.xo_1 = 0;
-  this.yo_1 = 0;
-  this.zo_1 = 0;
+protoOf(SongListener).jc = function (now) {
+  this.mp_1.j2();
+  this.np_1.j2();
+  this.jp_1.j2();
+  this.kp_1.j2();
+  this.lp_1.j2();
+  this.op_1.j2();
+  this.pp_1.j2();
+  this.qp_1 = 0.0;
+  this.rp_1 = 0.0;
+  this.sp_1 = 0.0;
+  this.tp_1 = 0.0;
+  this.up_1 = 0.0;
+  this.vp_1 = 0;
+  this.wp_1 = 0;
+  this.xp_1 = 0;
+  this.yp_1 = 0.0;
+  this.zp_1 = 0.0;
+  this.aq_1 = now;
+  this.bq_1 = 400.0;
+  this.dq_1 = 0;
+  this.to_1 = SongPart_INTRO_getInstance();
+  this.uo_1 = DropKind_NONE_getInstance();
+  this.vo_1 = '';
+  this.wo_1 = now;
+  this.xo_1 = 0.0;
+  this.yo_1 = 0.0;
+  this.zo_1 = 0.0;
   this.ap_1 = 0;
-  this.bp_1 = 0.4;
-  this.cp_1 = 0;
-  this.dp_1 = 0;
+  this.gp_1.j2();
+  this.hp_1.j2();
+  this.cp_1 = 0.0;
+  this.fp_1 = 0.0;
+  this.fq_1 = null;
+  this.gq_1 = 0;
+  this.eq_1 = 0;
+  this.hq_1 = 0.0;
+  this.iq_1 = 0;
+  this.jq_1 = 0;
+  this.kq_1 = 0;
+  this.lq_1 = 0;
+  this.mq_1 = 0.4;
+  this.nq_1 = 0;
+  this.oq_1 = 0;
 };
-protoOf(SongListener).gg = function (f, now, positionMs, durationMs) {
-  if (compare(this.po_1, new Long(0, 0)) < 0) {
-    this.pc(now);
+protoOf(SongListener).ag = function (f, now, positionMs, durationMs) {
+  if (compare(this.aq_1, new Long(0, 0)) < 0) {
+    this.jc(now);
   }
-  if (!(f === this.uo_1)) {
-    this.uo_1 = f;
-    var containsArg = f.x9_1;
+  if (!(f === this.fq_1)) {
+    this.fq_1 = f;
+    var containsArg = f.r9_1;
     if (100.0 <= containsArg ? containsArg <= 260.0 : false) {
-      this.ro_1[this.so_1 % this.ro_1.length | 0] = fold(this, f.x9_1);
-      this.so_1 = this.so_1 + 1 | 0;
+      this.cq_1[this.dq_1 % this.cq_1.length | 0] = fold(this, f.r9_1);
+      this.dq_1 = this.dq_1 + 1 | 0;
     }
-    if (f.o9_1 > 0.7 && this.no_1 <= 0.7) {
-      this.lo_1 = this.lo_1 + 1 | 0;
+    if (f.i9_1 > 0.7 && this.yp_1 <= 0.7) {
+      this.wp_1 = this.wp_1 + 1 | 0;
     }
-    if (f.y9_1 > 0.5 && this.oo_1 <= 0.5) {
-      this.mo_1 = this.mo_1 + 1 | 0;
+    if (f.s9_1 > 0.5 && this.zp_1 <= 0.5) {
+      this.xp_1 = this.xp_1 + 1 | 0;
     }
-    this.no_1 = f.o9_1;
-    this.oo_1 = f.y9_1;
-    this.fo_1 = this.fo_1 + f.la_1;
+    this.yp_1 = f.i9_1;
+    this.zp_1 = f.s9_1;
+    this.qp_1 = this.qp_1 + f.fa_1;
     var tmp = this;
-    var tmp_0 = this.go_1;
+    var tmp_0 = this.rp_1;
     // Inline function 'kotlin.math.max' call
-    var a = f.ma_1;
+    var a = f.ga_1;
     // Inline function 'kotlin.math.ln' call
     var x = Math.max(a, 250.0);
-    tmp.go_1 = tmp_0 + Math.log(x);
-    this.ho_1 = this.ho_1 + f.fa_1;
-    this.io_1 = this.io_1 + f.ea_1;
-    this.jo_1 = this.jo_1 + f.ga_1;
-    this.ko_1 = this.ko_1 + 1 | 0;
+    tmp.rp_1 = tmp_0 + Math.log(x);
+    this.sp_1 = this.sp_1 + f.z9_1;
+    this.tp_1 = this.tp_1 + f.y9_1;
+    this.up_1 = this.up_1 + f.aa_1;
+    this.vp_1 = this.vp_1 + 1 | 0;
   }
-  var gap = subtract(now, this.po_1);
+  var gap = subtract(now, this.aq_1);
   if (compare(gap, new Long(4000, 0)) > 0) {
-    this.po_1 = now;
+    this.aq_1 = now;
     resetSlot(this);
-    this.vo_1 = this.yn_1.m();
-    this.to_1 = 0;
-    this.xo_1 = 0;
-    this.yo_1 = 0;
-    this.zo_1 = 0;
-    return this.bp_1;
+    this.gq_1 = this.jp_1.m();
+    this.eq_1 = 0;
+    this.iq_1 = 0;
+    this.jq_1 = 0;
+    this.kq_1 = 0;
+    return this.mq_1;
   }
-  if (toNumber(gap) >= this.qo_1) {
+  if (toNumber(gap) >= this.bq_1) {
     closeSlot(this, positionMs, durationMs, now);
-    this.po_1 = add(this.po_1, coerceAtLeast_0(numberToLong(this.qo_1), new Long(1, 0)));
+    this.aq_1 = add(this.aq_1, coerceAtLeast_0(numberToLong(this.bq_1), new Long(1, 0)));
     resetSlot(this);
-    this.qo_1 = nextSlotMs(this);
+    this.bq_1 = nextSlotMs(this);
   }
-  return this.bp_1;
+  return this.mq_1;
 };
 var properties_initialized_SongListener_kt_arg4hh;
 function _init_properties_SongListener_kt__8i8fex() {
@@ -9765,72 +10041,72 @@ function _init_properties_SongListener_kt__8i8fex() {
   }
 }
 function VocalStartAligner() {
-  this.gp_1 = 0;
-  this.hp_1 = false;
-  this.ip_1 = new Long(-1, -1);
-  this.jp_1 = new Long(-1, -1);
-  this.kp_1 = new Long(-1, -1);
-  this.lp_1 = false;
+  this.rq_1 = 0;
+  this.sq_1 = false;
+  this.tq_1 = new Long(-1, -1);
+  this.uq_1 = new Long(-1, -1);
+  this.vq_1 = new Long(-1, -1);
+  this.wq_1 = false;
 }
-protoOf(VocalStartAligner).h9 = function () {
-  this.gp_1 = 0;
-  this.hp_1 = false;
-  this.ip_1 = new Long(-1, -1);
-  this.jp_1 = new Long(-1, -1);
-  this.kp_1 = new Long(-1, -1);
-  this.lp_1 = false;
+protoOf(VocalStartAligner).b9 = function () {
+  this.rq_1 = 0;
+  this.sq_1 = false;
+  this.tq_1 = new Long(-1, -1);
+  this.uq_1 = new Long(-1, -1);
+  this.vq_1 = new Long(-1, -1);
+  this.wq_1 = false;
 };
-protoOf(VocalStartAligner).mp = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
-  if (this.hp_1 || compare(firstLineMs, new Long(0, 0)) < 0)
-    return this.gp_1;
-  if (compare(this.kp_1, new Long(0, 0)) >= 0 && compare(abs_0(subtract(positionMs, this.kp_1)), new Long(1500, 0)) > 0) {
-    this.hp_1 = true;
-    return this.gp_1;
+protoOf(VocalStartAligner).xq = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
+  if (this.sq_1 || compare(firstLineMs, new Long(0, 0)) < 0)
+    return this.rq_1;
+  if (compare(this.vq_1, new Long(0, 0)) >= 0 && compare(abs_0(subtract(positionMs, this.vq_1)), new Long(1500, 0)) > 0) {
+    this.sq_1 = true;
+    return this.rq_1;
   }
-  this.kp_1 = positionMs;
+  this.vq_1 = positionMs;
   var hit = vocalHit >= 0.8;
   var credible = vocal >= 0.35 && screech < 0.25;
-  var onset = hit && !this.lp_1 && credible;
-  this.lp_1 = hit;
+  var onset = hit && !this.wq_1 && credible;
+  this.wq_1 = hit;
   if (compare(positionMs, subtract(firstLineMs, new Long(600, 0))) < 0)
-    return this.gp_1;
+    return this.rq_1;
   if (compare(positionMs, add(firstLineMs, new Long(4500, 0))) > 0) {
-    this.hp_1 = true;
-    return this.gp_1;
+    this.sq_1 = true;
+    return this.rq_1;
   }
   if (compare(positionMs, add(firstLineMs, new Long(350, 0))) <= 0 && credible && (onset || vocal >= 0.6)) {
-    this.hp_1 = true;
-    return this.gp_1;
+    this.sq_1 = true;
+    return this.rq_1;
   }
   if (compare(positionMs, add(firstLineMs, new Long(350, 0))) < 0)
-    return this.gp_1;
-  if (compare(this.ip_1, new Long(0, 0)) < 0) {
+    return this.rq_1;
+  if (compare(this.tq_1, new Long(0, 0)) < 0) {
     if (onset)
-      this.ip_1 = positionMs;
-    return this.gp_1;
+      this.tq_1 = positionMs;
+    return this.rq_1;
   }
   if (vocal >= 0.65 && screech < 0.25) {
-    if (compare(this.jp_1, new Long(0, 0)) < 0)
-      this.jp_1 = positionMs;
+    if (compare(this.uq_1, new Long(0, 0)) < 0)
+      this.uq_1 = positionMs;
   } else
-    this.jp_1 = new Long(-1, -1);
+    this.uq_1 = new Long(-1, -1);
   var tmp;
   if (onset) {
-    var containsArg = subtract(positionMs, this.ip_1);
+    var containsArg = subtract(positionMs, this.tq_1);
     tmp = compare(new Long(120, 0), containsArg) <= 0 ? compare(containsArg, new Long(1200, 0)) <= 0 : false;
   } else {
     tmp = false;
   }
   var secondOnset = tmp;
-  var sustainedVoice = compare(this.jp_1, new Long(0, 0)) >= 0 && compare(subtract(positionMs, this.jp_1), new Long(250, 0)) >= 0;
+  var sustainedVoice = compare(this.uq_1, new Long(0, 0)) >= 0 && compare(subtract(positionMs, this.uq_1), new Long(250, 0)) >= 0;
   if (secondOnset || sustainedVoice) {
-    this.gp_1 = convertToInt(coerceIn(subtract(this.ip_1, firstLineMs), new Long(0, 0), new Long(4000, 0)));
-    this.hp_1 = true;
-  } else if (compare(subtract(positionMs, this.ip_1), new Long(1200, 0)) > 0) {
-    this.ip_1 = new Long(-1, -1);
-    this.jp_1 = new Long(-1, -1);
+    this.rq_1 = convertToInt(coerceIn(subtract(this.tq_1, firstLineMs), new Long(0, 0), new Long(4000, 0)));
+    this.sq_1 = true;
+  } else if (compare(subtract(positionMs, this.tq_1), new Long(1200, 0)) > 0) {
+    this.tq_1 = new Long(-1, -1);
+    this.uq_1 = new Long(-1, -1);
   }
-  return this.gp_1;
+  return this.rq_1;
 };
 function volumeGain(volume) {
   // Inline function 'kotlin.math.pow' call
@@ -9856,29 +10132,29 @@ function GenreLook(kick, spike, particles, shake, strobe, swayX, swayRot, bounce
   swayRot = swayRot === VOID ? 0.0 : swayRot;
   bounceY = bounceY === VOID ? 0.0 : bounceY;
   warmth = warmth === VOID ? 0.0 : warmth;
-  this.np_1 = kick;
-  this.op_1 = spike;
-  this.pp_1 = particles;
-  this.qp_1 = shake;
-  this.rp_1 = strobe;
-  this.sp_1 = swayX;
-  this.tp_1 = swayRot;
-  this.up_1 = bounceY;
-  this.vp_1 = warmth;
+  this.yq_1 = kick;
+  this.zq_1 = spike;
+  this.ar_1 = particles;
+  this.br_1 = shake;
+  this.cr_1 = strobe;
+  this.dr_1 = swayX;
+  this.er_1 = swayRot;
+  this.fr_1 = bounceY;
+  this.gr_1 = warmth;
 }
 protoOf(GenreLook).toString = function () {
-  return 'GenreLook(kick=' + this.np_1 + ', spike=' + this.op_1 + ', particles=' + this.pp_1 + ', shake=' + this.qp_1 + ', strobe=' + this.rp_1 + ', swayX=' + this.sp_1 + ', swayRot=' + this.tp_1 + ', bounceY=' + this.up_1 + ', warmth=' + this.vp_1 + ')';
+  return 'GenreLook(kick=' + this.yq_1 + ', spike=' + this.zq_1 + ', particles=' + this.ar_1 + ', shake=' + this.br_1 + ', strobe=' + this.cr_1 + ', swayX=' + this.dr_1 + ', swayRot=' + this.er_1 + ', bounceY=' + this.fr_1 + ', warmth=' + this.gr_1 + ')';
 };
 protoOf(GenreLook).hashCode = function () {
-  var result = this.np_1 == null ? 0 : getNumberHashCode(this.np_1);
-  result = imul_0(result, 31) + getNumberHashCode(this.op_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.pp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.qp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.rp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.sp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.tp_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.up_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.vp_1) | 0;
+  var result = this.yq_1 == null ? 0 : getNumberHashCode(this.yq_1);
+  result = imul_0(result, 31) + getNumberHashCode(this.zq_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.ar_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.br_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.cr_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.dr_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.er_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.fr_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.gr_1) | 0;
   return result;
 };
 protoOf(GenreLook).equals = function (other) {
@@ -9886,64 +10162,64 @@ protoOf(GenreLook).equals = function (other) {
     return true;
   if (!(other instanceof GenreLook))
     return false;
-  if (!equals(this.np_1, other.np_1))
+  if (!equals(this.yq_1, other.yq_1))
     return false;
-  if (!equals(this.op_1, other.op_1))
+  if (!equals(this.zq_1, other.zq_1))
     return false;
-  if (!equals(this.pp_1, other.pp_1))
+  if (!equals(this.ar_1, other.ar_1))
     return false;
-  if (!equals(this.qp_1, other.qp_1))
+  if (!equals(this.br_1, other.br_1))
     return false;
-  if (!equals(this.rp_1, other.rp_1))
+  if (!equals(this.cr_1, other.cr_1))
     return false;
-  if (!equals(this.sp_1, other.sp_1))
+  if (!equals(this.dr_1, other.dr_1))
     return false;
-  if (!equals(this.tp_1, other.tp_1))
+  if (!equals(this.er_1, other.er_1))
     return false;
-  if (!equals(this.up_1, other.up_1))
+  if (!equals(this.fr_1, other.fr_1))
     return false;
-  if (!equals(this.vp_1, other.vp_1))
+  if (!equals(this.gr_1, other.gr_1))
     return false;
   return true;
 };
 function GenreRules() {
-  this.wp_1 = 0.25;
+  this.hr_1 = 0.25;
 }
-protoOf(GenreRules).xp = function (f, now) {
-  var p = f.ja_1;
-  if (p <= 0.0 || compare(f.ia_1, new Long(0, 0)) <= 0 || toNumber(subtract(now, f.ia_1)) > p * 2.0)
+protoOf(GenreRules).ir = function (f, now) {
+  var p = f.da_1;
+  if (p <= 0.0 || compare(f.ca_1, new Long(0, 0)) <= 0 || toNumber(subtract(now, f.ca_1)) > p * 2.0)
     return null;
   // Inline function 'kotlin.Long.div' call
-  var this_0 = subtract(now, f.ia_1);
+  var this_0 = subtract(now, f.ca_1);
   return (toNumber(this_0) / p % 1.0 + 1.0) % 1.0;
 };
-protoOf(GenreRules).yp = function (f, now) {
-  var tmp0_safe_receiver = this.xp(f, now);
+protoOf(GenreRules).jr = function (f, now) {
+  var tmp0_safe_receiver = this.ir(f, now);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = ((f.ha_1 % 2 | 0) + tmp0_safe_receiver) / 2.0;
+    tmp = ((f.ba_1 % 2 | 0) + tmp0_safe_receiver) / 2.0;
   }
   return tmp;
 };
-protoOf(GenreRules).zp = function (genre, edm, f, halfPulse, fullPulse, now) {
+protoOf(GenreRules).kr = function (genre, edm, f, halfPulse, fullPulse, now) {
   var tmp;
   switch (genre.z_1) {
     case 1:
-      var strong = coerceIn_0((f.n9_1 - 0.55) / 0.3, 0.0, 1.0) * coerceAtMost_0(0.5 + f.aa_1, 1.0);
-      tmp = new GenreLook((halfPulse == null ? f.o9_1 : halfPulse) * strong, VOID, 1.0 + 0.6 * f.u9_1, VOID, 0.0);
+      var strong = coerceIn_0((f.h9_1 - 0.55) / 0.3, 0.0, 1.0) * coerceAtMost_0(0.5 + f.u9_1, 1.0);
+      tmp = new GenreLook((halfPulse == null ? f.i9_1 : halfPulse) * strong, VOID, 1.0 + 0.6 * f.o9_1, VOID, 0.0);
       break;
     case 6:
-      var ph = this.yp(f, now);
+      var ph = this.jr(f, now);
       var tmp_0;
       if (ph == null) {
         tmp_0 = 0.0;
       } else {
         // Inline function 'kotlin.math.sin' call
         var x = 2.0 * 3.141592653589793 * ph;
-        tmp_0 = Math.sin(x) * (0.6 + 0.4 * coerceIn_0(f.na_1, 0.0, 1.0));
+        tmp_0 = Math.sin(x) * (0.6 + 0.4 * coerceIn_0(f.ha_1, 0.0, 1.0));
       }
 
       var s = tmp_0;
@@ -9951,8 +10227,8 @@ protoOf(GenreRules).zp = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook(VOID, VOID, VOID, 0.0, 0.0, s, tmp2_swayRot, VOID, 1.0);
       break;
     case 7:
-      var ph_0 = this.yp(f, now);
-      var tmp4_bounceY = fullPulse == null ? f.o9_1 : fullPulse;
+      var ph_0 = this.jr(f, now);
+      var tmp4_bounceY = fullPulse == null ? f.i9_1 : fullPulse;
       var tmp_1;
       if (ph_0 == null) {
         tmp_1 = 0.0;
@@ -9969,7 +10245,7 @@ protoOf(GenreRules).zp = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook(VOID, VOID, VOID, 0.0, 0.0);
       break;
     case 3:
-      tmp = edm == null ? new GenreLook() : new GenreLook(edm.dq_1 ? halfPulse : null, edm.gq_1, edm.eq_1, edm.fq_1, edm.hq_1);
+      tmp = edm == null ? new GenreLook() : new GenreLook(edm.or_1 ? halfPulse : null, edm.rr_1, edm.pr_1, edm.qr_1, edm.sr_1);
       break;
     default:
       tmp = new GenreLook();
@@ -9977,7 +10253,7 @@ protoOf(GenreRules).zp = function (genre, edm, f, halfPulse, fullPulse, now) {
   }
   return tmp;
 };
-protoOf(GenreRules).iq = function (strength) {
+protoOf(GenreRules).tr = function (strength) {
   return 0.4 + 1.2 * coerceIn_0(strength, 0.0, 1.0);
 };
 var GenreRules_instance;
@@ -10055,7 +10331,7 @@ function raveCoreVersion() {
   return 1;
 }
 function _get_strength__jhduay($this) {
-  var tmp0_elvis_lhs = $this.er_1;
+  var tmp0_elvis_lhs = $this.ps_1;
   return tmp0_elvis_lhs == null ? 0.5 : tmp0_elvis_lhs;
 }
 function tick$blend(mix, a, b) {
@@ -10072,41 +10348,41 @@ function tick$eased(dt, from, goal, attackS, releaseS) {
 }
 function WebPartyEngine(fftSize) {
   fftSize = fftSize === VOID ? 2048 : fftSize;
-  this.jq_1 = new PcmFft(fftSize);
-  this.kq_1 = new HardstyleAudio();
-  this.lq_1 = new GenreDetector();
-  this.mq_1 = new HardstyleStructure();
-  this.nq_1 = new SongListener();
-  this.oq_1 = new HardSubDetector();
-  this.pq_1 = new BeatClock();
-  this.qq_1 = new BeatClock();
-  this.rq_1 = new FlashBudget();
-  this.sq_1 = Random_0(7);
-  this.tq_1 = new HardstyleFrame();
-  this.uq_1 = new Long(0, 0);
-  this.vq_1 = new HardstyleFrame();
-  this.wq_1 = new Float32Array(48);
-  this.xq_1 = 0.0;
-  this.yq_1 = new OrbGeometry();
-  this.zq_1 = new Float32Array(96);
-  this.ar_1 = 0.0;
-  this.br_1 = 0.0;
-  this.cr_1 = 0.0;
-  this.dr_1 = 1.0;
-  this.er_1 = null;
-  this.fr_1 = null;
-  this.gr_1 = HardSub_RAW_getInstance();
-  this.hr_1 = 0.0;
-  this.ir_1 = SongPart_INTRO_getInstance();
-  this.jr_1 = new Long(0, 0);
-  this.kr_1 = false;
-  this.lr_1 = new Long(-10000, -1);
-  this.mr_1 = new Long(-10000, -1);
-  this.nr_1 = 0;
-  this.or_1 = new PartySettings();
-  this.pr_1 = 0.0;
+  this.ur_1 = new PcmFft(fftSize);
+  this.vr_1 = new HardstyleAudio();
+  this.wr_1 = new GenreDetector();
+  this.xr_1 = new HardstyleStructure();
+  this.yr_1 = new SongListener();
+  this.zr_1 = new HardSubDetector();
+  this.as_1 = new BeatClock();
+  this.bs_1 = new BeatClock();
+  this.cs_1 = new FlashBudget();
+  this.ds_1 = Random_0(7);
+  this.es_1 = new HardstyleFrame();
+  this.fs_1 = new Long(0, 0);
+  this.gs_1 = new HardstyleFrame();
+  this.hs_1 = new Float32Array(48);
+  this.is_1 = 0.0;
+  this.js_1 = new OrbGeometry();
+  this.ks_1 = new Float32Array(96);
+  this.ls_1 = 0.0;
+  this.ms_1 = 0.0;
+  this.ns_1 = 0.0;
+  this.os_1 = 1.0;
+  this.ps_1 = null;
+  this.qs_1 = null;
+  this.rs_1 = HardSub_RAW_getInstance();
+  this.ss_1 = 0.0;
+  this.ts_1 = SongPart_INTRO_getInstance();
+  this.us_1 = new Long(0, 0);
+  this.vs_1 = false;
+  this.ws_1 = new Long(-10000, -1);
+  this.xs_1 = new Long(-10000, -1);
+  this.ys_1 = 0;
+  this.zs_1 = new PartySettings();
+  this.at_1 = 0.0;
   this.genre = 'HARDSTYLE';
-  this.genreLabel = Genre_HARDSTYLE_getInstance().ya_1;
+  this.genreLabel = Genre_HARDSTYLE_getInstance().sa_1;
   this.genreAnnouncedAt = 0.0;
   this.partName = 'INTRO';
   this.partLabel = '';
@@ -10145,142 +10421,141 @@ function WebPartyEngine(fftSize) {
   this.dropOn = false;
   this.particleDrift = 1.0;
   this.edgeGlow = 0.0;
-  this.qr_1 = 0.0;
+  this.bt_1 = 0.0;
   this.hearing = false;
   this.coverScale = 1.0;
-  this.rr_1 = new KokoHakken();
-  this.sr_1 = new DancerDirector();
+  this.ct_1 = new KokoShow();
 }
-protoOf(WebPartyEngine).tr = function () {
-  return this.jq_1.an_1;
-};
-protoOf(WebPartyEngine).ur = function () {
-  return this.genre;
-};
-protoOf(WebPartyEngine).vr = function () {
-  return this.genreLabel;
-};
-protoOf(WebPartyEngine).wr = function () {
-  return this.genreAnnouncedAt;
-};
-protoOf(WebPartyEngine).xr = function () {
-  return this.partName;
-};
-protoOf(WebPartyEngine).yr = function () {
-  return this.partLabel;
-};
-protoOf(WebPartyEngine).zr = function () {
-  return this.partLabelAt;
-};
-protoOf(WebPartyEngine).as = function () {
-  return this.vibe;
-};
-protoOf(WebPartyEngine).bs = function () {
-  return this.vibeLive;
-};
-protoOf(WebPartyEngine).cs = function () {
-  return this.vibeAuto;
-};
-protoOf(WebPartyEngine).ds = function () {
-  return this.rockness;
-};
-protoOf(WebPartyEngine).es = function () {
-  return this.phaseLevel;
-};
-protoOf(WebPartyEngine).fs = function () {
-  return this.visualTime;
-};
-protoOf(WebPartyEngine).gs = function () {
-  return this.audioIntensity;
-};
-protoOf(WebPartyEngine).hs = function () {
-  return this.dropLook;
-};
-protoOf(WebPartyEngine).is = function () {
-  return this.warmth;
-};
-protoOf(WebPartyEngine).js = function () {
-  return this.dip;
-};
-protoOf(WebPartyEngine).ks = function () {
-  return this.dropHit;
-};
-protoOf(WebPartyEngine).ls = function () {
-  return this.breath;
-};
-protoOf(WebPartyEngine).ms = function () {
-  return this.grade;
-};
-protoOf(WebPartyEngine).ns = function () {
-  return this.shakeX;
-};
-protoOf(WebPartyEngine).os = function () {
-  return this.shakeY;
-};
-protoOf(WebPartyEngine).ps = function () {
-  return this.shakeRotation;
-};
-protoOf(WebPartyEngine).qs = function () {
-  return this.bounceY;
-};
-protoOf(WebPartyEngine).rs = function () {
-  return this.aberration;
-};
-protoOf(WebPartyEngine).vm = function () {
-  return this.strobe;
-};
-protoOf(WebPartyEngine).ss = function () {
-  return this.strobeColor;
-};
-protoOf(WebPartyEngine).ts = function () {
-  return this.heavyFlash;
-};
-protoOf(WebPartyEngine).us = function () {
-  return this.partyHit;
-};
-protoOf(WebPartyEngine).vs = function () {
-  return this.subGlow;
-};
-protoOf(WebPartyEngine).ws = function () {
-  return this.screechTint;
-};
-protoOf(WebPartyEngine).xs = function () {
-  return this.flashesPerSecond;
-};
-protoOf(WebPartyEngine).ys = function () {
-  return this.spike;
-};
-protoOf(WebPartyEngine).zs = function () {
-  return this.particles;
-};
-protoOf(WebPartyEngine).at = function () {
-  return this.shakeAmount;
-};
-protoOf(WebPartyEngine).bt = function () {
-  return this.strobeAmount;
-};
-protoOf(WebPartyEngine).ct = function () {
-  return this.density;
-};
 protoOf(WebPartyEngine).dt = function () {
-  return this.softness;
+  return this.ur_1.lo_1;
 };
 protoOf(WebPartyEngine).et = function () {
-  return this.dropOn;
+  return this.genre;
 };
 protoOf(WebPartyEngine).ft = function () {
-  return this.particleDrift;
+  return this.genreLabel;
 };
 protoOf(WebPartyEngine).gt = function () {
-  return 60;
+  return this.genreAnnouncedAt;
 };
 protoOf(WebPartyEngine).ht = function () {
-  return 120;
-};
-protoOf(WebPartyEngine).tm = function () {
-  return convertToInt(this.or_1.tm());
+  return this.partName;
 };
 protoOf(WebPartyEngine).it = function () {
+  return this.partLabel;
+};
+protoOf(WebPartyEngine).jt = function () {
+  return this.partLabelAt;
+};
+protoOf(WebPartyEngine).kt = function () {
+  return this.vibe;
+};
+protoOf(WebPartyEngine).lt = function () {
+  return this.vibeLive;
+};
+protoOf(WebPartyEngine).mt = function () {
+  return this.vibeAuto;
+};
+protoOf(WebPartyEngine).nt = function () {
+  return this.rockness;
+};
+protoOf(WebPartyEngine).ot = function () {
+  return this.phaseLevel;
+};
+protoOf(WebPartyEngine).pt = function () {
+  return this.visualTime;
+};
+protoOf(WebPartyEngine).qt = function () {
+  return this.audioIntensity;
+};
+protoOf(WebPartyEngine).rt = function () {
+  return this.dropLook;
+};
+protoOf(WebPartyEngine).st = function () {
+  return this.warmth;
+};
+protoOf(WebPartyEngine).tt = function () {
+  return this.dip;
+};
+protoOf(WebPartyEngine).ut = function () {
+  return this.dropHit;
+};
+protoOf(WebPartyEngine).vt = function () {
+  return this.breath;
+};
+protoOf(WebPartyEngine).wt = function () {
+  return this.grade;
+};
+protoOf(WebPartyEngine).xt = function () {
+  return this.shakeX;
+};
+protoOf(WebPartyEngine).yt = function () {
+  return this.shakeY;
+};
+protoOf(WebPartyEngine).zt = function () {
+  return this.shakeRotation;
+};
+protoOf(WebPartyEngine).au = function () {
+  return this.bounceY;
+};
+protoOf(WebPartyEngine).bu = function () {
+  return this.aberration;
+};
+protoOf(WebPartyEngine).go = function () {
+  return this.strobe;
+};
+protoOf(WebPartyEngine).cu = function () {
+  return this.strobeColor;
+};
+protoOf(WebPartyEngine).du = function () {
+  return this.heavyFlash;
+};
+protoOf(WebPartyEngine).eu = function () {
+  return this.partyHit;
+};
+protoOf(WebPartyEngine).fu = function () {
+  return this.subGlow;
+};
+protoOf(WebPartyEngine).gu = function () {
+  return this.screechTint;
+};
+protoOf(WebPartyEngine).hu = function () {
+  return this.flashesPerSecond;
+};
+protoOf(WebPartyEngine).iu = function () {
+  return this.spike;
+};
+protoOf(WebPartyEngine).ju = function () {
+  return this.particles;
+};
+protoOf(WebPartyEngine).ku = function () {
+  return this.shakeAmount;
+};
+protoOf(WebPartyEngine).lu = function () {
+  return this.strobeAmount;
+};
+protoOf(WebPartyEngine).mu = function () {
+  return this.density;
+};
+protoOf(WebPartyEngine).nu = function () {
+  return this.softness;
+};
+protoOf(WebPartyEngine).ou = function () {
+  return this.dropOn;
+};
+protoOf(WebPartyEngine).pu = function () {
+  return this.particleDrift;
+};
+protoOf(WebPartyEngine).qu = function () {
+  return 60;
+};
+protoOf(WebPartyEngine).ru = function () {
+  return 120;
+};
+protoOf(WebPartyEngine).eo = function () {
+  return convertToInt(this.zs_1.eo());
+};
+protoOf(WebPartyEngine).su = function () {
   // Inline function 'kotlin.collections.map' call
   var this_0 = get_entries_0();
   // Inline function 'kotlin.collections.mapTo' call
@@ -10288,228 +10563,228 @@ protoOf(WebPartyEngine).it = function () {
   var _iterator__ex2g4s = this_0.j();
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
-    var tmp$ret$2 = item.fm_1;
+    var tmp$ret$2 = item.qn_1;
     destination.i(tmp$ret$2);
   }
   // Inline function 'kotlin.collections.toTypedArray' call
   return copyToArray(destination);
 };
 protoOf(WebPartyEngine).setPartyFx = function (key, value) {
-  var tmp0_safe_receiver = Companion_instance_10.cm(key);
+  var tmp0_safe_receiver = Companion_instance_11.nn(key);
   if (tmp0_safe_receiver == null)
     null;
   else {
     // Inline function 'kotlin.let' call
-    this.or_1.pm(tmp0_safe_receiver, value);
+    this.zs_1.ao(tmp0_safe_receiver, value);
   }
 };
 protoOf(WebPartyEngine).partyFx = function (key) {
-  var tmp0_safe_receiver = Companion_instance_10.cm(key);
+  var tmp0_safe_receiver = Companion_instance_11.nn(key);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = this.or_1.om(tmp0_safe_receiver);
+    tmp = this.zs_1.zn(tmp0_safe_receiver);
   }
   var tmp1_elvis_lhs = tmp;
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).partyFxDefault = function (key) {
-  var tmp0_safe_receiver = Companion_instance_10.cm(key);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.jm_1;
+  var tmp0_safe_receiver = Companion_instance_11.nn(key);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.un_1;
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).resetPartyFx = function () {
-  return this.or_1.h9();
+  return this.zs_1.b9();
 };
 protoOf(WebPartyEngine).partyFxFromSlider = function (key, position) {
-  var tmp0_safe_receiver = Companion_instance_10.cm(key);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.lm(position);
+  var tmp0_safe_receiver = Companion_instance_11.nn(key);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.wn(position);
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).partyFxToSlider = function (key, value) {
-  var tmp0_safe_receiver = Companion_instance_10.cm(key);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.mm(value);
+  var tmp0_safe_receiver = Companion_instance_11.nn(key);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.xn(value);
   return tmp1_elvis_lhs == null ? 0.5 : tmp1_elvis_lhs;
 };
-protoOf(WebPartyEngine).jt = function (value, key) {
-  return partyFxText(value, Companion_instance_10.cm(key));
+protoOf(WebPartyEngine).tu = function (value, key) {
+  return partyFxText(value, Companion_instance_11.nn(key));
 };
 protoOf(WebPartyEngine).partyFxText = function (value, key, $super) {
   key = key === VOID ? '' : key;
-  return $super === VOID ? this.jt(value, key) : $super.jt.call(this, value, key);
-};
-protoOf(WebPartyEngine).kt = function () {
-  return this.edgeGlow;
-};
-protoOf(WebPartyEngine).lt = function () {
-  return 0.03;
-};
-protoOf(WebPartyEngine).mt = function () {
-  return 32.0;
-};
-protoOf(WebPartyEngine).nt = function () {
-  return 3.4;
-};
-protoOf(WebPartyEngine).ot = function () {
-  return 2.5;
-};
-protoOf(WebPartyEngine).pt = function () {
-  return 0.12;
-};
-protoOf(WebPartyEngine).qt = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).rt = function () {
-  return 0.1;
-};
-protoOf(WebPartyEngine).st = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).tt = function () {
-  return 40.0;
-};
-protoOf(WebPartyEngine).ut = function () {
-  return 24.0;
-};
-protoOf(WebPartyEngine).vt = function () {
-  return 0.42;
-};
-protoOf(WebPartyEngine).wt = function () {
-  return 4.0;
-};
-protoOf(WebPartyEngine).xt = function () {
-  return 16.0;
-};
-protoOf(WebPartyEngine).yt = function () {
-  return 7;
-};
-protoOf(WebPartyEngine).zt = function () {
-  return 3;
-};
-protoOf(WebPartyEngine).au = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).bu = function () {
-  return 0.35;
-};
-protoOf(WebPartyEngine).cu = function () {
-  return 0.6;
-};
-protoOf(WebPartyEngine).du = function () {
-  return 0.09;
-};
-protoOf(WebPartyEngine).eu = function () {
-  return 0.45;
-};
-protoOf(WebPartyEngine).fu = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).gu = function () {
-  return 1900;
-};
-protoOf(WebPartyEngine).hu = function () {
-  return 0.75;
-};
-protoOf(WebPartyEngine).rm = function () {
-  return this.or_1.rm();
-};
-protoOf(WebPartyEngine).sm = function () {
-  return this.or_1.sm();
-};
-protoOf(WebPartyEngine).qm = function () {
-  return this.or_1.qm();
-};
-protoOf(WebPartyEngine).iu = function () {
-  return 0.6;
-};
-protoOf(WebPartyEngine).ju = function () {
-  return 0.5;
-};
-protoOf(WebPartyEngine).ku = function () {
-  return 0.72;
-};
-protoOf(WebPartyEngine).lu = function () {
-  return 1.2;
-};
-protoOf(WebPartyEngine).mu = function () {
-  return 0.96;
-};
-protoOf(WebPartyEngine).nu = function () {
-  return 1.25;
-};
-protoOf(WebPartyEngine).ou = function () {
-  return 12.0;
-};
-protoOf(WebPartyEngine).pu = function () {
-  return 1.2;
-};
-protoOf(WebPartyEngine).qu = function () {
-  return 0.22;
-};
-protoOf(WebPartyEngine).ru = function () {
-  return 0.85;
-};
-protoOf(WebPartyEngine).su = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).tu = function () {
-  return 0.17;
+  return $super === VOID ? this.tu(value, key) : $super.tu.call(this, value, key);
 };
 protoOf(WebPartyEngine).uu = function () {
-  return 0.7;
+  return this.edgeGlow;
 };
 protoOf(WebPartyEngine).vu = function () {
-  return 0.35;
+  return 0.03;
 };
 protoOf(WebPartyEngine).wu = function () {
-  return 0.3;
+  return 32.0;
 };
 protoOf(WebPartyEngine).xu = function () {
-  return 0.45;
+  return 3.4;
 };
 protoOf(WebPartyEngine).yu = function () {
-  return 8;
+  return 2.5;
 };
 protoOf(WebPartyEngine).zu = function () {
-  return 0.72;
+  return 0.12;
 };
 protoOf(WebPartyEngine).av = function () {
-  return 0.35;
+  return 0.3;
 };
 protoOf(WebPartyEngine).bv = function () {
-  return 0.5;
+  return 0.1;
 };
 protoOf(WebPartyEngine).cv = function () {
-  return 0.04;
+  return 0.3;
 };
 protoOf(WebPartyEngine).dv = function () {
-  return 2.2;
+  return 40.0;
 };
 protoOf(WebPartyEngine).ev = function () {
-  return 7.0;
+  return 24.0;
 };
 protoOf(WebPartyEngine).fv = function () {
-  return 3.0;
+  return 0.42;
 };
 protoOf(WebPartyEngine).gv = function () {
-  return 9;
+  return 4.0;
 };
 protoOf(WebPartyEngine).hv = function () {
-  return 0.25;
+  return 16.0;
 };
 protoOf(WebPartyEngine).iv = function () {
-  return 9.0;
+  return 7;
 };
 protoOf(WebPartyEngine).jv = function () {
-  return 1.0;
+  return 3;
 };
 protoOf(WebPartyEngine).kv = function () {
+  return 0.3;
+};
+protoOf(WebPartyEngine).lv = function () {
+  return 0.35;
+};
+protoOf(WebPartyEngine).mv = function () {
+  return 0.6;
+};
+protoOf(WebPartyEngine).nv = function () {
+  return 0.09;
+};
+protoOf(WebPartyEngine).ov = function () {
+  return 0.45;
+};
+protoOf(WebPartyEngine).pv = function () {
+  return 0.3;
+};
+protoOf(WebPartyEngine).qv = function () {
+  return 1900;
+};
+protoOf(WebPartyEngine).rv = function () {
+  return 0.75;
+};
+protoOf(WebPartyEngine).co = function () {
+  return this.zs_1.co();
+};
+protoOf(WebPartyEngine).do = function () {
+  return this.zs_1.do();
+};
+protoOf(WebPartyEngine).bo = function () {
+  return this.zs_1.bo();
+};
+protoOf(WebPartyEngine).sv = function () {
+  return 0.6;
+};
+protoOf(WebPartyEngine).tv = function () {
+  return 0.5;
+};
+protoOf(WebPartyEngine).uv = function () {
+  return 0.72;
+};
+protoOf(WebPartyEngine).vv = function () {
+  return 1.2;
+};
+protoOf(WebPartyEngine).wv = function () {
+  return 0.96;
+};
+protoOf(WebPartyEngine).xv = function () {
+  return 1.25;
+};
+protoOf(WebPartyEngine).yv = function () {
+  return 12.0;
+};
+protoOf(WebPartyEngine).zv = function () {
+  return 1.2;
+};
+protoOf(WebPartyEngine).aw = function () {
+  return 0.22;
+};
+protoOf(WebPartyEngine).bw = function () {
+  return 0.85;
+};
+protoOf(WebPartyEngine).cw = function () {
+  return 0.3;
+};
+protoOf(WebPartyEngine).dw = function () {
+  return 0.17;
+};
+protoOf(WebPartyEngine).ew = function () {
+  return 0.7;
+};
+protoOf(WebPartyEngine).fw = function () {
+  return 0.35;
+};
+protoOf(WebPartyEngine).gw = function () {
+  return 0.3;
+};
+protoOf(WebPartyEngine).hw = function () {
+  return 0.45;
+};
+protoOf(WebPartyEngine).iw = function () {
+  return 8;
+};
+protoOf(WebPartyEngine).jw = function () {
+  return 0.72;
+};
+protoOf(WebPartyEngine).kw = function () {
+  return 0.35;
+};
+protoOf(WebPartyEngine).lw = function () {
+  return 0.5;
+};
+protoOf(WebPartyEngine).mw = function () {
+  return 0.04;
+};
+protoOf(WebPartyEngine).nw = function () {
+  return 2.2;
+};
+protoOf(WebPartyEngine).ow = function () {
+  return 7.0;
+};
+protoOf(WebPartyEngine).pw = function () {
+  return 3.0;
+};
+protoOf(WebPartyEngine).qw = function () {
+  return 9;
+};
+protoOf(WebPartyEngine).rw = function () {
+  return 0.25;
+};
+protoOf(WebPartyEngine).sw = function () {
+  return 9.0;
+};
+protoOf(WebPartyEngine).tw = function () {
+  return 1.0;
+};
+protoOf(WebPartyEngine).uw = function () {
   return 0.9;
 };
 protoOf(WebPartyEngine).auraLayerAlpha = function (layer) {
-  return auraLayerAlpha(layer, this.or_1.ym());
+  return auraLayerAlpha(layer, this.zs_1.jo());
 };
 protoOf(WebPartyEngine).auraLayerColorShift = function (layer) {
   return auraLayerColorShift(layer);
@@ -10517,125 +10792,125 @@ protoOf(WebPartyEngine).auraLayerColorShift = function (layer) {
 protoOf(WebPartyEngine).auraLayerDrift = function (layer) {
   return auraLayerDrift(layer);
 };
-protoOf(WebPartyEngine).lv = function () {
+protoOf(WebPartyEngine).vw = function () {
   return 2;
 };
-protoOf(WebPartyEngine).mv = function () {
+protoOf(WebPartyEngine).ww = function () {
   return 11.0;
 };
-protoOf(WebPartyEngine).nv = function () {
+protoOf(WebPartyEngine).xw = function () {
   return 16775404;
 };
-protoOf(WebPartyEngine).ov = function () {
+protoOf(WebPartyEngine).yw = function () {
   return 0.22;
 };
-protoOf(WebPartyEngine).pv = function () {
+protoOf(WebPartyEngine).zw = function () {
   return 0.33;
 };
-protoOf(WebPartyEngine).qv = function () {
+protoOf(WebPartyEngine).ax = function () {
   return 56;
 };
-protoOf(WebPartyEngine).rv = function () {
+protoOf(WebPartyEngine).bx = function () {
   return 1.3;
 };
-protoOf(WebPartyEngine).sv = function () {
-  return auraBloomBlurDp(this.or_1.ym());
+protoOf(WebPartyEngine).cx = function () {
+  return auraBloomBlurDp(this.zs_1.jo());
 };
-protoOf(WebPartyEngine).tv = function () {
+protoOf(WebPartyEngine).dx = function () {
   return 9.0;
 };
-protoOf(WebPartyEngine).uv = function () {
+protoOf(WebPartyEngine).ex = function () {
   return 2.5;
 };
-protoOf(WebPartyEngine).vv = function () {
+protoOf(WebPartyEngine).fx = function () {
   return 1;
 };
-protoOf(WebPartyEngine).wv = function () {
-  return auraBloomBackAlpha(this.or_1.ym());
+protoOf(WebPartyEngine).gx = function () {
+  return auraBloomBackAlpha(this.zs_1.jo());
 };
-protoOf(WebPartyEngine).xv = function () {
-  return auraBloomBackOpen(this.or_1.ym());
+protoOf(WebPartyEngine).hx = function () {
+  return auraBloomBackOpen(this.zs_1.jo());
 };
-protoOf(WebPartyEngine).yv = function () {
+protoOf(WebPartyEngine).ix = function () {
   return 0;
 };
-protoOf(WebPartyEngine).zv = function () {
+protoOf(WebPartyEngine).jx = function () {
   return 0.45;
 };
-protoOf(WebPartyEngine).aw = function () {
+protoOf(WebPartyEngine).kx = function () {
   return 0.25;
 };
-protoOf(WebPartyEngine).bw = function () {
+protoOf(WebPartyEngine).lx = function () {
   return 0.6;
 };
-protoOf(WebPartyEngine).cw = function () {
+protoOf(WebPartyEngine).mx = function () {
   return 4.0;
 };
-protoOf(WebPartyEngine).dw = function () {
+protoOf(WebPartyEngine).nx = function () {
   return 0.85999995;
 };
-protoOf(WebPartyEngine).ew = function () {
+protoOf(WebPartyEngine).ox = function () {
   return this.hearing;
 };
-protoOf(WebPartyEngine).fw = function () {
-  return this.nq_1.in_1.y_1;
+protoOf(WebPartyEngine).px = function () {
+  return this.yr_1.to_1.y_1;
 };
-protoOf(WebPartyEngine).gw = function () {
-  return this.nq_1.mn_1;
+protoOf(WebPartyEngine).qx = function () {
+  return this.yr_1.xo_1;
 };
-protoOf(WebPartyEngine).hw = function () {
-  return this.nq_1.nn_1;
+protoOf(WebPartyEngine).rx = function () {
+  return this.yr_1.yo_1;
 };
-protoOf(WebPartyEngine).iw = function () {
-  return this.nq_1.on_1;
+protoOf(WebPartyEngine).sx = function () {
+  return this.yr_1.zo_1;
 };
-protoOf(WebPartyEngine).jw = function () {
-  return this.nq_1.rn_1;
+protoOf(WebPartyEngine).tx = function () {
+  return this.yr_1.cp_1;
 };
-protoOf(WebPartyEngine).kw = function () {
-  return this.nq_1.un_1;
+protoOf(WebPartyEngine).ux = function () {
+  return this.yr_1.fp_1;
 };
-protoOf(WebPartyEngine).lw = function () {
-  return this.nq_1.pn_1;
+protoOf(WebPartyEngine).vx = function () {
+  return this.yr_1.ap_1;
 };
-protoOf(WebPartyEngine).mw = function () {
-  return this.nq_1.fp();
+protoOf(WebPartyEngine).wx = function () {
+  return this.yr_1.qq();
 };
-protoOf(WebPartyEngine).ep = function () {
-  return this.nq_1.ep();
+protoOf(WebPartyEngine).pq = function () {
+  return this.yr_1.pq();
 };
-protoOf(WebPartyEngine).nw = function () {
-  return this.nq_1.tn_1;
+protoOf(WebPartyEngine).xx = function () {
+  return this.yr_1.ep_1;
 };
-protoOf(WebPartyEngine).ow = function () {
-  return this.nq_1.qn_1;
+protoOf(WebPartyEngine).yx = function () {
+  return this.yr_1.bp_1;
 };
-protoOf(WebPartyEngine).pw = function () {
-  return this.nq_1.xn_1;
+protoOf(WebPartyEngine).zx = function () {
+  return this.yr_1.ip_1;
 };
-protoOf(WebPartyEngine).qw = function () {
+protoOf(WebPartyEngine).ay = function () {
   // Inline function 'kotlin.collections.toTypedArray' call
   var this_0 = get_LISTENER_FEATURES();
   return copyToArray(this_0);
 };
-protoOf(WebPartyEngine).rw = function () {
-  return this.nq_1.sn_1;
+protoOf(WebPartyEngine).by = function () {
+  return this.yr_1.dp_1;
 };
-protoOf(WebPartyEngine).sw = function () {
+protoOf(WebPartyEngine).cy = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
   while (tmp < tmp_0) {
     var tmp_2 = tmp;
-    tmp_1[tmp_2] = BuildUpModel_getInstance().d8(this.nq_1.sn_1, tmp_2);
+    tmp_1[tmp_2] = BuildUpModel_getInstance().d8(this.yr_1.dp_1, tmp_2);
     tmp = tmp + 1 | 0;
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).tw = function () {
+protoOf(WebPartyEngine).dy = function () {
   return BuildUpModel_getInstance().e8();
 };
-protoOf(WebPartyEngine).uw = function () {
+protoOf(WebPartyEngine).ey = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -10646,7 +10921,7 @@ protoOf(WebPartyEngine).uw = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).vw = function () {
+protoOf(WebPartyEngine).fy = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -10657,7 +10932,7 @@ protoOf(WebPartyEngine).vw = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).ww = function () {
+protoOf(WebPartyEngine).gy = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -10668,191 +10943,198 @@ protoOf(WebPartyEngine).ww = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).xw = function () {
+protoOf(WebPartyEngine).hy = function () {
   // Inline function 'kotlin.collections.toTypedArray' call
   var this_0 = BuildUpModel_getInstance().y7_1;
   return copyToArray(this_0);
 };
-protoOf(WebPartyEngine).yw = function () {
-  return this.mq_1.xd_1.ed_1;
+protoOf(WebPartyEngine).iy = function () {
+  return this.xr_1.rd_1.yc_1;
 };
-protoOf(WebPartyEngine).zw = function () {
-  return this.mq_1.xd_1.zc_1;
+protoOf(WebPartyEngine).jy = function () {
+  return this.xr_1.rd_1.tc_1;
 };
-protoOf(WebPartyEngine).ax = function () {
-  return this.mq_1.xd_1.bd_1;
+protoOf(WebPartyEngine).ky = function () {
+  return this.xr_1.rd_1.vc_1;
 };
-protoOf(WebPartyEngine).bx = function () {
-  return this.vq_1.n9_1;
+protoOf(WebPartyEngine).ly = function () {
+  return this.gs_1.h9_1;
 };
-protoOf(WebPartyEngine).cx = function () {
-  return this.vq_1.o9_1;
+protoOf(WebPartyEngine).my = function () {
+  return this.gs_1.i9_1;
 };
-protoOf(WebPartyEngine).dx = function () {
-  return this.vq_1.p9_1;
+protoOf(WebPartyEngine).ny = function () {
+  return this.gs_1.j9_1;
 };
-protoOf(WebPartyEngine).ex = function () {
-  return this.vq_1.q9_1;
+protoOf(WebPartyEngine).oy = function () {
+  return this.gs_1.k9_1;
 };
-protoOf(WebPartyEngine).fx = function () {
-  return this.vq_1.r9_1;
+protoOf(WebPartyEngine).py = function () {
+  return this.gs_1.l9_1;
 };
-protoOf(WebPartyEngine).gx = function () {
-  return this.vq_1.s9_1;
+protoOf(WebPartyEngine).qy = function () {
+  return this.gs_1.m9_1;
 };
-protoOf(WebPartyEngine).hx = function () {
-  return this.vq_1.u9_1;
+protoOf(WebPartyEngine).ry = function () {
+  return this.gs_1.o9_1;
 };
-protoOf(WebPartyEngine).ix = function () {
-  return this.vq_1.v9_1;
+protoOf(WebPartyEngine).sy = function () {
+  return this.gs_1.p9_1;
 };
-protoOf(WebPartyEngine).jx = function () {
-  return this.vq_1.w9_1;
+protoOf(WebPartyEngine).ty = function () {
+  return this.gs_1.q9_1;
 };
-protoOf(WebPartyEngine).kx = function () {
-  return this.vq_1.y9_1;
+protoOf(WebPartyEngine).uy = function () {
+  return this.gs_1.s9_1;
 };
-protoOf(WebPartyEngine).lx = function () {
-  return this.vq_1.z9_1;
+protoOf(WebPartyEngine).vy = function () {
+  return this.gs_1.t9_1;
 };
-protoOf(WebPartyEngine).mx = function () {
-  return this.vq_1.aa_1;
+protoOf(WebPartyEngine).wy = function () {
+  return this.gs_1.u9_1;
 };
-protoOf(WebPartyEngine).nx = function () {
-  return this.vq_1.ca_1;
+protoOf(WebPartyEngine).xy = function () {
+  return this.gs_1.w9_1;
 };
-protoOf(WebPartyEngine).ox = function () {
-  return this.vq_1.oa_1;
+protoOf(WebPartyEngine).yy = function () {
+  return this.gs_1.ia_1;
 };
-protoOf(WebPartyEngine).px = function () {
-  return this.vq_1.pa_1;
+protoOf(WebPartyEngine).zy = function () {
+  return this.gs_1.ja_1;
 };
-protoOf(WebPartyEngine).qx = function () {
-  return this.vq_1.x9_1;
+protoOf(WebPartyEngine).az = function () {
+  return this.gs_1.r9_1;
 };
-protoOf(WebPartyEngine).rx = function () {
-  return this.wq_1;
+protoOf(WebPartyEngine).bz = function () {
+  return this.hs_1;
 };
-protoOf(WebPartyEngine).sx = function () {
+protoOf(WebPartyEngine).cz = function () {
   return this.coverScale;
 };
-protoOf(WebPartyEngine).tx = function () {
-  return this.rr_1.fj_1;
+protoOf(WebPartyEngine).dz = function () {
+  return this.ct_1.vk();
 };
-protoOf(WebPartyEngine).ux = function () {
-  return this.rr_1.gj_1;
+protoOf(WebPartyEngine).wk = function () {
+  return this.ct_1.wk();
 };
-protoOf(WebPartyEngine).vx = function () {
+protoOf(WebPartyEngine).ez = function () {
+  return this.ct_1.xk();
+};
+protoOf(WebPartyEngine).fz = function () {
+  return 194;
+};
+protoOf(WebPartyEngine).gz = function () {
+  return this.ct_1.wj_1;
+};
+protoOf(WebPartyEngine).hz = function () {
+  return this.ct_1.uj_1.y_1;
+};
+protoOf(WebPartyEngine).iz = function () {
   return 144;
 };
-protoOf(WebPartyEngine).wx = function () {
-  return !this.sr_1.k8_1.equals(Phase_HIDDEN_getInstance());
+protoOf(WebPartyEngine).jz = function () {
+  return this.ct_1.tk();
 };
-protoOf(WebPartyEngine).xx = function () {
-  return this.sr_1.s8_1;
+protoOf(WebPartyEngine).kz = function () {
+  return this.ct_1.vj_1;
 };
-protoOf(WebPartyEngine).yx = function () {
-  return this.sr_1.x8();
+protoOf(WebPartyEngine).lz = function () {
+  return this.ct_1.uk();
 };
 protoOf(WebPartyEngine).resetKoko = function (quick) {
-  this.sr_1 = quick ? new DancerDirector(new Long(2000, 0)) : new DancerDirector();
-  this.rr_1 = new KokoHakken();
+  this.ct_1 = quick ? new KokoShow(new Long(2000, 0)) : new KokoShow();
 };
 protoOf(WebPartyEngine).updateKoko = function (nowMs, playing) {
   var now = numberToLong(nowMs);
-  var visibility = this.sr_1.y8(now, playing, this.heavy, this.genre === 'HARDSTYLE', this.mq_1.td_1);
-  if (this.kokoVisible) {
-    this.rr_1.nj(now, playing && (this.mq_1.td_1.equals(SongPart_DROP_getInstance()) || this.mq_1.td_1.equals(SongPart_ANTI_CLIMAX_getInstance())), this.heavy, this.kick, this.bpm);
-  }
-  return visibility;
+  return this.ct_1.yk(new KokoInput(now, playing, this.genre === 'HARDSTYLE', this.xr_1.nd_1, this.xr_1.yf(), this.yr_1.cp_1, compare(subtract(now, this.fs_1), new Long(300, 0)) < 0 ? this.es_1.i9_1 : 0.0, this.kick, this.heavy, this.bpm));
 };
-protoOf(WebPartyEngine).zx = function () {
-  return this.yq_1.fk_1;
+protoOf(WebPartyEngine).mz = function () {
+  return this.js_1.ql_1;
 };
-protoOf(WebPartyEngine).ay = function () {
-  return this.yq_1.jk_1;
+protoOf(WebPartyEngine).nz = function () {
+  return this.js_1.ul_1;
 };
-protoOf(WebPartyEngine).by = function () {
-  return this.yq_1.kk_1;
+protoOf(WebPartyEngine).oz = function () {
+  return this.js_1.vl_1;
 };
 protoOf(WebPartyEngine).setOrbSize = function (side, cornerRadius) {
-  this.ar_1 = side;
-  this.br_1 = cornerRadius;
+  this.ls_1 = side;
+  this.ms_1 = cornerRadius;
 };
 protoOf(WebPartyEngine).orbPoints = function (layer) {
-  return this.yq_1.zl(layer);
+  return this.js_1.kn(layer);
 };
 protoOf(WebPartyEngine).orbCurves = function (layer) {
-  return this.yq_1.am(layer);
+  return this.js_1.ln(layer);
 };
 protoOf(WebPartyEngine).orbAlpha = function (layer) {
-  return this.yq_1.bm(layer);
+  return this.js_1.mn(layer);
 };
-protoOf(WebPartyEngine).cy = function () {
-  return this.yq_1.mk_1;
+protoOf(WebPartyEngine).pz = function () {
+  return this.js_1.xl_1;
 };
 protoOf(WebPartyEngine).pushPcm = function (samples, rateHz, nowMs) {
   var now = numberToLong(nowMs);
-  var fft = this.jq_1.hn(samples, rateHz);
-  this.tq_1 = this.kq_1.bj(fft, rateHz, now);
-  this.uq_1 = now;
+  var fft = this.ur_1.so(samples, rateHz);
+  this.es_1 = this.vr_1.vi(fft, rateHz, now);
+  this.fs_1 = now;
   return fft;
 };
 protoOf(WebPartyEngine).newTrack = function (nowMs) {
   this.resetKoko(false);
   var now = numberToLong(nowMs);
-  this.kq_1.h9();
-  this.yq_1.xl();
-  this.cr_1 = 0.0;
-  this.tq_1 = new HardstyleFrame();
-  this.lq_1.pc(now);
-  this.mq_1.pc(now);
-  this.nq_1.pc(now);
-  this.oq_1.dh();
-  this.hr_1 = 0.0;
-  this.pq_1.h9();
-  this.qq_1.h9();
+  this.vr_1.b9();
+  this.js_1.in();
+  this.ns_1 = 0.0;
+  this.es_1 = new HardstyleFrame();
+  this.wr_1.jc(now);
+  this.xr_1.jc(now);
+  this.yr_1.jc(now);
+  this.zr_1.xg();
+  this.ss_1 = 0.0;
+  this.as_1.b9();
+  this.bs_1.b9();
   this.dip = 0.0;
   this.dropHit = 0.0;
-  this.pr_1 = 0.0;
-  this.ir_1 = SongPart_INTRO_getInstance();
+  this.at_1 = 0.0;
+  this.ts_1 = SongPart_INTRO_getInstance();
   this.dropLook = 0;
-  this.jr_1 = new Long(0, 0);
-  this.kr_1 = false;
+  this.us_1 = new Long(0, 0);
+  this.vs_1 = false;
 };
 protoOf(WebPartyEngine).setMetadata = function (appleGenre, appleExact, deezerGenres, nowMs) {
-  this.lq_1.qc(appleGenre, appleExact, toList_0(deezerGenres), null, numberToLong(nowMs));
-  this.genre = this.lq_1.gb_1.y_1;
+  this.wr_1.kc(appleGenre, appleExact, toList_0(deezerGenres), null, numberToLong(nowMs));
+  this.genre = this.wr_1.ab_1.y_1;
 };
 protoOf(WebPartyEngine).setStrength = function (value) {
   var tmp = this;
-  tmp.er_1 = value == null ? null : coerceIn_0(value, 0.0, 1.0);
+  tmp.ps_1 = value == null ? null : coerceIn_0(value, 0.0, 1.0);
 };
 protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durationMs, volume) {
   var now = numberToLong(nowMs);
   var dt = coerceIn_0(dtS, 0.0, 0.05);
-  var fresh = compare(subtract(now, this.uq_1), new Long(300, 0)) < 0;
+  var fresh = compare(subtract(now, this.fs_1), new Long(300, 0)) < 0;
   this.hearing = fresh;
-  var rawTarget = playing && fresh ? this.tq_1 : new HardstyleFrame();
+  var rawTarget = playing && fresh ? this.es_1 : new HardstyleFrame();
   var pos = numberToLong(positionMs);
   var dur = durationMs > 0 ? numberToLong(durationMs) : new Long(-1, -1);
-  var tmp0_elvis_lhs = maxOrNull_0(rawTarget.t9_1);
-  var activity = maxOf(rawTarget.n9_1, new Float32Array([rawTarget.o9_1, rawTarget.p9_1, rawTarget.u9_1, tmp0_elvis_lhs == null ? 0.0 : tmp0_elvis_lhs]));
+  var tmp0_elvis_lhs = maxOrNull_0(rawTarget.n9_1);
+  var activity = maxOf(rawTarget.h9_1, new Float32Array([rawTarget.i9_1, rawTarget.j9_1, rawTarget.o9_1, tmp0_elvis_lhs == null ? 0.0 : tmp0_elvis_lhs]));
   if (playing && activity > 0.025)
     this.visualTime = this.visualTime + dt * (0.35 + activity);
   this.audioIntensity = playing && activity > 0.025 ? coerceIn_0(activity, 0.0, 1.0) : 0.0;
   // Inline function 'kotlin.math.exp' call
   var x = -dt / (playing ? 0.025 : 0.12);
   var mix = 1.0 - Math.exp(x);
-  var g = playing && fresh ? this.lq_1.rc(rawTarget, now) : this.lq_1.gb_1;
+  var g = playing && fresh ? this.wr_1.lc(rawTarget, now) : this.wr_1.ab_1;
   this.genre = g.y_1;
-  this.genreAnnouncedAt = toNumber(this.lq_1.jb_1);
+  this.genreAnnouncedAt = toNumber(this.wr_1.db_1);
   var tmp = this;
   // Inline function 'kotlin.math.round' call
-  var x_0 = this.lq_1.lc_1 * 100.0;
+  var x_0 = this.wr_1.fc_1 * 100.0;
   tmp.rockness = round(x_0) / 100.0;
-  this.vibeAuto = this.er_1 == null;
-  var vibeGoal = this.lq_1.oc() ? 1.0 : vibeTarget(g);
+  this.vibeAuto = this.ps_1 == null;
+  var vibeGoal = this.wr_1.ic() ? 1.0 : vibeTarget(g);
   var tmp_0 = this.vibe;
   var tmp_1 = vibeGoal - this.vibe;
   // Inline function 'kotlin.math.exp' call
@@ -10872,70 +11154,70 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var r = this.rockness;
   var hardW = hardWeight(v);
   if (!playing || !fresh) {
-    this.pq_1.h9();
-    this.qq_1.h9();
+    this.as_1.b9();
+    this.bs_1.b9();
   }
   var clockOn = v >= 0.4;
-  var clockPulse = playing && fresh ? this.pq_1.sa(rawTarget, now, 70.0) : null;
+  var clockPulse = playing && fresh ? this.as_1.ma(rawTarget, now, 70.0) : null;
   var clockKick = clockOn ? clockPulse : null;
-  var halfPulse = playing && fresh ? this.qq_1.m9(rawTarget, now, 70.0, true, 350.0) : null;
-  var look = GenreRules_instance.zp(g, this.fr_1, rawTarget, halfPulse, clockPulse, now);
-  var strengthMul = GenreRules_instance.iq(_get_strength__jhduay(this));
-  var clocked = !(clockKick == null) ? rawTarget.fb(VOID, clockKick) : rawTarget;
-  var visualInput = this.mq_1.td_1.equals(SongPart_BUILDUP_getInstance()) ? clocked.fb(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, clocked.y9_1 * 0.3) : clocked;
+  var halfPulse = playing && fresh ? this.bs_1.g9(rawTarget, now, 70.0, true, 350.0) : null;
+  var look = GenreRules_instance.kr(g, this.qs_1, rawTarget, halfPulse, clockPulse, now);
+  var strengthMul = GenreRules_instance.tr(_get_strength__jhduay(this));
+  var clocked = !(clockKick == null) ? rawTarget.za(VOID, clockKick) : rawTarget;
+  var visualInput = this.xr_1.nd_1.equals(SongPart_BUILDUP_getInstance()) ? clocked.za(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, clocked.s9_1 * 0.3) : clocked;
   var shapedFull = vibeShape(forEffects(visualInput), v, r);
-  var phaseIntensity = playing && fresh ? this.mq_1.gg(rawTarget, now, pos, dur) : 1.0;
+  var phaseIntensity = playing && fresh ? this.xr_1.ag(rawTarget, now, pos, dur) : 1.0;
   if (playing && fresh) {
-    this.nq_1.gg(rawTarget, now, pos, dur);
+    this.yr_1.ag(rawTarget, now, pos, dur);
   }
-  this.partName = this.mq_1.td_1.y_1;
-  this.partLabel = this.mq_1.vd_1;
-  this.partLabelAt = toNumber(this.mq_1.wd_1);
+  this.partName = this.xr_1.nd_1.y_1;
+  this.partLabel = this.xr_1.pd_1;
+  this.partLabelAt = toNumber(this.xr_1.qd_1);
   if (playing && fresh && hardW > 0.0)
-    this.gr_1 = this.oq_1.rc(rawTarget, now);
+    this.rs_1 = this.zr_1.lc(rawTarget, now);
   var tmp_4 = this;
   var tmp_5;
   switch (g.z_1) {
     case 0:
-      tmp_5 = this.rockness >= 0.5 ? 'ROCK' : 'HARDSTYLE \xB7 ' + this.gr_1.jg_1;
+      tmp_5 = this.rockness >= 0.5 ? 'ROCK' : 'HARDSTYLE \xB7 ' + this.rs_1.dg_1;
       break;
     case 3:
-      var tmp2_safe_receiver = this.fr_1;
+      var tmp2_safe_receiver = this.qs_1;
       var tmp_6;
       if (tmp2_safe_receiver == null) {
         tmp_6 = null;
       } else {
         // Inline function 'kotlin.let' call
-        tmp_6 = 'EDM \xB7 ' + tmp2_safe_receiver.cq_1;
+        tmp_6 = 'EDM \xB7 ' + tmp2_safe_receiver.nr_1;
       }
 
       var tmp3_elvis_lhs = tmp_6;
       tmp_5 = tmp3_elvis_lhs == null ? 'EDM' : tmp3_elvis_lhs;
       break;
     default:
-      tmp_5 = g.ya_1;
+      tmp_5 = g.sa_1;
       break;
   }
   tmp_4.genreLabel = tmp_5;
   var sw = structureWeight(v) * (1.0 - hardW * r);
-  var heldOnPurpose = this.mq_1.td_1.equals(SongPart_DROP_getInstance()) || this.mq_1.td_1.equals(SongPart_BUILDUP_getInstance()) || this.mq_1.td_1.equals(SongPart_BREAKDOWN_getInstance()) || this.mq_1.td_1.equals(SongPart_ANTI_CLIMAX_getInstance());
-  if (!playing || heldOnPurpose || rawTarget.q9_1 < 0.3)
-    this.hr_1 = 0.0;
-  else if (rawTarget.q9_1 > 0.55)
-    this.hr_1 = this.hr_1 + dt;
-  var missedDrop = coerceIn_0((this.hr_1 - 20.0) / 10.0, 0.0, 1.0);
+  var heldOnPurpose = this.xr_1.nd_1.equals(SongPart_DROP_getInstance()) || this.xr_1.nd_1.equals(SongPart_BUILDUP_getInstance()) || this.xr_1.nd_1.equals(SongPart_BREAKDOWN_getInstance()) || this.xr_1.nd_1.equals(SongPart_ANTI_CLIMAX_getInstance());
+  if (!playing || heldOnPurpose || rawTarget.k9_1 < 0.3)
+    this.ss_1 = 0.0;
+  else if (rawTarget.k9_1 > 0.55)
+    this.ss_1 = this.ss_1 + dt;
+  var missedDrop = coerceIn_0((this.ss_1 - 20.0) / 10.0, 0.0, 1.0);
   var remainingMs = compare(dur, new Long(0, 0)) > 0 ? subtract(dur, pos) : new Long(-1, -1);
   var outroFade = (compare(new Long(0, 0), remainingMs) <= 0 ? compare(remainingMs, new Long(20000, 0)) < 0 : false) ? 0.3 + (1.0 - 0.3) * (toNumber(remainingMs) / toNumber(new Long(20000, 0))) : 1.0;
   var tmp0 = 1.0 + (phaseIntensity - 1.0) * sw;
   // Inline function 'kotlin.math.max' call
   var b = 0.9 * missedDrop;
   var pi = Math.max(tmp0, b) * outroFade;
-  var inDrop = sw > 0.0 && this.mq_1.td_1.equals(SongPart_DROP_getInstance());
-  var effectsOn = sw <= 0.5 || this.mq_1.eg() || missedDrop >= 1.0;
+  var inDrop = sw > 0.0 && this.xr_1.nd_1.equals(SongPart_DROP_getInstance());
+  var effectsOn = sw <= 0.5 || this.xr_1.yf() || missedDrop >= 1.0;
   var hsW = hardW * (1.0 - r);
-  var sub = this.gr_1;
+  var sub = this.rs_1;
   this.phaseLevel = coerceAtMost_0(pi, 1.0);
-  var live = !playing ? 0.0 : coerceIn_0(sw * coerceAtMost_0(pi, 1.0) + (1.0 - sw) * coerceIn_0(rawTarget.q9_1, 0.0, 1.0), 0.0, 1.0);
+  var live = !playing ? 0.0 : coerceIn_0(sw * coerceAtMost_0(pi, 1.0) + (1.0 - sw) * coerceIn_0(rawTarget.k9_1, 0.0, 1.0), 0.0, 1.0);
   var liveGoal = coerceIn_0(_get_strength__jhduay(this) * (0.35 + 0.65 * live), 0.0, 1.0);
   var tmp_7 = this;
   var tmp_8 = this.vibeLive;
@@ -10945,47 +11227,47 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.round' call
   var x_4 = (tmp_8 + tmp_9 * (1.0 - Math.exp(x_3))) * 200.0;
   tmp_7.vibeLive = round(x_4) / 200.0;
-  var screechShake = hsW * (this.mq_1.td_1.equals(SongPart_DROP_getInstance()) && effectsOn ? sub.og_1 * (this.mq_1.ud_1.equals(DropKind_LAST_getInstance()) ? 1.3 : 1.0) : this.mq_1.td_1.equals(SongPart_DROP_getInstance()) ? 0.5 * sub.og_1 : 0.0);
+  var screechShake = hsW * (this.xr_1.nd_1.equals(SongPart_DROP_getInstance()) && effectsOn ? sub.ig_1 * (this.xr_1.od_1.equals(DropKind_LAST_getInstance()) ? 1.3 : 1.0) : this.xr_1.nd_1.equals(SongPart_DROP_getInstance()) ? 0.5 * sub.ig_1 : 0.0);
   var tmp_10;
   if (sw <= 0.0) {
     tmp_10 = shapedFull;
   } else if (inDrop) {
-    var tmp0_0 = shapedFull.v9_1 * pi;
+    var tmp0_0 = shapedFull.p9_1 * pi;
     // Inline function 'kotlin.math.max' call
     var b_0 = effectsOn ? 0.35 * sw * coerceAtMost_0(pi, 1.0) : 0.0;
     var tmp$ret$9 = Math.max(tmp0_0, b_0);
-    tmp_10 = shapedFull.fb(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, coerceAtMost_0(tmp$ret$9, 1.0), effectsOn ? shapedFull.w9_1 : 0.0);
+    tmp_10 = shapedFull.za(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, coerceAtMost_0(tmp$ret$9, 1.0), effectsOn ? shapedFull.q9_1 : 0.0);
   } else {
-    var tmp4_heavy = coerceAtMost_0(shapedFull.v9_1 * pi, 1.0);
-    var tmp5_kick = shapedFull.o9_1 * (0.6 + 0.4 * coerceAtMost_0(pi, 1.0));
-    var tmp6_grit = missedDrop >= 1.0 ? shapedFull.w9_1 : shapedFull.w9_1 * (1.0 - sw);
-    tmp_10 = shapedFull.fb(VOID, tmp5_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp4_heavy, tmp6_grit);
+    var tmp4_heavy = coerceAtMost_0(shapedFull.p9_1 * pi, 1.0);
+    var tmp5_kick = shapedFull.i9_1 * (0.6 + 0.4 * coerceAtMost_0(pi, 1.0));
+    var tmp6_grit = missedDrop >= 1.0 ? shapedFull.q9_1 : shapedFull.q9_1 * (1.0 - sw);
+    tmp_10 = shapedFull.za(VOID, tmp5_kick, VOID, VOID, VOID, VOID, VOID, VOID, tmp4_heavy, tmp6_grit);
   }
   var shaped = tmp_10;
   var showW = structureWeight(v) * (1.0 - 0.7 * r * hardW);
-  var hud = this.mq_1.xd_1;
-  var part = this.mq_1.td_1;
-  var buildRise = part.equals(SongPart_BUILDUP_getInstance()) ? coerceIn_0(hud.ed_1, 0.0, 1.0) * showW : 0.0;
-  var hadDip = this.dip > 0.3 || compare(this.jr_1, new Long(0, 0)) > 0 || this.kr_1;
+  var hud = this.xr_1.rd_1;
+  var part = this.xr_1.nd_1;
+  var buildRise = part.equals(SongPart_BUILDUP_getInstance()) ? coerceIn_0(hud.yc_1, 0.0, 1.0) * showW : 0.0;
+  var hadDip = this.dip > 0.3 || compare(this.us_1, new Long(0, 0)) > 0 || this.vs_1;
   if (!part.equals(SongPart_BUILDUP_getInstance())) {
-    this.jr_1 = new Long(0, 0);
-    this.kr_1 = false;
+    this.us_1 = new Long(0, 0);
+    this.vs_1 = false;
   }
   var tmp_11;
-  if (part.equals(SongPart_BUILDUP_getInstance()) && hud.bd_1 && !this.kr_1) {
-    var tmp0_1 = this.mq_1.fg() >= 1 && hud.zc_1 === 8 ? 1.0 : 0.0;
+  if (part.equals(SongPart_BUILDUP_getInstance()) && hud.vc_1 && !this.vs_1) {
+    var tmp0_1 = this.xr_1.zf() >= 1 && hud.tc_1 === 8 ? 1.0 : 0.0;
     // Inline function 'kotlin.comparisons.maxOf' call
-    var b_1 = coerceIn_0((hud.ed_1 - 0.75) / (1.0 - 0.75), 0.0, 1.0);
+    var b_1 = coerceIn_0((hud.yc_1 - 0.75) / (1.0 - 0.75), 0.0, 1.0);
     tmp_11 = showW * Math.max(tmp0_1, b_1);
   } else {
     tmp_11 = 0.0;
   }
   var dipWanted = tmp_11;
-  if (dipWanted > 0.3 && equalsLong(this.jr_1, new Long(0, 0)))
-    this.jr_1 = now;
-  if (compare(this.jr_1, new Long(0, 0)) > 0 && compare(subtract(now, this.jr_1), new Long(2500, 0)) > 0)
-    this.kr_1 = true;
-  var dipGoal = this.kr_1 ? 0.0 : dipWanted;
+  if (dipWanted > 0.3 && equalsLong(this.us_1, new Long(0, 0)))
+    this.us_1 = now;
+  if (compare(this.us_1, new Long(0, 0)) > 0 && compare(subtract(now, this.us_1), new Long(2500, 0)) > 0)
+    this.vs_1 = true;
+  var dipGoal = this.vs_1 ? 0.0 : dipWanted;
   var tmp_12;
   if (part.equals(SongPart_DROP_getInstance())) {
     tmp_12 = 0.0;
@@ -11001,21 +11283,21 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.round' call
   var x_6 = dipNext * 100.0;
   tmp_15.dip = round(x_6) / 100.0;
-  if (part.equals(SongPart_DROP_getInstance()) && !this.ir_1.equals(SongPart_DROP_getInstance()) && showW > 0.3 && this.or_1.wm() > 0.0 && this.rq_1.ua(now))
-    this.pr_1 = hadDip ? 1.0 : 0.5;
-  else if (this.pr_1 > 0.0) {
+  if (part.equals(SongPart_DROP_getInstance()) && !this.ts_1.equals(SongPart_DROP_getInstance()) && showW > 0.3 && this.zs_1.ho() > 0.0 && this.cs_1.oa(now))
+    this.at_1 = hadDip ? 1.0 : 0.5;
+  else if (this.at_1 > 0.0) {
     var tmp_16 = this;
-    var tmp_17 = this.pr_1;
+    var tmp_17 = this.at_1;
     // Inline function 'kotlin.math.exp' call
     var x_7 = -dt / 0.2;
     // Inline function 'kotlin.let' call
     var it = tmp_17 * Math.exp(x_7);
-    tmp_16.pr_1 = it < 0.01 ? 0.0 : it;
+    tmp_16.at_1 = it < 0.01 ? 0.0 : it;
   }
-  this.dropHit = this.pr_1 * this.or_1.wm();
-  this.ir_1 = part;
+  this.dropHit = this.at_1 * this.zs_1.ho();
+  this.ts_1 = part;
   var inShowDrop = part.equals(SongPart_DROP_getInstance()) && showW > 0.0;
-  this.dropLook = inShowDrop ? (hud.ad_1 + this.mq_1.fg() | 0) % 3 | 0 : 0;
+  this.dropLook = inShowDrop ? (hud.uc_1 + this.xr_1.zf() | 0) % 3 | 0 : 0;
   var tmp_18;
   if (!inShowDrop) {
     tmp_18 = 1.0;
@@ -11041,52 +11323,52 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   }
   var lookShake = tmp_19;
   var lookParticles = inShowDrop && this.dropLook === 1 ? 1.1 : 1.0;
-  this.flashesPerSecond = this.rq_1.va(now);
+  this.flashesPerSecond = this.cs_1.pa(now);
   var tune = 1.0;
   var p = vibeProfile(v, r);
-  this.spike = p.za_1 * (0.75 + 0.25 * pi) * tick$subMul(hsW, sub.mg_1) * lookSpike * tune * look.op_1 * strengthMul;
-  this.particles = p.ab_1 * (0.6 + 0.4 * pi) * tick$subMul(hsW, sub.ng_1) * (1.0 + 0.25 * buildRise) * lookParticles * tune * look.pp_1 * strengthMul;
-  this.shakeAmount = p.bb_1 * pi * tick$subMul(hsW, sub.kg_1) * lookShake * tune * look.qp_1 * strengthMul;
-  this.strobeAmount = p.cb_1 * (effectsOn && pi >= 0.9 ? 1.0 : 0.0) * tick$subMul(hsW, sub.lg_1) * look.rp_1 * (_get_strength__jhduay(this) < 0.25 ? 0.0 : 1.0);
-  this.density = p.db_1 * (1.0 + 0.2 * buildRise);
+  this.spike = p.ta_1 * (0.75 + 0.25 * pi) * tick$subMul(hsW, sub.gg_1) * lookSpike * tune * look.zq_1 * strengthMul;
+  this.particles = p.ua_1 * (0.6 + 0.4 * pi) * tick$subMul(hsW, sub.hg_1) * (1.0 + 0.25 * buildRise) * lookParticles * tune * look.ar_1 * strengthMul;
+  this.shakeAmount = p.va_1 * pi * tick$subMul(hsW, sub.eg_1) * lookShake * tune * look.br_1 * strengthMul;
+  this.strobeAmount = p.wa_1 * (effectsOn && pi >= 0.9 ? 1.0 : 0.0) * tick$subMul(hsW, sub.fg_1) * look.cr_1 * (_get_strength__jhduay(this) < 0.25 ? 0.0 : 1.0);
+  this.density = p.xa_1 * (1.0 + 0.2 * buildRise);
   this.dropOn = (playing && effectsOn && pi >= 0.9);
   this.particleDrift = this.dropOn ? 1.0 : 0.7;
   var tmp_20 = this;
   // Inline function 'kotlin.let' call
-  var it_0 = p.eb_1;
+  var it_0 = p.ya_1;
   tmp_20.softness = it_0 <= 1.2 ? coerceAtMost_0(it_0, 1.15) : it_0;
-  var popLift = g.equals(Genre_POP_getInstance()) || g.equals(Genre_REGGAE_getInstance()) || g.equals(Genre_REGGAETON_getInstance()) ? this.lq_1.pb_1 : 0.0;
+  var popLift = g.equals(Genre_POP_getInstance()) || g.equals(Genre_REGGAE_getInstance()) || g.equals(Genre_REGGAETON_getInstance()) ? this.wr_1.jb_1 : 0.0;
   if (popLift > 0.0) {
     this.spike = this.spike * (1.0 + 0.35 * popLift);
     this.particles = this.particles * (1.0 + 0.4 * popLift);
   }
   var tmp_21;
   if (popLift > 0.0) {
-    var tmp9_kick = coerceAtMost_0(shaped.o9_1 * (1.0 + 0.6 * popLift), 1.0);
-    var tmp10_bass = coerceAtMost_0(shaped.n9_1 * (1.0 + 0.15 * popLift), 1.0);
-    tmp_21 = shaped.fb(tmp10_bass, tmp9_kick);
+    var tmp9_kick = coerceAtMost_0(shaped.i9_1 * (1.0 + 0.6 * popLift), 1.0);
+    var tmp10_bass = coerceAtMost_0(shaped.h9_1 * (1.0 + 0.15 * popLift), 1.0);
+    tmp_21 = shaped.za(tmp10_bass, tmp9_kick);
   } else {
     tmp_21 = shaped;
   }
   var shapedPop = tmp_21;
   var tmp_22;
   if (buildRise > 0.0) {
-    var tmp0_2 = shapedPop.o9_1;
+    var tmp0_2 = shapedPop.i9_1;
     // Inline function 'kotlin.math.max' call
-    var b_2 = rawTarget.y9_1 * 0.45 * buildRise;
+    var b_2 = rawTarget.s9_1 * 0.45 * buildRise;
     var tmp$ret$18 = Math.max(tmp0_2, b_2);
-    tmp_22 = shapedPop.fb(VOID, tmp$ret$18);
+    tmp_22 = shapedPop.za(VOID, tmp$ret$18);
   } else {
     tmp_22 = shapedPop;
   }
   var untuned = tmp_22;
-  var tmp11_safe_receiver = look.np_1;
+  var tmp11_safe_receiver = look.yq_1;
   var tmp_23;
   if (tmp11_safe_receiver == null) {
     tmp_23 = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp_23 = untuned.fb(VOID, coerceIn_0(tmp11_safe_receiver, 0.0, 1.0));
+    tmp_23 = untuned.za(VOID, coerceIn_0(tmp11_safe_receiver, 0.0, 1.0));
   }
   var tmp12_elvis_lhs = tmp_23;
   var target = tmp12_elvis_lhs == null ? untuned : tmp12_elvis_lhs;
@@ -11096,8 +11378,8 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var goal = liveSpectrum ? target.t9_1.n(i) : 0.0;
-      var current = this.wq_1[i];
+      var goal = liveSpectrum ? target.n9_1.n(i) : 0.0;
+      var current = this.hs_1[i];
       var tau = goal > current ? 0.022 : 0.13;
       var tmp_24 = goal - current;
       // Inline function 'kotlin.math.exp' call
@@ -11105,27 +11387,27 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
       var value = current + tmp_24 * (1.0 - Math.exp(x_8));
       if (value < 1.0E-4)
         value = 0.0;
-      this.wq_1[i] = value;
+      this.hs_1[i] = value;
     }
      while (inductionVariable < 48);
-  this.vq_1 = new HardstyleFrame(tick$blend(mix, this.vq_1.n9_1, target.n9_1), clockOn ? target.o9_1 : tick$blend(mix, this.vq_1.o9_1, target.o9_1), tick$blend(mix, this.vq_1.p9_1, target.p9_1), tick$blend(mix, this.vq_1.q9_1, target.q9_1), clockOn ? target.r9_1 : tick$blend(mix, this.vq_1.r9_1, target.r9_1), tick$blend(mix, this.vq_1.s9_1, target.s9_1), toList(this.wq_1), tick$blend(mix, this.vq_1.u9_1, playing && fresh ? target.u9_1 : 0.0), tick$blend(mix, this.vq_1.v9_1, target.v9_1), tick$blend(mix, this.vq_1.w9_1, target.w9_1), target.x9_1, target.y9_1, target.z9_1, target.aa_1, target.ba_1, tick$blend(mix, this.vq_1.ca_1, target.ca_1), target.da_1, target.ea_1, target.fa_1, target.ga_1, target.ha_1, VOID, VOID, VOID, VOID, VOID, VOID, tick$blend(mix, this.vq_1.oa_1, target.oa_1), target.pa_1);
-  var f = this.vq_1;
+  this.gs_1 = new HardstyleFrame(tick$blend(mix, this.gs_1.h9_1, target.h9_1), clockOn ? target.i9_1 : tick$blend(mix, this.gs_1.i9_1, target.i9_1), tick$blend(mix, this.gs_1.j9_1, target.j9_1), tick$blend(mix, this.gs_1.k9_1, target.k9_1), clockOn ? target.l9_1 : tick$blend(mix, this.gs_1.l9_1, target.l9_1), tick$blend(mix, this.gs_1.m9_1, target.m9_1), toList(this.hs_1), tick$blend(mix, this.gs_1.o9_1, playing && fresh ? target.o9_1 : 0.0), tick$blend(mix, this.gs_1.p9_1, target.p9_1), tick$blend(mix, this.gs_1.q9_1, target.q9_1), target.r9_1, target.s9_1, target.t9_1, target.u9_1, target.v9_1, tick$blend(mix, this.gs_1.w9_1, target.w9_1), target.x9_1, target.y9_1, target.z9_1, target.aa_1, target.ba_1, VOID, VOID, VOID, VOID, VOID, VOID, tick$blend(mix, this.gs_1.ia_1, target.ia_1), target.ja_1);
+  var f = this.gs_1;
   var ramp = loudRamp(volume);
-  var punch = this.dropOn ? this.shakeAmount * f.o9_1 * volumeGain(volume) * f.v9_1 * (5.0 + loudness(volume) * 2.0) * (1.0 + ramp * 0.8) : 0.0;
-  var tremble = this.dropOn ? screechShake * f.ca_1 * 3.5 * volumeGain(volume) * f.o9_1 : 0.0;
-  if (f.o9_1 < 0.3)
-    this.dr_1 = 1.0;
-  if (f.o9_1 > 0.55 && this.dr_1 === 1.0) {
-    this.dr_1 = 0.0;
-    this.xq_1 = this.sq_1.x6() * 2 * 3.141592653589793;
+  var punch = this.dropOn ? this.shakeAmount * f.i9_1 * volumeGain(volume) * f.p9_1 * (5.0 + loudness(volume) * 2.0) * (1.0 + ramp * 0.8) : 0.0;
+  var tremble = this.dropOn ? screechShake * f.w9_1 * 3.5 * volumeGain(volume) * f.i9_1 : 0.0;
+  if (f.i9_1 < 0.3)
+    this.os_1 = 1.0;
+  if (f.i9_1 > 0.55 && this.os_1 === 1.0) {
+    this.os_1 = 0.0;
+    this.is_1 = this.ds_1.x6() * 2 * 3.141592653589793;
   }
-  var push = (punch + tremble) * this.or_1.um();
+  var push = (punch + tremble) * this.zs_1.fo();
   var big = push > 0.2;
   var tmp_25 = this;
   var tmp_26;
   if (big) {
     // Inline function 'kotlin.math.cos' call
-    var x_9 = this.xq_1;
+    var x_9 = this.is_1;
     tmp_26 = Math.cos(x_9) * push;
   } else {
     tmp_26 = 0.0;
@@ -11135,24 +11417,24 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var tmp_28;
   if (big) {
     // Inline function 'kotlin.math.sin' call
-    var x_10 = this.xq_1;
+    var x_10 = this.is_1;
     tmp_28 = Math.sin(x_10) * push;
   } else {
     tmp_28 = 0.0;
   }
   tmp_27.shakeY = tmp_28;
-  this.shakeRotation = big ? f.v9_1 * f.o9_1 * 0.4 * this.or_1.um() * (this.xq_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
-  var split = f.v9_1 * f.o9_1 * this.shakeAmount;
+  this.shakeRotation = big ? f.p9_1 * f.i9_1 * 0.4 * this.zs_1.fo() * (this.is_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
+  var split = f.p9_1 * f.i9_1 * this.shakeAmount;
   this.aberration = effectsOn && split > 0.25 ? coerceAtMost_0((split - 0.25) / 0.75, 1.0) * 5.0 : 0.0;
-  this.bounceY = -look.up_1 * 10.0 * strengthMul;
-  this.warmth = look.vp_1;
+  this.bounceY = -look.fr_1 * 10.0 * strengthMul;
+  this.warmth = look.gr_1;
   var lowBands = 0.0;
   var inductionVariable_0 = 0;
   if (inductionVariable_0 < 24)
     do {
       var i_0 = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      lowBands = lowBands + this.wq_1[i_0];
+      lowBands = lowBands + this.hs_1[i_0];
     }
      while (inductionVariable_0 < 24);
   lowBands = lowBands / 24;
@@ -11172,7 +11454,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var tmp_33;
   if (sw > 0.5) {
     var tmp_34;
-    switch (this.mq_1.td_1.z_1) {
+    switch (this.xr_1.nd_1.z_1) {
       case 0:
       case 2:
       case 6:
@@ -11195,7 +11477,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     }
     tmp_33 = tmp_34;
   } else {
-    tmp_33 = coerceIn_0(-0.4 + this.vq_1.q9_1 * 1.2, -0.6, 0.8);
+    tmp_33 = coerceIn_0(-0.4 + this.gs_1.k9_1 * 1.2, -0.6, 0.8);
   }
   var gradeTarget = tmp_33;
   var tmp_35 = this;
@@ -11205,187 +11487,191 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var x_12 = -dt / 1.5;
   tmp_35.grade = tmp_36 + tmp_37 * (1.0 - Math.exp(x_12));
   var tmp_38 = 0.3 + 0.7 * this.phaseLevel;
-  var tmp0_3 = f.o9_1;
-  var tmp2 = f.n9_1 * 0.55;
+  var tmp0_3 = f.i9_1;
+  var tmp2 = f.h9_1 * 0.55;
   // Inline function 'kotlin.comparisons.maxOf' call
-  var c = f.u9_1 * 0.2;
-  var tmp_39 = Math.max(tmp0_3, tmp2, c) + f.v9_1 * f.o9_1 * 0.4;
-  var tmp14_elvis_lhs = maxOrNull(this.wq_1);
+  var c = f.o9_1 * 0.2;
+  var tmp_39 = Math.max(tmp0_3, tmp2, c) + f.p9_1 * f.i9_1 * 0.4;
+  var tmp14_elvis_lhs = maxOrNull(this.hs_1);
   var hitGoal = coerceAtMost_0(tmp_38 * (tmp_39 + (tmp14_elvis_lhs == null ? 0.0 : tmp14_elvis_lhs) * 0.25 * volumeGain(volume)), 1.6);
   var tmp_40 = this;
   // Inline function 'kotlin.let' call
   var it_1 = tick$eased(dt, this.partyHit, hitGoal, 0.07, 0.3);
   tmp_40.partyHit = it_1 < 0.001 ? 0.0 : it_1;
-  var heavyRaw = f.v9_1 * f.o9_1 * (0.6 + 0.4 * loudness(volume));
+  var heavyRaw = f.p9_1 * f.i9_1 * (0.6 + 0.4 * loudness(volume));
   var showOn = structureWeight(v);
-  this.subGlow = tick$eased(dt, this.subGlow, 0.12 * f.aa_1 * f.n9_1 * showOn, 0.07, 0.3);
-  this.qr_1 = tick$eased(dt, this.qr_1, coerceIn_0(f.y9_1, 0.0, 1.0) * showOn, 0.04, 0.25);
+  this.subGlow = tick$eased(dt, this.subGlow, 0.12 * f.u9_1 * f.h9_1 * showOn, 0.07, 0.3);
+  this.bt_1 = tick$eased(dt, this.bt_1, coerceIn_0(f.s9_1, 0.0, 1.0) * showOn, 0.04, 0.25);
   var tmp_41 = this;
   // Inline function 'kotlin.let' call
-  var it_2 = 0.3 * this.qr_1;
+  var it_2 = 0.3 * this.bt_1;
   tmp_41.edgeGlow = it_2 < 0.004 ? 0.0 : it_2;
-  this.screechTint = coerceAtMost_0(f.ca_1 * 0.7 * showOn, 0.7);
-  var tmp0_4 = f.o9_1 * f.v9_1;
+  this.screechTint = coerceAtMost_0(f.w9_1 * 0.7 * showOn, 0.7);
+  var tmp0_4 = f.i9_1 * f.p9_1;
   // Inline function 'kotlin.math.max' call
-  var b_3 = f.z9_1 * hardWeight(v);
+  var b_3 = f.t9_1 * hardWeight(v);
   var strobeSource = Math.max(tmp0_4, b_3);
   var strobeFrom = 0.85 - 0.15 * hardWeight(v);
   var strobeRaw = this.strobeAmount * strobeSource * coerceIn_0((volume - strobeFrom) / 0.15, 0.0, 1.0);
-  if (this.or_1.vm() > 0.0 && strobeRaw > 0.3 && compare(subtract(now, this.lr_1), new Long(400, 0)) >= 0 && this.rq_1.ua(now)) {
-    this.lr_1 = now;
-    this.nr_1 = this.nr_1 + 1 | 0;
+  if (this.zs_1.go() > 0.0 && strobeRaw > 0.3 && compare(subtract(now, this.ws_1), new Long(400, 0)) >= 0 && this.cs_1.oa(now)) {
+    this.ws_1 = now;
+    this.ys_1 = this.ys_1 + 1 | 0;
   }
-  this.strobe = compare(subtract(now, this.lr_1), new Long(120, 0)) < 0 ? strobeRaw * this.or_1.vm() : 0.0;
-  this.strobeColor = this.nr_1;
-  if (this.or_1.wm() > 0.0 && heavyRaw > 0.3 && compare(subtract(now, this.mr_1), new Long(400, 0)) >= 0 && compare(subtract(now, this.lr_1), new Long(120, 0)) >= 0 && this.rq_1.ua(now))
-    this.mr_1 = now;
-  this.heavyFlash = heavyRaw > 0.02 && compare(subtract(now, this.mr_1), new Long(120, 0)) < 0 ? heavyRaw * this.or_1.wm() : 0.0;
-  this.cr_1 = easeCoverKick(this.cr_1, f.o9_1, dtS);
-  this.coverScale = coverPulseScale(this.breath, this.cr_1, f.v9_1, volume, this.phaseLevel);
-  this.yq_1.hk_1 = this.or_1.xm();
-  this.yq_1.ik_1 = this.or_1.ym();
-  this.yq_1.yl(dtS, playing, this.zq_1, this.kq_1.ji(this.zq_1), this.ar_1, this.br_1, this.coverScale, this.phaseLevel, this.spike, volume, f.v9_1, f.o9_1, clockKick);
+  this.strobe = compare(subtract(now, this.ws_1), new Long(120, 0)) < 0 ? strobeRaw * this.zs_1.go() : 0.0;
+  this.strobeColor = this.ys_1;
+  if (this.zs_1.ho() > 0.0 && heavyRaw > 0.3 && compare(subtract(now, this.xs_1), new Long(400, 0)) >= 0 && compare(subtract(now, this.ws_1), new Long(120, 0)) >= 0 && this.cs_1.oa(now))
+    this.xs_1 = now;
+  this.heavyFlash = heavyRaw > 0.02 && compare(subtract(now, this.xs_1), new Long(120, 0)) < 0 ? heavyRaw * this.zs_1.ho() : 0.0;
+  this.ns_1 = easeCoverKick(this.ns_1, f.i9_1, dtS);
+  this.coverScale = coverPulseScale(this.breath, this.ns_1, f.p9_1, volume, this.phaseLevel);
+  this.js_1.sl_1 = this.zs_1.io();
+  this.js_1.tl_1 = this.zs_1.jo();
+  this.js_1.jn(dtS, playing, this.ks_1, this.vr_1.di(this.ks_1), this.ls_1, this.ms_1, this.coverScale, this.phaseLevel, this.spike, volume, f.p9_1, f.i9_1, clockKick);
 };
 function WebVocalStartAligner() {
-  this.dy_1 = new VocalStartAligner();
+  this.qz_1 = new VocalStartAligner();
 }
 protoOf(WebVocalStartAligner).reset = function () {
-  return this.dy_1.h9();
+  return this.qz_1.b9();
 };
 protoOf(WebVocalStartAligner).observe = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
-  return this.dy_1.mp(numberToLong(positionMs), numberToLong(firstLineMs), vocal, vocalHit, screech);
+  return this.qz_1.xq(numberToLong(positionMs), numberToLong(firstLineMs), vocal, vocalHit, screech);
 };
 //region block: post-declaration
 protoOf(InternalHashMap).e3 = containsAllEntries;
-defineProp(protoOf(WebPartyEngine), 'hop', protoOf(WebPartyEngine).tr);
-defineProp(protoOf(WebPartyEngine), 'particleBase', protoOf(WebPartyEngine).gt);
-defineProp(protoOf(WebPartyEngine), 'particleMax', protoOf(WebPartyEngine).ht);
-defineProp(protoOf(WebPartyEngine), 'rippleGapMs', protoOf(WebPartyEngine).tm);
-defineProp(protoOf(WebPartyEngine), 'partyFxKeys', protoOf(WebPartyEngine).it);
-defineProp(protoOf(WebPartyEngine), 'backlightHitTravel', protoOf(WebPartyEngine).lt);
-defineProp(protoOf(WebPartyEngine), 'backlightCycleS', protoOf(WebPartyEngine).mt);
-defineProp(protoOf(WebPartyEngine), 'haloWidth', protoOf(WebPartyEngine).nt);
-defineProp(protoOf(WebPartyEngine), 'haloHeight', protoOf(WebPartyEngine).ot);
-defineProp(protoOf(WebPartyEngine), 'haloRest', protoOf(WebPartyEngine).pt);
-defineProp(protoOf(WebPartyEngine), 'haloGain', protoOf(WebPartyEngine).qt);
-defineProp(protoOf(WebPartyEngine), 'haloSwell', protoOf(WebPartyEngine).rt);
-defineProp(protoOf(WebPartyEngine), 'haloOffset', protoOf(WebPartyEngine).st);
-defineProp(protoOf(WebPartyEngine), 'haloRoundS', protoOf(WebPartyEngine).tt);
-defineProp(protoOf(WebPartyEngine), 'dustDriftS', protoOf(WebPartyEngine).ut);
-defineProp(protoOf(WebPartyEngine), 'dustReach', protoOf(WebPartyEngine).vt);
-defineProp(protoOf(WebPartyEngine), 'dustSmallDp', protoOf(WebPartyEngine).wt);
-defineProp(protoOf(WebPartyEngine), 'dustBigDp', protoOf(WebPartyEngine).xt);
-defineProp(protoOf(WebPartyEngine), 'dustBigEvery', protoOf(WebPartyEngine).yt);
-defineProp(protoOf(WebPartyEngine), 'dustWhiteEvery', protoOf(WebPartyEngine).zt);
-defineProp(protoOf(WebPartyEngine), 'dustBigAlpha', protoOf(WebPartyEngine).au);
-defineProp(protoOf(WebPartyEngine), 'dustRest', protoOf(WebPartyEngine).bu);
-defineProp(protoOf(WebPartyEngine), 'dustCalmShare', protoOf(WebPartyEngine).cu);
-defineProp(protoOf(WebPartyEngine), 'dustAttackS', protoOf(WebPartyEngine).du);
-defineProp(protoOf(WebPartyEngine), 'dustReleaseS', protoOf(WebPartyEngine).eu);
-defineProp(protoOf(WebPartyEngine), 'dustSway', protoOf(WebPartyEngine).fu);
-defineProp(protoOf(WebPartyEngine), 'waveLifeMs', protoOf(WebPartyEngine).gu);
-defineProp(protoOf(WebPartyEngine), 'waveReach', protoOf(WebPartyEngine).hu);
-defineProp(protoOf(WebPartyEngine), 'waveWidthFrom', protoOf(WebPartyEngine).rm);
-defineProp(protoOf(WebPartyEngine), 'waveWidthTo', protoOf(WebPartyEngine).sm);
-defineProp(protoOf(WebPartyEngine), 'waveAlpha', protoOf(WebPartyEngine).qm);
-defineProp(protoOf(WebPartyEngine), 'haloSquash', protoOf(WebPartyEngine).iu);
-defineProp(protoOf(WebPartyEngine), 'haloGainCalm', protoOf(WebPartyEngine).ju);
-defineProp(protoOf(WebPartyEngine), 'videoLightDim', protoOf(WebPartyEngine).ku);
-defineProp(protoOf(WebPartyEngine), 'dustPaceEaseS', protoOf(WebPartyEngine).lu);
-defineProp(protoOf(WebPartyEngine), 'dustStart', protoOf(WebPartyEngine).mu);
-defineProp(protoOf(WebPartyEngine), 'dustPathCurve', protoOf(WebPartyEngine).nu);
-defineProp(protoOf(WebPartyEngine), 'dustFadeIn', protoOf(WebPartyEngine).ou);
-defineProp(protoOf(WebPartyEngine), 'dustFadeOutCurve', protoOf(WebPartyEngine).pu);
-defineProp(protoOf(WebPartyEngine), 'dustShimmer', protoOf(WebPartyEngine).qu);
-defineProp(protoOf(WebPartyEngine), 'dustWhiteMix', protoOf(WebPartyEngine).ru);
-defineProp(protoOf(WebPartyEngine), 'dustTintMix', protoOf(WebPartyEngine).su);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleShare', protoOf(WebPartyEngine).tu);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleMin', protoOf(WebPartyEngine).uu);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleDecayS', protoOf(WebPartyEngine).vu);
-defineProp(protoOf(WebPartyEngine), 'dustBandGain', protoOf(WebPartyEngine).wu);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleGain', protoOf(WebPartyEngine).xu);
-defineProp(protoOf(WebPartyEngine), 'waveCount', protoOf(WebPartyEngine).yu);
-defineProp(protoOf(WebPartyEngine), 'waveBassFrom', protoOf(WebPartyEngine).zu);
-defineProp(protoOf(WebPartyEngine), 'waveGritFrom', protoOf(WebPartyEngine).av);
-defineProp(protoOf(WebPartyEngine), 'waveRearmBass', protoOf(WebPartyEngine).bv);
-defineProp(protoOf(WebPartyEngine), 'waveStart', protoOf(WebPartyEngine).cv);
-defineProp(protoOf(WebPartyEngine), 'waveSlowdown', protoOf(WebPartyEngine).dv);
-defineProp(protoOf(WebPartyEngine), 'waveFadeIn', protoOf(WebPartyEngine).ev);
-defineProp(protoOf(WebPartyEngine), 'waveFadeOutCurve', protoOf(WebPartyEngine).fv);
-defineProp(protoOf(WebPartyEngine), 'waveStrokes', protoOf(WebPartyEngine).gv);
-defineProp(protoOf(WebPartyEngine), 'waveWhiteMix', protoOf(WebPartyEngine).hv);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowBlurDp', protoOf(WebPartyEngine).iv);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowSpreadDp', protoOf(WebPartyEngine).jv);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowAlpha', protoOf(WebPartyEngine).kv);
-defineProp(protoOf(WebPartyEngine), 'auraColorRounds', protoOf(WebPartyEngine).lv);
-defineProp(protoOf(WebPartyEngine), 'coreReachDp', protoOf(WebPartyEngine).mv);
-defineProp(protoOf(WebPartyEngine), 'coreColor', protoOf(WebPartyEngine).nv);
-defineProp(protoOf(WebPartyEngine), 'coreRest', protoOf(WebPartyEngine).ov);
-defineProp(protoOf(WebPartyEngine), 'coreGain', protoOf(WebPartyEngine).pv);
-defineProp(protoOf(WebPartyEngine), 'coreStrokes', protoOf(WebPartyEngine).qv);
-defineProp(protoOf(WebPartyEngine), 'coreDensity', protoOf(WebPartyEngine).rv);
-defineProp(protoOf(WebPartyEngine), 'bloomBlurDp', protoOf(WebPartyEngine).sv);
-defineProp(protoOf(WebPartyEngine), 'bloomRoomDp', protoOf(WebPartyEngine).tv);
-defineProp(protoOf(WebPartyEngine), 'bloomRoomBlurs', protoOf(WebPartyEngine).uv);
-defineProp(protoOf(WebPartyEngine), 'bloomBackColor', protoOf(WebPartyEngine).vv);
-defineProp(protoOf(WebPartyEngine), 'bloomBackAlpha', protoOf(WebPartyEngine).wv);
-defineProp(protoOf(WebPartyEngine), 'bloomBackOpen', protoOf(WebPartyEngine).xv);
-defineProp(protoOf(WebPartyEngine), 'bloomMainColor', protoOf(WebPartyEngine).yv);
-defineProp(protoOf(WebPartyEngine), 'bloomMainAlpha', protoOf(WebPartyEngine).zv);
-defineProp(protoOf(WebPartyEngine), 'bloomMainOpen', protoOf(WebPartyEngine).aw);
-defineProp(protoOf(WebPartyEngine), 'bloomRimAlpha', protoOf(WebPartyEngine).bw);
-defineProp(protoOf(WebPartyEngine), 'bloomRimDp', protoOf(WebPartyEngine).cw);
-defineProp(protoOf(WebPartyEngine), 'orbExtent', protoOf(WebPartyEngine).dw);
-defineProp(protoOf(WebPartyEngine), 'listenerPart', protoOf(WebPartyEngine).fw);
-defineProp(protoOf(WebPartyEngine), 'listenerLevel', protoOf(WebPartyEngine).gw);
-defineProp(protoOf(WebPartyEngine), 'pBuild', protoOf(WebPartyEngine).hw);
-defineProp(protoOf(WebPartyEngine), 'pDrop', protoOf(WebPartyEngine).iw);
-defineProp(protoOf(WebPartyEngine), 'pBuildModel', protoOf(WebPartyEngine).jw);
-defineProp(protoOf(WebPartyEngine), 'pBuildModelRaw', protoOf(WebPartyEngine).kw);
-defineProp(protoOf(WebPartyEngine), 'listenerDrops', protoOf(WebPartyEngine).lw);
-defineProp(protoOf(WebPartyEngine), 'listenerSlots', protoOf(WebPartyEngine).mw);
-defineProp(protoOf(WebPartyEngine), 'slotLengthMs', protoOf(WebPartyEngine).ep);
-defineProp(protoOf(WebPartyEngine), 'jumpNeeded', protoOf(WebPartyEngine).nw);
-defineProp(protoOf(WebPartyEngine), 'listenerFeatures', protoOf(WebPartyEngine).ow);
-defineProp(protoOf(WebPartyEngine), 'listenerLevels', protoOf(WebPartyEngine).pw);
-defineProp(protoOf(WebPartyEngine), 'featureNames', protoOf(WebPartyEngine).qw);
-defineProp(protoOf(WebPartyEngine), 'modelInput', protoOf(WebPartyEngine).rw);
-defineProp(protoOf(WebPartyEngine), 'modelContrib', protoOf(WebPartyEngine).sw);
-defineProp(protoOf(WebPartyEngine), 'modelBias', protoOf(WebPartyEngine).tw);
-defineProp(protoOf(WebPartyEngine), 'modelCoef', protoOf(WebPartyEngine).uw);
-defineProp(protoOf(WebPartyEngine), 'modelMean', protoOf(WebPartyEngine).vw);
-defineProp(protoOf(WebPartyEngine), 'modelScale', protoOf(WebPartyEngine).ww);
-defineProp(protoOf(WebPartyEngine), 'modelFeatureNames', protoOf(WebPartyEngine).xw);
-defineProp(protoOf(WebPartyEngine), 'hudBuild', protoOf(WebPartyEngine).yw);
-defineProp(protoOf(WebPartyEngine), 'hudBar', protoOf(WebPartyEngine).zw);
-defineProp(protoOf(WebPartyEngine), 'hudReady', protoOf(WebPartyEngine).ax);
-defineProp(protoOf(WebPartyEngine), 'bass', protoOf(WebPartyEngine).bx);
-defineProp(protoOf(WebPartyEngine), 'kick', protoOf(WebPartyEngine).cx);
-defineProp(protoOf(WebPartyEngine), 'highs', protoOf(WebPartyEngine).dx);
-defineProp(protoOf(WebPartyEngine), 'energy', protoOf(WebPartyEngine).ex);
-defineProp(protoOf(WebPartyEngine), 'burst', protoOf(WebPartyEngine).fx);
-defineProp(protoOf(WebPartyEngine), 'build', protoOf(WebPartyEngine).gx);
-defineProp(protoOf(WebPartyEngine), 'highMotion', protoOf(WebPartyEngine).hx);
-defineProp(protoOf(WebPartyEngine), 'heavy', protoOf(WebPartyEngine).ix);
-defineProp(protoOf(WebPartyEngine), 'grit', protoOf(WebPartyEngine).jx);
-defineProp(protoOf(WebPartyEngine), 'snare', protoOf(WebPartyEngine).kx);
-defineProp(protoOf(WebPartyEngine), 'crash', protoOf(WebPartyEngine).lx);
-defineProp(protoOf(WebPartyEngine), 'sub', protoOf(WebPartyEngine).mx);
-defineProp(protoOf(WebPartyEngine), 'screech', protoOf(WebPartyEngine).nx);
-defineProp(protoOf(WebPartyEngine), 'vocal', protoOf(WebPartyEngine).ox);
-defineProp(protoOf(WebPartyEngine), 'vocalHit', protoOf(WebPartyEngine).px);
-defineProp(protoOf(WebPartyEngine), 'bpm', protoOf(WebPartyEngine).qx);
-defineProp(protoOf(WebPartyEngine), 'spectrum', protoOf(WebPartyEngine).rx);
-defineProp(protoOf(WebPartyEngine), 'hakkenOn', protoOf(WebPartyEngine).tx);
-defineProp(protoOf(WebPartyEngine), 'hakkenFrame', protoOf(WebPartyEngine).ux);
-defineProp(protoOf(WebPartyEngine), 'hakkenFrameCount', protoOf(WebPartyEngine).vx);
-defineProp(protoOf(WebPartyEngine), 'kokoVisible', protoOf(WebPartyEngine).wx);
-defineProp(protoOf(WebPartyEngine), 'kokoSide', protoOf(WebPartyEngine).xx);
-defineProp(protoOf(WebPartyEngine), 'kokoSelected', protoOf(WebPartyEngine).yx);
-defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).zx);
-defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).ay);
-defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).by);
-defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).cy);
+defineProp(protoOf(WebPartyEngine), 'hop', protoOf(WebPartyEngine).dt);
+defineProp(protoOf(WebPartyEngine), 'particleBase', protoOf(WebPartyEngine).qu);
+defineProp(protoOf(WebPartyEngine), 'particleMax', protoOf(WebPartyEngine).ru);
+defineProp(protoOf(WebPartyEngine), 'rippleGapMs', protoOf(WebPartyEngine).eo);
+defineProp(protoOf(WebPartyEngine), 'partyFxKeys', protoOf(WebPartyEngine).su);
+defineProp(protoOf(WebPartyEngine), 'backlightHitTravel', protoOf(WebPartyEngine).vu);
+defineProp(protoOf(WebPartyEngine), 'backlightCycleS', protoOf(WebPartyEngine).wu);
+defineProp(protoOf(WebPartyEngine), 'haloWidth', protoOf(WebPartyEngine).xu);
+defineProp(protoOf(WebPartyEngine), 'haloHeight', protoOf(WebPartyEngine).yu);
+defineProp(protoOf(WebPartyEngine), 'haloRest', protoOf(WebPartyEngine).zu);
+defineProp(protoOf(WebPartyEngine), 'haloGain', protoOf(WebPartyEngine).av);
+defineProp(protoOf(WebPartyEngine), 'haloSwell', protoOf(WebPartyEngine).bv);
+defineProp(protoOf(WebPartyEngine), 'haloOffset', protoOf(WebPartyEngine).cv);
+defineProp(protoOf(WebPartyEngine), 'haloRoundS', protoOf(WebPartyEngine).dv);
+defineProp(protoOf(WebPartyEngine), 'dustDriftS', protoOf(WebPartyEngine).ev);
+defineProp(protoOf(WebPartyEngine), 'dustReach', protoOf(WebPartyEngine).fv);
+defineProp(protoOf(WebPartyEngine), 'dustSmallDp', protoOf(WebPartyEngine).gv);
+defineProp(protoOf(WebPartyEngine), 'dustBigDp', protoOf(WebPartyEngine).hv);
+defineProp(protoOf(WebPartyEngine), 'dustBigEvery', protoOf(WebPartyEngine).iv);
+defineProp(protoOf(WebPartyEngine), 'dustWhiteEvery', protoOf(WebPartyEngine).jv);
+defineProp(protoOf(WebPartyEngine), 'dustBigAlpha', protoOf(WebPartyEngine).kv);
+defineProp(protoOf(WebPartyEngine), 'dustRest', protoOf(WebPartyEngine).lv);
+defineProp(protoOf(WebPartyEngine), 'dustCalmShare', protoOf(WebPartyEngine).mv);
+defineProp(protoOf(WebPartyEngine), 'dustAttackS', protoOf(WebPartyEngine).nv);
+defineProp(protoOf(WebPartyEngine), 'dustReleaseS', protoOf(WebPartyEngine).ov);
+defineProp(protoOf(WebPartyEngine), 'dustSway', protoOf(WebPartyEngine).pv);
+defineProp(protoOf(WebPartyEngine), 'waveLifeMs', protoOf(WebPartyEngine).qv);
+defineProp(protoOf(WebPartyEngine), 'waveReach', protoOf(WebPartyEngine).rv);
+defineProp(protoOf(WebPartyEngine), 'waveWidthFrom', protoOf(WebPartyEngine).co);
+defineProp(protoOf(WebPartyEngine), 'waveWidthTo', protoOf(WebPartyEngine).do);
+defineProp(protoOf(WebPartyEngine), 'waveAlpha', protoOf(WebPartyEngine).bo);
+defineProp(protoOf(WebPartyEngine), 'haloSquash', protoOf(WebPartyEngine).sv);
+defineProp(protoOf(WebPartyEngine), 'haloGainCalm', protoOf(WebPartyEngine).tv);
+defineProp(protoOf(WebPartyEngine), 'videoLightDim', protoOf(WebPartyEngine).uv);
+defineProp(protoOf(WebPartyEngine), 'dustPaceEaseS', protoOf(WebPartyEngine).vv);
+defineProp(protoOf(WebPartyEngine), 'dustStart', protoOf(WebPartyEngine).wv);
+defineProp(protoOf(WebPartyEngine), 'dustPathCurve', protoOf(WebPartyEngine).xv);
+defineProp(protoOf(WebPartyEngine), 'dustFadeIn', protoOf(WebPartyEngine).yv);
+defineProp(protoOf(WebPartyEngine), 'dustFadeOutCurve', protoOf(WebPartyEngine).zv);
+defineProp(protoOf(WebPartyEngine), 'dustShimmer', protoOf(WebPartyEngine).aw);
+defineProp(protoOf(WebPartyEngine), 'dustWhiteMix', protoOf(WebPartyEngine).bw);
+defineProp(protoOf(WebPartyEngine), 'dustTintMix', protoOf(WebPartyEngine).cw);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleShare', protoOf(WebPartyEngine).dw);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleMin', protoOf(WebPartyEngine).ew);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleDecayS', protoOf(WebPartyEngine).fw);
+defineProp(protoOf(WebPartyEngine), 'dustBandGain', protoOf(WebPartyEngine).gw);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleGain', protoOf(WebPartyEngine).hw);
+defineProp(protoOf(WebPartyEngine), 'waveCount', protoOf(WebPartyEngine).iw);
+defineProp(protoOf(WebPartyEngine), 'waveBassFrom', protoOf(WebPartyEngine).jw);
+defineProp(protoOf(WebPartyEngine), 'waveGritFrom', protoOf(WebPartyEngine).kw);
+defineProp(protoOf(WebPartyEngine), 'waveRearmBass', protoOf(WebPartyEngine).lw);
+defineProp(protoOf(WebPartyEngine), 'waveStart', protoOf(WebPartyEngine).mw);
+defineProp(protoOf(WebPartyEngine), 'waveSlowdown', protoOf(WebPartyEngine).nw);
+defineProp(protoOf(WebPartyEngine), 'waveFadeIn', protoOf(WebPartyEngine).ow);
+defineProp(protoOf(WebPartyEngine), 'waveFadeOutCurve', protoOf(WebPartyEngine).pw);
+defineProp(protoOf(WebPartyEngine), 'waveStrokes', protoOf(WebPartyEngine).qw);
+defineProp(protoOf(WebPartyEngine), 'waveWhiteMix', protoOf(WebPartyEngine).rw);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowBlurDp', protoOf(WebPartyEngine).sw);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowSpreadDp', protoOf(WebPartyEngine).tw);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowAlpha', protoOf(WebPartyEngine).uw);
+defineProp(protoOf(WebPartyEngine), 'auraColorRounds', protoOf(WebPartyEngine).vw);
+defineProp(protoOf(WebPartyEngine), 'coreReachDp', protoOf(WebPartyEngine).ww);
+defineProp(protoOf(WebPartyEngine), 'coreColor', protoOf(WebPartyEngine).xw);
+defineProp(protoOf(WebPartyEngine), 'coreRest', protoOf(WebPartyEngine).yw);
+defineProp(protoOf(WebPartyEngine), 'coreGain', protoOf(WebPartyEngine).zw);
+defineProp(protoOf(WebPartyEngine), 'coreStrokes', protoOf(WebPartyEngine).ax);
+defineProp(protoOf(WebPartyEngine), 'coreDensity', protoOf(WebPartyEngine).bx);
+defineProp(protoOf(WebPartyEngine), 'bloomBlurDp', protoOf(WebPartyEngine).cx);
+defineProp(protoOf(WebPartyEngine), 'bloomRoomDp', protoOf(WebPartyEngine).dx);
+defineProp(protoOf(WebPartyEngine), 'bloomRoomBlurs', protoOf(WebPartyEngine).ex);
+defineProp(protoOf(WebPartyEngine), 'bloomBackColor', protoOf(WebPartyEngine).fx);
+defineProp(protoOf(WebPartyEngine), 'bloomBackAlpha', protoOf(WebPartyEngine).gx);
+defineProp(protoOf(WebPartyEngine), 'bloomBackOpen', protoOf(WebPartyEngine).hx);
+defineProp(protoOf(WebPartyEngine), 'bloomMainColor', protoOf(WebPartyEngine).ix);
+defineProp(protoOf(WebPartyEngine), 'bloomMainAlpha', protoOf(WebPartyEngine).jx);
+defineProp(protoOf(WebPartyEngine), 'bloomMainOpen', protoOf(WebPartyEngine).kx);
+defineProp(protoOf(WebPartyEngine), 'bloomRimAlpha', protoOf(WebPartyEngine).lx);
+defineProp(protoOf(WebPartyEngine), 'bloomRimDp', protoOf(WebPartyEngine).mx);
+defineProp(protoOf(WebPartyEngine), 'orbExtent', protoOf(WebPartyEngine).nx);
+defineProp(protoOf(WebPartyEngine), 'listenerPart', protoOf(WebPartyEngine).px);
+defineProp(protoOf(WebPartyEngine), 'listenerLevel', protoOf(WebPartyEngine).qx);
+defineProp(protoOf(WebPartyEngine), 'pBuild', protoOf(WebPartyEngine).rx);
+defineProp(protoOf(WebPartyEngine), 'pDrop', protoOf(WebPartyEngine).sx);
+defineProp(protoOf(WebPartyEngine), 'pBuildModel', protoOf(WebPartyEngine).tx);
+defineProp(protoOf(WebPartyEngine), 'pBuildModelRaw', protoOf(WebPartyEngine).ux);
+defineProp(protoOf(WebPartyEngine), 'listenerDrops', protoOf(WebPartyEngine).vx);
+defineProp(protoOf(WebPartyEngine), 'listenerSlots', protoOf(WebPartyEngine).wx);
+defineProp(protoOf(WebPartyEngine), 'slotLengthMs', protoOf(WebPartyEngine).pq);
+defineProp(protoOf(WebPartyEngine), 'jumpNeeded', protoOf(WebPartyEngine).xx);
+defineProp(protoOf(WebPartyEngine), 'listenerFeatures', protoOf(WebPartyEngine).yx);
+defineProp(protoOf(WebPartyEngine), 'listenerLevels', protoOf(WebPartyEngine).zx);
+defineProp(protoOf(WebPartyEngine), 'featureNames', protoOf(WebPartyEngine).ay);
+defineProp(protoOf(WebPartyEngine), 'modelInput', protoOf(WebPartyEngine).by);
+defineProp(protoOf(WebPartyEngine), 'modelContrib', protoOf(WebPartyEngine).cy);
+defineProp(protoOf(WebPartyEngine), 'modelBias', protoOf(WebPartyEngine).dy);
+defineProp(protoOf(WebPartyEngine), 'modelCoef', protoOf(WebPartyEngine).ey);
+defineProp(protoOf(WebPartyEngine), 'modelMean', protoOf(WebPartyEngine).fy);
+defineProp(protoOf(WebPartyEngine), 'modelScale', protoOf(WebPartyEngine).gy);
+defineProp(protoOf(WebPartyEngine), 'modelFeatureNames', protoOf(WebPartyEngine).hy);
+defineProp(protoOf(WebPartyEngine), 'hudBuild', protoOf(WebPartyEngine).iy);
+defineProp(protoOf(WebPartyEngine), 'hudBar', protoOf(WebPartyEngine).jy);
+defineProp(protoOf(WebPartyEngine), 'hudReady', protoOf(WebPartyEngine).ky);
+defineProp(protoOf(WebPartyEngine), 'bass', protoOf(WebPartyEngine).ly);
+defineProp(protoOf(WebPartyEngine), 'kick', protoOf(WebPartyEngine).my);
+defineProp(protoOf(WebPartyEngine), 'highs', protoOf(WebPartyEngine).ny);
+defineProp(protoOf(WebPartyEngine), 'energy', protoOf(WebPartyEngine).oy);
+defineProp(protoOf(WebPartyEngine), 'burst', protoOf(WebPartyEngine).py);
+defineProp(protoOf(WebPartyEngine), 'build', protoOf(WebPartyEngine).qy);
+defineProp(protoOf(WebPartyEngine), 'highMotion', protoOf(WebPartyEngine).ry);
+defineProp(protoOf(WebPartyEngine), 'heavy', protoOf(WebPartyEngine).sy);
+defineProp(protoOf(WebPartyEngine), 'grit', protoOf(WebPartyEngine).ty);
+defineProp(protoOf(WebPartyEngine), 'snare', protoOf(WebPartyEngine).uy);
+defineProp(protoOf(WebPartyEngine), 'crash', protoOf(WebPartyEngine).vy);
+defineProp(protoOf(WebPartyEngine), 'sub', protoOf(WebPartyEngine).wy);
+defineProp(protoOf(WebPartyEngine), 'screech', protoOf(WebPartyEngine).xy);
+defineProp(protoOf(WebPartyEngine), 'vocal', protoOf(WebPartyEngine).yy);
+defineProp(protoOf(WebPartyEngine), 'vocalHit', protoOf(WebPartyEngine).zy);
+defineProp(protoOf(WebPartyEngine), 'bpm', protoOf(WebPartyEngine).az);
+defineProp(protoOf(WebPartyEngine), 'spectrum', protoOf(WebPartyEngine).bz);
+defineProp(protoOf(WebPartyEngine), 'hakkenOn', protoOf(WebPartyEngine).dz);
+defineProp(protoOf(WebPartyEngine), 'hakkenFrame', protoOf(WebPartyEngine).wk);
+defineProp(protoOf(WebPartyEngine), 'kokoFrame', protoOf(WebPartyEngine).ez);
+defineProp(protoOf(WebPartyEngine), 'kokoFrameCount', protoOf(WebPartyEngine).fz);
+defineProp(protoOf(WebPartyEngine), 'kokoSway', protoOf(WebPartyEngine).gz);
+defineProp(protoOf(WebPartyEngine), 'kokoAct', protoOf(WebPartyEngine).hz);
+defineProp(protoOf(WebPartyEngine), 'hakkenFrameCount', protoOf(WebPartyEngine).iz);
+defineProp(protoOf(WebPartyEngine), 'kokoVisible', protoOf(WebPartyEngine).jz);
+defineProp(protoOf(WebPartyEngine), 'kokoSide', protoOf(WebPartyEngine).kz);
+defineProp(protoOf(WebPartyEngine), 'kokoInShow', protoOf(WebPartyEngine).lz);
+defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).mz);
+defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).nz);
+defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).oz);
+defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).pz);
 //endregion
 //region block: init
 Companion_instance = new Companion();
@@ -11397,7 +11683,7 @@ Companion_instance_5 = new Companion_5();
 EmptyIterator_instance = new EmptyIterator();
 NaturalOrderComparator_instance = new NaturalOrderComparator();
 Companion_instance_8 = new Companion_8();
-Companion_instance_10 = new Companion_10();
+Companion_instance_11 = new Companion_11();
 GenreRules_instance = new GenreRules();
 //endregion
 //region block: exports

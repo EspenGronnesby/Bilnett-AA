@@ -1895,9 +1895,13 @@ class RaveActivity : ComponentActivity() {
                         center, { orbSidePx }, { orbRadiusPx }, volume, profile = { partyProfile }, fx = partyFx)
                 }
                 SongAfterglow(coverCenter)
-                // Koko the ghost drops by now and then and does his St. James Infirmary glide (hakken in hard drops).
+                // Koko the ghost: glide in the build-up, hakken in the drop, glide and a bow (KokoShow in rave-core).
                 if (showKoko) androidx.compose.runtime.key(trackIdentity) {
-                    RaveDancer(Modifier.fillMaxSize(), { displayedFrame }, { genre == Genre.HARDSTYLE }, { songPhase.part }, volume, playing)
+                    RaveDancer(Modifier.fillMaxSize(), { now ->
+                        val f = displayedFrame
+                        KokoInput(now, playing, genre == Genre.HARDSTYLE, songPhase.part, songPhase.effectsAllowed, listener.pBuildModel,
+                            rawKick = if (now - hardstyleAudioAt < 300) hardstyleFrame.kick else 0f, kick = f.kick, heavy = f.heavy, bpm = f.bpm)
+                    }, volume)
                 }
                 // Film grain: a tiled noise texture over the scene (under cover, text and buttons),
                 // moved ~15x a second by its own small clock, barely visible.

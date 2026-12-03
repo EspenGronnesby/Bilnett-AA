@@ -2,12 +2,10 @@ import { useEffect, useRef } from 'react'
 import type { Party } from './useParty'
 import { volumeGain } from './visuals'
 
-// Koko the ghost (Snow-White, 1933) drops by in a bottom corner now and then and does his real
-// St. James Infirmary glide — a port of the app's RaveDancer.kt (DancerDirector + drawing).
-// 194 frames at 12.5 fps in /koko; each visit continues where the last one stopped.
+// Koko the ghost (Snow-White, 1933) in a bottom corner, a port of the drawing in the app's RaveDancer.kt.
+// What he does comes from KokoShow.kt in rave-core: in hardstyle the glide in the build-up, hakken in the
+// drop, the glide again and a bow; elsewhere short visits with his real St. James Infirmary glide (/koko).
 
-const FRAMES = 194
-const FPS = 12.5
 /** Width / height of the glide frames (311 × 256). */
 const GLIDE_ASPECT = 311 / 256
 const load = (dir: string, count: number) => Array.from({ length: count }, (_, i) => {
@@ -16,7 +14,7 @@ const load = (dir: string, count: number) => Array.from({ length: count }, (_, i
   return img
 })
 let frames: HTMLImageElement[] | null = null
-const loadFrames = () => (frames ??= load('koko', FRAMES))
+const loadFrames = (count: number) => (frames ??= load('koko', count))
 let hakkenFrames: HTMLImageElement[] | null = null
 const loadHakkenFrames = (count: number) => (hakkenFrames ??= load('koko_hakken', count))
 
@@ -27,26 +25,16 @@ export function Koko({ party, playing, volume, dp, quick = false }: { party: Par
   const { onFrame, engine } = party
   // Kept for as long as Koko is switched on (demo: first visit after 2 s).
   useEffect(() => { engine.resetKoko(quick) }, [engine, quick])
-  const dance = useRef({ position: 0, sway: 0, last: 0 })
   useEffect(() => {
-    const imgs = loadFrames()
-    const d = dance.current
-    d.last = 0
+    const imgs = loadFrames(engine.kokoFrameCount)
     return onFrame(now => {
       const c = ref.current
       if (!c) return
       const l = live.current
-      const dt = d.last === 0 ? 0 : Math.min((now - d.last) / 1000, 0.5)
-      d.last = now
       const visible = engine.updateKoko(now, l.playing)
-      if (engine.kokoSelected) loadHakkenFrames(engine.hakkenFrameCount)
-      // Hard drop: the hakken clip (KokoHakken.kt in rave-core) instead of the glide, which waits where it was.
+      if (engine.kokoInShow) loadHakkenFrames(engine.hakkenFrameCount)
       const hakken = engine.hakkenOn
-      if (engine.kokoVisible && l.playing && !hakken) {
-        d.position = (d.position + dt * FPS) % FRAMES
-        d.sway += dt
-      }
-      const { position, sway } = d
+      const sway = engine.kokoSway
       const ratio = Math.min(devicePixelRatio || 1, 2)
       const w = innerWidth, h = innerHeight
       if (c.width !== Math.ceil(w * ratio) || c.height !== Math.ceil(h * ratio)) { c.width = Math.ceil(w * ratio); c.height = Math.ceil(h * ratio) }
@@ -54,8 +42,8 @@ export function Koko({ party, playing, volume, dp, quick = false }: { party: Par
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.clearRect(0, 0, c.width, c.height)
       if (visible <= 0) return
-      const glideImg = imgs[Math.floor(position)]
-      // Loaded on the first hard drop (most songs never get one).
+      const glideImg = imgs[engine.kokoFrame]
+      // Loaded when the hardstyle show starts (most songs never get one).
       const hakkenImg = hakken ? loadHakkenFrames(engine.hakkenFrameCount)[engine.hakkenFrame] : undefined
       // A hakken frame still loading: show the glide frame rather than nothing.
       const img = hakkenImg?.complete && hakkenImg.naturalWidth ? hakkenImg : glideImg

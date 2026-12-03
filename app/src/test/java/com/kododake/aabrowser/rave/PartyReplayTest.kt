@@ -566,44 +566,68 @@ class PartyReplayTest {
     }
 
     /**
+     * Koko's show ([KokoShow]) on the recordings against Espen's cleaned key, with the automatic song parts and with
+     * his own marks driving them ([HardstyleStructure.force], as the app does for a song he has marked).
+     * «Før» = the old heavy rule for hakken, had Koko been on screen all the time. Writes koko.txt.
+     */
+    @Test fun kokoShowOnTheRecordings() {
+        val recordings = songs()
+        assumeTrue("Ingen lokale opptak", recordings.isNotEmpty())
+        val sb = StringBuilder()
+        for (marked in listOf(false, true)) {
+            sb.appendLine(if (marked) "\n== Delene styrt av Espens merker ==" else "== Appens egne deler ==")
+            var bows = 0; var drops = 0; var builds = 0; var withKoko = 0; var withModel = 0
+            var dropMs = 0L; var oldMs = 0L; var hakkenMs = 0L; var hakkenInDrop = 0L; var starts = 0; var visits = 0; var danced = 0; var oldFlips = 0; var totalMs = 0L
+            for (song in recordings) {
+                val structure = HardstyleStructure(); structure.newTrack(song.now.first()); structure.manual = marked
+                val listener = SongListener(); listener.newTrack(song.now.first())
+                val show = KokoShow(1_000_000_000L, kotlin.random.Random(1))
+                val log = StringBuilder(); var last = show.act; var cameAt = -1L
+                var oldAt = 0L; var old = false; var prevTruth = ""; var sawKoko = false; var sawModel = false
+                for ((i, f) in song.frames.withIndex()) {
+                    val now = song.now[i]; val pos = song.pos[i]
+                    val dt = if (i == 0) 0L else (now - song.now[i - 1]).coerceIn(0L, 200L)
+                    totalMs += dt
+                    val truth = song.cleanKey.lastOrNull { it.first <= pos }?.second.orEmpty()
+                    if (truth != prevTruth) {
+                        if (prevTruth == "BUILDUP") { builds++; if (sawKoko) withKoko++; if (sawModel) withModel++ }
+                        if (truth == "DROP") drops++
+                        if (marked && truth.isNotEmpty()) structure.force(SongPart.valueOf(truth), now, "fasit")
+                        sawKoko = false; sawModel = false; prevTruth = truth
+                    }
+                    structure.update(f, now, pos, -1L); listener.update(f, now, pos, -1L)
+                    show.update(KokoInput(now, true, true, structure.part, structure.effectsAllowed, listener.pBuildModel, f.kick, f.kick, f.heavy, f.bpm))
+                    if (truth == "BUILDUP") { if (show.act == KokoShow.Act.GLIDE) sawKoko = true; if (listener.pBuildModel >= KOKO_MODEL_BUILD) sawModel = true }
+                    val drop = structure.part == SongPart.DROP || structure.part == SongPart.ANTI_CLIMAX
+                    if (drop && maxOf(f.heavyFx, DROP_HEAVY_FLOOR) >= HAKKEN_HEAVY_FROM) oldAt = now
+                    val oldNow = drop && oldAt > 0L && now - oldAt <= HAKKEN_HOLD_MS
+                    if (oldNow != old) { oldFlips++; old = oldNow }
+                    if (drop) { dropMs += dt; if (oldNow) oldMs += dt }
+                    if (show.stomping) {
+                        org.junit.Assert.assertTrue("Hakken utenfor drop", drop)
+                        hakkenMs += dt; if (truth == "DROP") hakkenInDrop += dt
+                    }
+                    if (show.act != last) {
+                        if (last == KokoShow.Act.HIDDEN) { visits++; cameAt = now }
+                        if (show.act == KokoShow.Act.HAKKEN) { starts++; if (cameAt >= 0L && now - cameAt >= 3_000L) danced++; cameAt = -1L }
+                        if (show.act == KokoShow.Act.BOW) bows++
+                        log.append(" %d:%02d %s(%s)".format(pos / 60_000, pos / 1000 % 60, show.act, truth.take(5))); last = show.act
+                    }
+                }
+                sb.appendLine(song.name.take(40) + " |" + log)
+            }
+            sb.appendLine("Espens drop $drops · besøk $visits (vanlig dans ≥ 3 s før hakken: $danced) · bukk $bows · build-ups $builds, Koko danset i $withKoko, modellen hørte $withModel")
+            sb.appendLine("Hakken-starter $starts · hakken %.0f s, av det i Espens drop %.0f %%".format(hakkenMs / 1000.0, 100.0 * hakkenInDrop / hakkenMs.coerceAtLeast(1L)))
+            sb.appendLine("Før (heavy ≥ .55): hakken i %.0f %% av droptiden, %.1f bytter/min".format(100.0 * oldMs / dropMs.coerceAtLeast(1L), oldFlips / (totalMs / 60_000.0)))
+        }
+        println(sb); File(raw.parentFile, "koko.txt").writeText(sb.toString())
+    }
+
+    /**
      * The main check (also the «analyser» step): the old numbers on the raw key (same as before, so they can
      * be compared with older replay.txt), and the new metrics on the cleaned key for drop music and the rest.
      * Writes replay.txt, and baseline.txt the first time (the system as it was before the new listener).
      */
-    @Test fun kokoStartsOnDetectedDrops() {
-        val recordings = songs()
-        assumeTrue("Ingen lokale opptak", recordings.isNotEmpty())
-        var starts = 0
-        var qualifiedDrops = 0
-        for (song in recordings) {
-            val structure = HardstyleStructure()
-            structure.newTrack(song.now.first())
-            structure.dropPrint = song.print
-            val director = DancerDirector(30_000L)
-            val dance = KokoHakken()
-            for ((i, frame) in song.frames.withIndex()) {
-                val now = song.now[i]
-                structure.update(frame, now, song.pos[i], -1L)
-                director.update(now, true, frame.heavy, true, structure.part)
-                if (!director.selectedVisit) continue
-                val drop = structure.part == SongPart.DROP
-                val was = dance.active
-                dance.update(now, drop, frame.heavy, frame.kick, frame.bpm)
-                if (!drop) org.junit.Assert.assertFalse("Hakken utenfor drop", dance.active)
-                if (drop && frame.heavy >= HAKKEN_HEAVY_FROM) {
-                    qualifiedDrops++
-                    org.junit.Assert.assertTrue("Hakken mangler ved tungt drop", dance.active)
-                }
-                if (!was && dance.active) {
-                    starts++
-                    val mark = song.cleanKey.filter { it.second == "DROP" }.minByOrNull { kotlin.math.abs(it.first - song.pos[i]) }
-                    println("Koko ${song.name}: mark=${mark?.first} detected=${song.pos[i]} hakken=${song.pos[i]}")
-                }
-            }
-        }
-        if (qualifiedDrops > 0) org.junit.Assert.assertTrue("Ingen hakken ved tunge drop i opptakene", starts > 0)
-    }
-
     @Test fun replayAgainstEspensAnswers() {
         assumeTrue("ingen opptak på denne maskinen", File(raw, "fft").isDirectory)
         val all = songs(all = true)

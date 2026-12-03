@@ -38,6 +38,8 @@ The optional Koko button enables the dancing ghost (off by default). «Ingen bli
 off strobe and white flashes (also when the system is set to reduce motion); the ring follows the cover's pulse.
 
 Development checks: `/?demo&party&novideo&song=hard&koko` feeds synthetic sound into the engine
-and brings Koko in after two seconds. Demo mode is disabled in production. `/?lydtest` remains
+(it sounds like EDM to the engine; for Koko's hardstyle show call
+`__raveParty.setMetadata('Hardstyle', true, ['Hardstyle'], performance.now())` in the console every
+half second; `__raveParty.kokoAct` tells what he does). Demo mode is disabled in production. `/?lydtest` remains
 available in production to check sound sharing. Song-part corrections, analysis logging and
 training on the website are a later step.

@@ -12,7 +12,7 @@ const val HAKKEN_FRAME_COUNT = 144
 const val HAKKEN_FRAMES_PER_BEAT = 6
 /** Beats in the clip (it loops without a jump). */
 const val HAKKEN_CLIP_BEATS = HAKKEN_FRAME_COUNT / HAKKEN_FRAMES_PER_BEAT
-/** Hakken only in a drop with at least this much heavy, distorted bass (hardstyle, rawstyle, hardcore). */
+/** Outside hardstyle (there [KokoShow] decides): only in a drop with at least this much heavy, distorted bass. */
 const val HAKKEN_HEAVY_FROM = .55f
 /** Covers the quiet moment between kicks, but never extends hakken beyond the drop. */
 const val HAKKEN_HOLD_MS = 600L
@@ -26,9 +26,8 @@ const val HAKKEN_BEAT_MAX_MS = 600f
 const val HAKKEN_BEAT_DEFAULT_MS = 400f
 
 /**
- * Decides, frame by frame, whether Koko dances hakken and which clip frame he shows. Times in ms on one
- * clock (the app: uptimeMillis, the website: performance.now()). Only call it while Koko is on screen,
- * so the clip doesn't move on unseen.
+ * Koko's footwork: which clip frame he shows while [KokoShow] wants hakken. Times in ms on one
+ * clock (the app: uptimeMillis, the website: performance.now()).
  */
 class KokoHakken {
     /** Dancing hakken now (otherwise the ordinary glide plays). */
@@ -38,7 +37,6 @@ class KokoHakken {
     var frame = 0
         private set
 
-    private var lastWantAt = Long.MIN_VALUE
     private var lastStepAt = Long.MIN_VALUE
     private var beatMs = HAKKEN_BEAT_DEFAULT_MS
     private var armed = true
@@ -47,10 +45,9 @@ class KokoHakken {
     /** Beat of the clip being danced; kept between drops so each drop goes on where the last one stopped. */
     private var beat = -1
 
-    fun update(nowMs: Long, dropPart: Boolean, heavy: Float, kick: Float, bpm: Float) {
-        if (dropPart && heavy >= HAKKEN_HEAVY_FROM) lastWantAt = nowMs
+    fun update(nowMs: Long, want: Boolean, kick: Float, bpm: Float) {
         val was = active
-        active = dropPart && lastWantAt != Long.MIN_VALUE && nowMs - lastWantAt <= HAKKEN_HOLD_MS
+        active = want
         if (!active) return
 
         // Tempo: the detector's BPM (half time doubled like the genre check, double time halved), else the kick spacing.
