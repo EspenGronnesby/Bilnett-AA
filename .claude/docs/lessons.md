@@ -5,6 +5,29 @@
 
 ---
 
+### Vercel: ETag blir svak (W/) — sammenlign alltid i sterk form
+**Dato:** 2026-12-07
+**Kategori:** Vercel / Blob (API-lagring med If-Match)
+**Berørte filer:** `web/api/sangkart.ts` (load, PUT), `tools/party-analyse/sangkart_api_test.mjs` («stor boks»-testen). Commit 9aa28df.
+
+**Problem:** Sangkart-deling ga 412 på all skriving i produksjon: sending nr. 2 og all stenging (POST). Små testfiler i forhåndsvisning fungerte.
+
+**Årsak:** Svak ETag (`W/"…"`) fra tre kilder:
+1. Vercel komprimerer svaret og gjør ETag-headeren svak. Klienten sendte den tilbake i `If-Match`, og serveren sammenlignet mot sterk form.
+2. Vercel Blob gir svak etag fra `get()` (`r.blob.etag`) når filen er stor nok til å komprimeres (~10+ KB, fra ca. 9 sanger).
+
+**Løsning:**
+- `strong()` fjerner `W/` fra klientens header før sammenligning.
+- `load()` returnerer `r.blob.etag.replace(/^W\//, '')`, og etag fra put-svaret normaliseres likeså. Blob godtar sterk form i `ifMatch`.
+- Klienten gir opp etter gjentatte 412 (backoff: 1 time etter 3×412), i stedet for å prøve hvert minutt og spise kvoten.
+
+**Forebygging:**
+- Normaliser ETag til sterk form på alle kilder (klient-header, `blob.get`, `blob.put`-svar) før sammenligning og `ifMatch`.
+- Test med en stor, komprimerbar fil, f.eks. `'QUJD'.repeat(50000)`. Små testdata skjuler feilen.
+- Klienter må ha backoff etter gjentatte 412.
+
+**🟢 Enkelt forklart:** Serveren og klienten var uenige om «versjonsnummeret» på filen, fordi Vercel la til en liten merkelapp (`W/`) når filen ble komprimert. Nå fjerner vi merkelappen på alle steder før vi sammenligner. Testene passerte fordi testfilene var for små til å bli komprimert.
+
 ### Sangkart: Rave husker hvor delene er i hver sang, men automatikken styrer ikke ennå
 **Dato:** 2026-12-03
 **Kategori:** Build / Party-analyse (Kotlin + JS, lagring)
