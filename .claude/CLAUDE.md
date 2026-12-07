@@ -20,7 +20,8 @@ Espens ord vinner. Reglene for commit, push, sletting og lisens (også krediteri
   lydspekter-ring rundt coveret, partikler, ripples, strobe og risting.
 - **Fork av [AABrowser](https://github.com/kododake/AABrowser) av kododake, GPL-3.0.**
   Alt vi publiserer må forbli GPL-3.0, beholde LICENSE og kreditere originalen.
-- Pakkenavn er fortsatt `com.kododake.aabrowser` (ikke endre — da må appen installeres på nytt).
+- **App-id på telefonen: `no.espen.bilnett.aa`** (`applicationId`; brukes av `adb`, `run-as`, `am start`). Ikke endre — da må appen
+  installeres på nytt. Koden ligger fortsatt i pakken `com.kododake.aabrowser` (`namespace`, mappene under `java/` og `kotlin/`).
 
 ## Status (2026-11-03)
 
