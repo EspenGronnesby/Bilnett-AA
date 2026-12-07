@@ -253,6 +253,7 @@ export declare class WebPartyEngine {
     recordApproved(record: Nullable<string>, at: Float64Array, parts: Array<string>, untilMs: number, durationMs: number, complete: boolean, nowMs: number): Nullable<string>;
     recordDenied(record: string, nowMs: number): string;
     mergeRecords(a: string, b: string, nowMs: number): string;
+    syncRecords(local: string, fetched: Nullable<string>, nowMs: number): Array<string>;
     approvedCount(records: string): number;
     songMapTimes(encoded: string): Float64Array;
     songMapNames(encoded: string): Array<string>;

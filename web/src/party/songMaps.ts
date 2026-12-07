@@ -78,6 +78,24 @@ let counted: { text: string | null; n: number } = { text: null, n: 0 }
 let session: { key: string; base: string | null } | null = null
 
 export const songMaps = {
+  /** Noe er endret: [mine] = noe Espen har sagt (merker, godkjent, avvist, hentet fil), ellers et automatisk utkast. Brukes av deling. */
+  onChange: (_mine: boolean) => {},
+
+  /**
+   * Fletter notatboka med det som ble hentet fra skyen (kjernens SongRecords.sync, med serverens klokke) og lagrer resultatet her.
+   * Synkron: lest og skrevet i samme øyeblikk, så ingenting som lagres samtidig går tapt.
+   */
+  syncWith(e: WebPartyEngine, fetched: string | null, serverNow: number): { text: string; send: boolean; problem: string } {
+    const all = read(e), local = format(all)
+    const [text, send, problem] = e.syncRecords(local, fetched, serverNow)
+    if (problem) return { text: local, send: false, problem }
+    // Behold rekkefølgen (sist brukt sist): den avgjør hvilke utkast som glemmes først når det blir fullt.
+    let changed = false
+    for (const [k, r] of parse(text)) if (all.get(k) !== r) { all.set(k, r); changed = true }
+    if (changed) write(e, all)
+    return { text, send: send === '1', problem: '' }
+  },
+
   load(e: WebPartyEngine, t: MapTrack): string | null { const { rec } = find(e, t); return (rec && e.recordMap(rec, dur(t))) ?? null },
 
   /** Sangen starter: kartet som skal følges. */
@@ -92,7 +110,7 @@ export const songMaps = {
     const { all, key, rec } = find(e, t)
     if (!key) return
     const next = e.recordWithDraft(rec, session?.key === key ? session.base : rec, dur(t), now())
-    if (next) put(e, all, key, next)
+    if (next && next !== rec) { put(e, all, key, next); songMaps.onChange(false) }
   },
   /** Ny lydkilde midt i sangen: det som høres fra nå av er en ny avspilling. */
   newSession(e: WebPartyEngine, t: MapTrack) { const { key, rec } = find(e, t); session = key ? { key, base: rec } : null },
@@ -115,7 +133,9 @@ export const songMaps = {
   /** Espens merker når sangen er ferdig. false: nettleseren hadde ikke plass. */
   saveMarks(e: WebPartyEngine, t: MapTrack, marks: readonly Mark[], heardUntil: number): boolean {
     const { all, key, rec } = find(e, t)
-    return !key || !marks.length || put(e, all, key, withMarks(e, rec, marks, heardUntil))
+    if (!key || !marks.length) return true
+    songMaps.onChange(true)
+    return put(e, all, key, withMarks(e, rec, marks, heardUntil))
   },
 
   /** «Kartet stemmer». Returnerer kartet som gjelder, eller null når det ikke ble lagret. */
@@ -128,13 +148,14 @@ export const songMaps = {
       if (i + 1 < pieces.length && pieces[i + 1].start - p.end > 0) { at.push(p.end); names.push('') }
     })
     const next = e.recordApproved(rec, new Float64Array(at), names, pieces[pieces.length - 1].end, dur(t), complete, now())
+    if (next) songMaps.onChange(true)
     return next && put(e, all, key, next) ? e.recordMap(next, dur(t)) ?? null : null
   },
 
   /** «Stemmer ikke»: bare utkastet glemmes, aldri det Espen har sagt. */
   deny(e: WebPartyEngine, t: MapTrack) {
     const { all, key, rec } = find(e, t)
-    if (key && rec) put(e, all, key, e.recordDenied(rec, now()))
+    if (key && rec) { put(e, all, key, e.recordDenied(rec, now())); songMaps.onChange(true) }
     if (session?.key === key) session = { key, base: null }
   },
 
@@ -152,6 +173,8 @@ export const songMaps = {
     if (!found.size) return -1
     const all = read(e), merged = parse(e.mergeRecords(format(all), text, now()))
     for (const k of found.keys()) { const r = merged.get(k); if (r) all.set(k, r) }
-    return write(e, all) ? found.size : -1
+    if (!write(e, all)) return -1
+    songMaps.onChange(true)
+    return found.size
   },
 }

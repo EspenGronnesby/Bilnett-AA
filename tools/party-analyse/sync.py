@@ -75,6 +75,9 @@ def pull(remote, local):
     r = adb("exec-out", "run-as", PKG, "cat", remote, timeout=300)
     if r.returncode != 0 or not r.stdout:
         return False
+    # exec-out blander inn feilteksten og gir ingen feilkode når filen mangler: da er det ingen fil.
+    if r.stdout.startswith(b"cat: ") and len(r.stdout) < 300 and b"\n" not in r.stdout.rstrip(b"\n"):
+        return False
     os.makedirs(os.path.dirname(local), exist_ok=True)
     tmp = local + ".tmp"
     with open(tmp, "wb") as f:
@@ -183,6 +186,24 @@ def merge_records():
     log("sangkart flettet: " + r.stdout.decode("utf-8", "replace").strip())
 
 
+def cloud_sync():
+    """Deler notatboka (RECORDS) med skyen: andre enheter får det Mac-en vet, og Mac-en får det de vet. Gjør bare noe når boka er
+    endret eller det har gått 30 min (sky_sync.mjs). Ikke koblet til (kobling.mjs start) = ingenting skjer."""
+    node = shutil.which("node") or "/opt/homebrew/bin/node"
+    here = os.path.dirname(os.path.abspath(__file__))
+    try:
+        r = subprocess.run([node, os.path.join(here, "sky_sync.mjs"), RECORDS, os.path.join(DATA, ".sky-state.json"),
+                            os.path.join(DATA, "sky-kopi")], capture_output=True, timeout=120)
+    except Exception as e:
+        log(f"sky: feilet: {e!r}")
+        return
+    out = r.stdout.decode("utf-8", "replace").strip()
+    if r.returncode != 0:
+        log(f"sky: feilet: {r.stderr.decode('utf-8', 'replace').strip()[-200:]}")
+    elif out and out not in ("sky: uendret", "sky: hentet, ingenting å sende"):
+        log(out)
+
+
 def push_records(state):
     """Legger notatboka og kartene fra Espens merker på telefonen når de er nye eller mangler der. Appens egen fil røres aldri."""
     on_phone = None
@@ -257,6 +278,7 @@ def main():
     web_pulled = ingest_web()
     if not device_ok():
         merge_records()
+        cloud_sync()
         if web_pulled or "--web" in sys.argv:
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import report  # noqa: E402
@@ -291,6 +313,7 @@ def main():
     for remote in REMOTE_FILES:
         pull(remote, os.path.join(RAW, os.path.basename(remote)))
     merge_records()
+    cloud_sync()
     push_records(state)
     gb_changed = os.path.exists(gb_path) and open(gb_path, "rb").read() != gb_before
 

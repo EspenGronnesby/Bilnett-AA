@@ -229,6 +229,16 @@ kartet sier HVOR, lyden bestemmer øyeblikket (dropet starter på det ekte smell
   (bare helt godkjente). Flere valg: «Lagre sangkart» / «Hent sangkart» (fletter, overskriver aldri).
 - **Deling (uten server):** `sync.py` fletter telefonens `song-records.txt` og `rave-sangkart*.txt` fra Nedlastinger med kjernens kode
   (`merge_records.mjs`) → `song-records.txt` på Mac → telefonen, og `Nedlastinger/rave-analyse/fra-mac-sangkart.txt` til nettsiden.
+- **Automatisk deling (2026-12-07, bygget, ikke slått på):** én låst notatbok i Vercel Blob bak `web/api/sangkart.ts`
+  (plan: `~/.claude/plans/sangkart-automatisk-deling.md`). Boka låses på enheten (AES-GCM, `SongBox.kt` / `songBox.ts`, samme testvektor);
+  serveren ser aldri sangene. Fletting = `SongRecords.sync(lokal, hentet, serverens tid)`: uleselige linjer (nyere format) → ingenting sendes.
+  Adgang: signerte koder per enhet (`kobling.mjs ny/telefon`, stenges med `steng <id>`), hemmeligheter bare i nøkkelringen («rave-sangkart»).
+  - Mac: `sync.py` → `sky_sync.mjs` (kopi per dag i `party-analyse/sky-kopi`, 14 beholdes). Nettside: `party/cloudSync.ts`, Innstillinger → Deling.
+    Telefon: `party/CloudSync.kt` (kode i `no_backup/rave-sync.txt`, bare mens Rave er åpen).
+  - Grenser: GET hvert 30. min (304 når ingenting er nytt), 60 s etter et trykk, ved lukking; ≤ 12 sendinger/døgn, 20 min mellom; utkast hver 5. time.
+    Serveren tar 15 PUT/døgn/enhet og 4 MB. Vercel gjør ETag svak (`W/`) → serveren fjerner `W/`.
+  - Tester: `sangkart_api_test.mjs` (mot forhåndsvisning), `CloudSyncTest`, `SongRecordTest` (klokke +3 døgn, 412-ring), `songbox-test.mjs`.
+  - Slå på: `kobling.mjs start` → `server` → utrulling av main → `kobling.mjs telefon` + installer → `ny windows` (lim inn).
 - **Måling** (`PartyReplayTest.replayWithMaps` → `sangkart.txt`, 9 opptak av 6 sanger, kart fra samme opptak = optimistisk):
   live 69 % enig, drop innen takt 10/16, falske 19, build-up 2/16 · automatisk 62 %, 7/16, 14, 9/16 (**består ikke gaten**) ·
   Espens kart 98 %, 15/16, 1, 15/16 (800 ms feil plass: 95 %). Uten kart er `replay.txt` uendret.

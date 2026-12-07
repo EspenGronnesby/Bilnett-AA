@@ -334,6 +334,15 @@ kbd {
   cursor: pointer; padding: calc(6 * var(--u));
 }
 .text-button:active { transform: scale(0.97); }
+/* Deling: koblingskoden fra Mac-en limes inn her (flate uten kant inne i kortet, som de andre kontrollene). */
+.sync-code {
+  height: calc(36 * var(--u)); padding: 0 calc(12 * var(--u)); border: 0; border-radius: calc(10 * var(--u));
+  background: var(--control); color: var(--fg); font: calc(14 * var(--u)) / 1 ui-monospace, 'SF Mono', Menlo, monospace;
+  text-overflow: ellipsis; outline: none;
+}
+.sync-code::placeholder { color: var(--faint); font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.sync-code:focus-visible { box-shadow: 0 0 0 calc(2 * var(--u)) var(--faint); }
+.text-button:disabled { color: var(--faint); cursor: default; transform: none; }
 
 .segmented { display: flex; background: var(--control); border-radius: calc(10 * var(--u)); padding: calc(3 * var(--u)); }
 .seg {

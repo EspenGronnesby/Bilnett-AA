@@ -7,6 +7,7 @@ import { getDevices, getMe, transfer, type DeviceInfo, type Me } from '../spotif
 import { logout } from '../spotify/auth'
 import type { NowPlaying } from '../spotify/nowPlaying'
 import { ShortcutList } from './Shortcuts'
+import { cloudSync, type SyncView } from '../party/cloudSync'
 import { DEFAULTS, LYRICS_STYLES, LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, type Settings as SettingsData } from '../settings'
 
 // Settings sheet, as in Timetracker: a short overview (icon, title, current value, ›). A row swaps the
@@ -30,8 +31,8 @@ interface Props {
   onClose: () => void
 }
 
-type Section = 'layouts' | 'party' | 'account' | 'screen' | 'look' | 'keys'
-const TITLES: Record<Section, string> = { layouts: 'Mine oppsett', party: 'Party', account: 'Konto og enhet', screen: 'Skjerm', look: 'Utseende', keys: 'Hurtigtaster' }
+type Section = 'layouts' | 'party' | 'account' | 'screen' | 'look' | 'keys' | 'sync'
+const TITLES: Record<Section, string> = { layouts: 'Mine oppsett', party: 'Party', account: 'Konto og enhet', screen: 'Skjerm', look: 'Utseende', keys: 'Hurtigtaster', sync: 'Deling' }
 // Material icons (Apache-2.0), 24 × 24: person, desktop, palette, keyboard.
 const ICONS: Record<Section, string> = {
   layouts: 'M3 4h18v16H3zm2 2v12h6V6zm8 0v12h6V6z',
@@ -39,6 +40,8 @@ const ICONS: Record<Section, string> = {
   account: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
   screen: 'M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z',
   look: 'M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z',
+  // Material «sync» (Apache-2.0).
+  sync: 'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
   keys: 'M20 5H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z',
 }
 const ORIENTATION_LABEL: Record<SettingsData['orientation'], string> = { auto: 'Automatisk', landscape: 'Liggende', portrait: 'Stående' }
@@ -129,6 +132,7 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
           </>}
         </section>}
         {section === 'keys' && <section className="group"><ShortcutList /></section>}
+        {section === 'sync' && <Sync />}
       </div>
     </div>
   )
@@ -152,10 +156,51 @@ function Overview({ settings, me, wide, onOpen }: Pick<Props, 'settings' | 'wide
       </section>
       <section className="group">
         <div className="card">
+          <NavRow section="sync" value={syncLabel(useSyncView())} onOpen={onOpen} />
+          <div className="divider" />
           <NavRow section="keys" value="" onOpen={onOpen} />
         </div>
       </section>
     </>
+  )
+}
+
+function useSyncView(): SyncView {
+  const [v, setV] = useState(cloudSync.view)
+  useEffect(() => cloudSync.subscribe(() => setV(cloudSync.view())), [])
+  return v
+}
+const syncLabel = (v: SyncView) => (v.kind === 'off' ? 'Av' : v.kind === 'ok' ? 'Delt' : 'Stoppet')
+const clock = (t: number) => new Date(t).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
+
+/** Sangkartene delt med telefonen og Mac-en. Koden lages på Mac-en (kobling.mjs ny) og limes inn her én gang. */
+function Sync() {
+  const v = useSyncView()
+  const [code, setCode] = useState('')
+  const [wrong, setWrong] = useState(false)
+  if (v.kind === 'off') return (
+    <section className="group">
+      <div className="card">
+        <form className="row sync-row" onSubmit={async e => { e.preventDefault(); setWrong(!(await cloudSync.connect(code))) }}>
+          <input className="grow sync-code" value={code} onChange={e => { setCode(e.target.value); setWrong(false) }}
+            placeholder="Koblingskode fra Mac-en" aria-label="Koblingskode" autoComplete="off" spellCheck={false} />
+          <button className="text-button" disabled={!code.trim()}>Koble til</button>
+        </form>
+      </div>
+      {wrong && <p className="group-hint">Koden stemmer ikke. Lag en ny på Mac-en og lim inn hele.</p>}
+    </section>
+  )
+  return (
+    <section className="group">
+      <div className="card">
+        <div className="row">
+          <span className="grow">{v.kind === 'ok' ? 'Sangkartene deles' : v.message}</span>
+          {v.kind === 'ok' && v.at && <span className="nav-value">{clock(v.at)}</span>}
+        </div>
+        <div className="divider" />
+        <button className="row choice" onClick={() => cloudSync.disconnect()}>Koble fra denne nettleseren</button>
+      </div>
+    </section>
   )
 }
 

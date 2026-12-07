@@ -408,6 +408,9 @@ class WebPartyEngine(fftSize: Int = 2048) {
     fun recordDenied(record: String, nowMs: Double): String = rec(record).denied(nowMs.toLong()).encode()
     /** To notatbøker (tekst, én sang per linje) → én. */
     fun mergeRecords(a: String, b: String, nowMs: Double): String = SongRecords.merge(a, b, nowMs.toLong())
+    /** Én deling med skyen: [tekst som lagres her, "1" = send den, problem ("" = ingen)]. Se SongRecords.sync. */
+    fun syncRecords(local: String, fetched: String?, nowMs: Double): Array<String> =
+        SongRecords.sync(local, fetched, nowMs.toLong()).let { arrayOf(it.text, if (it.send) "1" else "0", it.problem.orEmpty()) }
     fun approvedCount(records: String): Int = SongRecords.approvedCount(SongRecords.decode(records))
 
     private fun pieces(at: DoubleArray, parts: Array<String>, untilMs: Double): List<MapPart> = at.indices.mapNotNull { i ->

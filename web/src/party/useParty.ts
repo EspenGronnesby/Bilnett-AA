@@ -4,6 +4,7 @@ import type { Track } from '../spotify/playback'
 import { appleGenreInfo } from '../video/apple'
 import { startListening, type PartyListener, type PartySource } from './audio'
 import { songMaps, type MapTrack } from './songMaps'
+import { cloudSync } from './cloudSync'
 import { analysis } from './analysis'
 import { timeline } from './timeline'
 import { apprentice } from './trainerModel'
@@ -62,6 +63,8 @@ function explain(e: unknown, kind: PartySource): string {
 
 export function useParty(o: Options): Party {
   const engine = engineOnce()
+  // Sangkartene deles med de andre enhetene (bare når siden er koblet til i Innstillinger → Deling).
+  useEffect(() => cloudSync.start(engine), [engine])
   const [listening, setListening] = useState<PartyListener | null>(null)
   const [connecting, setConnecting] = useState(false)
   const activeListener = useRef<PartyListener | null>(null)

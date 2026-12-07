@@ -118,6 +118,14 @@ data class SongRecord(
     }
 }
 
+/** Svaret fra [SongRecords.sync]. [problem]: hvorfor ingenting ble sendt (vises som beskjed), ellers null. */
+class SyncResult(val text: String, val send: Boolean, val problem: String?) {
+    companion object {
+        /** Skyen eller enheten har noe denne Rave ikke forstår: oppdater Rave (eller slett skyen fra Mac-en hvis den er ødelagt). */
+        const val NEWER = "nyere"
+    }
+}
+
 /** En hel notatbok som tekst: én sang per linje, `nøkkel<TAB>notat`. Ødelagte linjer hoppes over. */
 object SongRecords {
     fun decode(text: String, now: Long = 0L): LinkedHashMap<String, SongRecord> {
@@ -135,6 +143,32 @@ object SongRecords {
         for ((k, r) in decode(b, now)) out[k] = out[k]?.merge(r) ?: r
         return encode(out)
     }
+    /** Samme innhold gir samme tekst, uansett rekkefølge: brukes til å se om noe er nytt. */
+    fun canonical(all: Map<String, SongRecord>): String = all.entries.sortedBy { it.key }.joinToString("") { "${it.key}\t${it.value.encode()}\n" }
+
+    /** Linjer som ikke er tomme og som ikke lar seg lese (nyere format eller ødelagt). */
+    fun unreadable(text: String): Int = text.split('\n').count { l ->
+        val i = l.indexOf('\t')
+        l.isNotBlank() && (i <= 0 || SongRecord.decode(l.substring(i + 1)) == null)
+    }
+
+    /**
+     * Én deling med skyen (2026-12-07): [fetched] er boka som ble hentet (null/tom = ingen der ennå), [local] er denne enhetens.
+     * [SyncResult.text] lagres her; [SyncResult.send] sier om den skal sendes. [now] skal være SERVERENS tid (fra svaret), ikke enhetens:
+     * da nuller alle enheter de samme tidene langt fram i tid, og to enheter kan aldri sende hverandre i ring.
+     * Ingenting sendes eller overskrives når en av bøkene har noe vi ikke forstår (en nyere Rave skrev den).
+     * At ingenting går tapt, følger av [SongRecord.merge] (union av notater, nyeste godkjenning; se SongRecordTest).
+     */
+    fun sync(local: String, fetched: String?, now: Long): SyncResult {
+        val cloudText = fetched.orEmpty()
+        if (unreadable(cloudText) > 0 || unreadable(local) > 0) return SyncResult(local, send = false, problem = SyncResult.NEWER)
+        val cloud = decode(cloudText, now)
+        val merged = LinkedHashMap(cloud)
+        for ((k, r) in decode(local, now)) merged[k] = merged[k]?.merge(r) ?: r
+        val text = canonical(merged)
+        return SyncResult(text, send = text != canonical(cloud), problem = null)
+    }
+
     /** Ulike sanger Espen har godkjent helt: det er disse automatikken kan trenes på. */
     fun approvedCount(all: Map<String, SongRecord>): Int =
         all.filter { it.value.review?.complete == true }.keys.map { it.substringBeforeLast('|') }.toSet().size

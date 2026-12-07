@@ -31,6 +31,8 @@ internal class SongMapBook(private val dir: File, private val now: () -> Long = 
     private var unreadable = false
     private var backedUp = false
     private var session: Pair<String, SongMap?>? = null
+    /** Noe er endret: true = noe Espen har sagt (trykk), false = et automatisk utkast. Brukes av delingen ([CloudSync]). */
+    var onChange: (mine: Boolean) -> Unit = {}
 
     /** Sangen starter: kartet som skal følges, eller null. [legacy]: trykkene fra den gamle filen, hvis sangen har noen. */
     fun start(title: String, artist: String, durationMs: Long, legacy: List<SongMarks.Mark> = emptyList()): SongMap? {
@@ -53,6 +55,7 @@ internal class SongMapBook(private val dir: File, private val now: () -> Long = 
         val rec = record(title, artist, durationMs); val s = session
         val base = if (s != null && s.first == key) s.second else rec.draft
         put(key, rec.drafted(SongMapper.merge(base, fresh), now()))
+        onChange(false)
     }
 
     /** Ny lydkilde midt i sangen: det som høres fra nå av er en ny avspilling. */
@@ -65,6 +68,7 @@ internal class SongMapBook(private val dir: File, private val now: () -> Long = 
         if (positionMs < 0L) return lookup(title, artist, durationMs)
         val t = now()
         put(key, record(title, artist, durationMs).withNotes(listOf(SongNote("a$t-$positionMs", positionMs, part, exact, t))))
+        onChange(true)
         return lookup(title, artist, durationMs)
     }
 
@@ -97,6 +101,28 @@ internal class SongMapBook(private val dir: File, private val now: () -> Long = 
 
     /** Fullt: glem automatiske utkast først, aldri det Espen har sagt (så lenge det finnes noe annet). */
     private fun trim() { while (own.size > MAX_SONGS) own.remove(own.entries.firstOrNull { !it.value.mine }?.key ?: own.keys.first()) }
+
+    /**
+     * Det delingen har hentet og som er nytt her (bare de sangene som er endret). Hovedtråden. Fletter, så ingenting som er
+     * sagt her i mellomtiden går tapt; sangene som spiller nå får det nye først ved neste [start].
+     */
+    fun absorb(updates: Map<String, SongRecord>) {
+        load()
+        var changed = false
+        for ((k, r) in updates) {
+            val merged = own[k]?.merge(r) ?: r
+            if (merged != own[k]) { own[k] = merged; changed = true }
+        }
+        if (changed) { trim(); save() }
+    }
+
+    /**
+     * Boka slik den er lagret, lest etter alle lagringer som venter. For delingen, fra en annen tråd enn hovedtråden (venter på io-tråden).
+     * null: filen finnes, men lar seg ikke lese; da skal ingenting deles.
+     */
+    internal fun savedText(): String? = io.submit<String?> {
+        if (unreadable) null else try { if (file.exists()) file.readText() else "" } catch (_: Exception) { null }
+    }.get()
 
     /** Leser filene i bakgrunnen ved oppstart, så første sang ikke venter på dem. */
     fun preload() { io.execute { load() } }

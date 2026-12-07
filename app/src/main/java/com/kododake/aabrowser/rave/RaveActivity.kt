@@ -181,6 +181,8 @@ class RaveActivity : ComponentActivity() {
     private var songKey = ""
     /** What we remember about the parts of each song (SongMap): the map of the song that plays steers the parts. */
     private val songMaps by lazy { com.kododake.aabrowser.rave.party.SongMapBook(filesDir) }
+    /** Shares the song maps with Espen's other devices (only once the Mac has connected this phone: kobling.mjs telefon). */
+    private val cloudSync by lazy { com.kododake.aabrowser.rave.party.CloudSync(noBackupFilesDir, songMaps, { r -> runOnUiThread(r) }) }
     private val mapRecorder = SongMapRecorder()
     /**
      * Espen's «for mye» / «for lite» per genre + song part (e.g. hardstyle intro): multiplies the
@@ -732,6 +734,7 @@ class RaveActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         YouTubeLookup.init(applicationContext)
         songMaps.preload()
+        songMaps.onChange = { mine -> cloudSync.changed(mine) }
         // Open the video store off the main thread (disk + database work), so the first clip does not stutter.
         Thread { RaveVideoCache.warmUp(applicationContext) }.start()
         // Vibe stash: two videos per vibe on the phone, downloaded on Wi-Fi (last resort, works offline).
@@ -804,11 +807,13 @@ class RaveActivity : ComponentActivity() {
         startSessions()
         startVisualizer()
         foreground = true
+        cloudSync.start()
     }
 
     override fun onStop() {
         Thread { RaveVideoCache.flush(applicationContext) }.start() // pending watch time
         saveSongMap()
+        cloudSync.stop()
         analysisLog.endSong()
         fftRecorder.endSong()
         super.onStop()
