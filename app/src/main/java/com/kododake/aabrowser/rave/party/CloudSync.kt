@@ -52,6 +52,8 @@ internal class CloudSync(
     private var mine = 0L; private var draft = 0L
     /** Siste runde som gikk galt (0 = gikk bra): neste forsøk tidligst etter [RETRY_MS]. */
     private var failed = 0L
+    /** Enheten tilstanden gjelder (id fra koden). Ny kode = nettopp koblet til: alt her er nytt for skyen, sendes med en gang. */
+    private var who = ""
     private var loaded = false
 
     private fun loadState() {
@@ -60,13 +62,13 @@ internal class CloudSync(
         try {
             val j = JSONObject(stateFile.readText())
             etag = j.optString("etag").ifEmpty { null }; checked = j.optLong("checked"); sent = j.optLong("sent")
-            draftSent = j.optLong("draftSent"); day = j.optString("day"); sends = j.optInt("sends"); mine = j.optLong("mine"); draft = j.optLong("draft"); failed = j.optLong("failed")
+            draftSent = j.optLong("draftSent"); day = j.optString("day"); sends = j.optInt("sends"); mine = j.optLong("mine"); draft = j.optLong("draft"); failed = j.optLong("failed"); who = j.optString("who")
         } catch (_: Exception) { }
     }
     private fun saveState() {
         try {
             val j = JSONObject().put("etag", etag ?: "").put("checked", checked).put("sent", sent).put("draftSent", draftSent)
-                .put("day", day).put("sends", sends).put("mine", mine).put("draft", draft).put("failed", failed)
+                .put("day", day).put("sends", sends).put("mine", mine).put("draft", draft).put("failed", failed).put("who", who)
             val tmp = File(noBackup, stateFile.name + ".tmp"); tmp.writeText(j.toString()); tmp.renameTo(stateFile)
         } catch (_: Exception) { }
     }
@@ -91,11 +93,18 @@ internal class CloudSync(
 
     private fun safely(block: () -> Unit) { try { block() } catch (_: Exception) { /* nettet: neste gang */ } }
 
+    private fun connected(c: Code) {
+        val id = c.token.substringBefore('.')
+        if (id == who) return
+        who = id; etag = null; failed = 0; problem = null; mine = clock(); sends = 0; sent = 0
+        saveState()
+    }
+
     private fun waiting(now: Long) = failed > 0 && now - failed < RETRY_MS
 
     internal fun tick() {
         loadState()
-        if (code() == null) return
+        connected(code() ?: return)
         val now = clock()
         if (waiting(now)) return
         val mineDue = mine > 0 && now - mine >= AFTER_CHANGE_MS && now - sent >= SEND_GAP_MS && sends < SENDS_PER_DAY
@@ -106,6 +115,7 @@ internal class CloudSync(
     internal fun round(hiding: Boolean) {
         loadState()
         val c = code() ?: return
+        connected(c)
         repeat(3) {
             val dirty = mine > 0 || draft > 0
             val (status, got) = http.call("GET", c.token, if (!dirty && etag != null) mapOf("If-None-Match" to etag!!) else emptyMap(), null)

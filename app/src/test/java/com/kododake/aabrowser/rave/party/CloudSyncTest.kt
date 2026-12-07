@@ -106,6 +106,14 @@ class CloudSyncTest {
         assertEquals("ingen evig sending", 1, server.puts)
     }
 
+    @Test fun aNewlyConnectedPhoneSendsWhatItHasRightAway() {
+        val server = FakeServer { clock }
+        val a = Phone("a", server, connected = false); a.approve("Sang en", 40_000)
+        File(a.noBackup, "rave-sync.txt").writeText("rave1.$key.a.d.${"A".repeat(43)}")   // Mac-en kobler til (kobling.mjs telefon)
+        a.sync.tick(); clock += CloudSync.AFTER_CHANGE_MS; a.sync.tick()
+        assertEquals(1, server.puts)
+    }
+
     @Test fun somethingNewerInTheCloudIsLeftAlone() {
         val server = FakeServer { clock }
         server.box = SongBox.lock("x|y|180\tR2|nytt|format\n", SongBox.key(key)!!); server.etag = 7

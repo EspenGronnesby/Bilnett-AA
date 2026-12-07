@@ -71,7 +71,7 @@ switch (cmd) {
   case 'telefon': {
     const d = newDevice('telefon', true)
     // Rett inn i appens egen mappe utenfor Googles skykopi (no_backup), via stdin.
-    const r = spawnSync(ADB, ['shell', `run-as ${PKG} sh -c 'mkdir -p no_backup && cat > no_backup/rave-sync.tmp && mv no_backup/rave-sync.tmp no_backup/rave-sync.txt'`],
+    const r = spawnSync(ADB, ['shell', `run-as ${PKG} sh -c 'mkdir -p no_backup && umask 077 && cat > no_backup/rave-sync.tmp && chmod 600 no_backup/rave-sync.tmp && mv no_backup/rave-sync.tmp no_backup/rave-sync.txt'`],
       { input: d.code })
     console.log(r.status === 0 ? `Telefonen er koblet til (${d.id}). Den deler neste gang Rave åpnes.` : `Feilet: ${r.stderr}`)
     break
