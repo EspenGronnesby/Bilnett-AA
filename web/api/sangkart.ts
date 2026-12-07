@@ -51,7 +51,8 @@ async function load(ifNoneMatch?: string): Promise<{ store: Store; etag: string 
   if (!r) return null
   if (r.statusCode === 304) return 'unchanged'
   const store = JSON.parse(await new Response(r.stream).text()) as Store
-  return { store, etag: r.blob.etag }
+  // Lageret gjør ETag svak (W/) når filen komprimeres (fra ~9 sanger). Alt her sammenligner og lagrer med den sterke formen.
+  return { store, etag: r.blob.etag.replace(/^W\//, '') }
 }
 
 const save = (store: Store, ifMatch?: string) =>
@@ -125,7 +126,8 @@ export async function PUT(request: Request): Promise<Response> {
   const store: Store = { ...old, box, writes: { ...Object.fromEntries(Object.entries(old.writes).filter(([, w]) => w.day === day)), [who.id]: { day, n: mine + 1 } } }
   try {
     const saved = await save(store, r?.etag)
-    return reply(200, { etag: saved.etag }, { ETag: saved.etag })
+    const etag = saved.etag.replace(/^W\//, '')
+    return reply(200, { etag }, { ETag: etag })
   } catch (e) {
     // Noen andre lagret mellom lesing og skriving (eller filen ble laget samtidig første gang).
     if (e instanceof BlobPreconditionFailedError || (first && e instanceof Error && /exist/i.test(e.message))) return reply(412, { error: 'endret' })

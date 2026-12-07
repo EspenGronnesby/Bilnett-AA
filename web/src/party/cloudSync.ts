@@ -121,6 +121,7 @@ async function round(hiding: boolean) {
     if (s.rev === before.rev) { s.mine = 0; s.draft = 0 }
     save(s); tell(); return
   }
+  const s = load(); s.failed = Date.now(); save(s)          // 3 × «endret» på rad: noe er galt, prøv om en time
 }
 
 function run(hiding = false) {

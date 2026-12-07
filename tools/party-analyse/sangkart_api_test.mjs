@@ -56,6 +56,15 @@ for (let i = 0; i < 4; i++) {
 }
 r = await call('PUT', B, { body: box('gammel'), headers: { 'if-match': e1 } }); ok('gammel etag → 412', r.status === 412, r.status)
 r = await call('PUT', B, { body: JSON.stringify({ box: 'A'.repeat(5 * 1024 * 1024) }), headers: { 'if-match': etag } }); ok('for stor → 413', r.status === 413, r.status)
+// Stor boks (komprimeres → svak ETag fra lageret, som i produksjon fra ~9 sanger): sending etter sending og stenging skal virke.
+etag = (await call('GET', B)).etag
+for (let i = 0; i < 2; i++) {
+  r = await call('PUT', B, { body: JSON.stringify({ box: 'QUJD'.repeat(50_000) + i }), headers: { 'if-match': etag } })
+  ok(`stor boks, sending ${i + 1} → 200`, r.status === 200, `${r.status} ${r.json?.error ?? ''}`)
+  const g = await call('GET', C); ok('  henter med samme etag', g.status === 200 && g.etag === r.etag, `${g.etag} / ${r.etag}`)
+  etag = g.etag
+}
+r = await call('GET', C, { headers: { 'if-none-match': etag } }); ok('  etag slik klienten fikk den (ofte W/) → 304', r.status === 304, r.status)
 r = await call('POST', B, { query: '?op=steng&id=pc-test' }); ok('telefon kan ikke stenge → 403', r.status === 403, r.status)
 r = await call('POST', A, { query: '?op=steng&id=pc-test' }); ok('mac stenger pc', r.status === 200, r.status)
 r = await call('GET', C); ok('stengt pc → 401', r.status === 401 && r.json?.error === 'stengt', r.status)

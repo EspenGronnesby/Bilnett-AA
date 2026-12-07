@@ -87,5 +87,4 @@ for (let attempt = 0; attempt < 3; attempt++) {
   saveState()
   say(`sky: sendt (${engine.approvedCount(text)} godkjent, ${text.split('\n').length - 1} sanger)`)
 }
-state.pending = true; saveState()
-say('sky: ga opp etter 3 forsøk (412)')
+fail('sky: ga opp etter 3 forsøk (412)')

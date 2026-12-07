@@ -160,7 +160,7 @@ internal class CloudSync(
             if (before.second > 0) draftSent = now
             saveState(); return
         }
-        saveState()
+        fail(null)                                                    // 3 × «endret» på rad: prøv om en time
     }
 
     /** Runden gikk galt: neste forsøk tidligst om [RETRY_MS] (ellers ett forsøk i minuttet, og kvoten er brukt opp på noen dager). */
