@@ -133,6 +133,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.kododake.aabrowser.R
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -494,6 +495,67 @@ class RaveActivity : ComponentActivity() {
         val active = lastState?.activeQueueItemId
         val index = queue.indexOfFirst { it.queueId == active && it.queueId != -1L }
         nextPreview = if (index >= 0) queue.getOrNull(index + 1)?.description else null
+        nextPreview?.let(::fetchNextCover)   // ready long before the card shows (8 s before the end)
+    }
+
+    /** Pictures for the «NESTE» card, per song (the last few), fetched as soon as the next song is known. */
+    private val nextCovers = androidx.compose.runtime.mutableStateMapOf<String, Bitmap>()
+    private val nextCoverOrder = ArrayDeque<String>()
+    /** When each song's picture was last tried (uptime ms): a song without one is not asked again every second. */
+    private val nextCoverTried = HashMap<String, Long>()
+    private fun coverKey(d: android.media.MediaDescription) = d.mediaId ?: "${d.title}|${d.subtitle}"
+
+    private fun fetchNextCover(d: android.media.MediaDescription) {
+        val key = coverKey(d)
+        if (d.iconBitmap != null || nextCovers.containsKey(key)) return
+        val now = SystemClock.uptimeMillis()
+        if (nextCoverTried[key]?.let { now - it < 60_000L } == true) return
+        nextCoverTried[key] = now
+        val uri = d.iconUri; val songTitle = d.title?.toString().orEmpty(); val songArtist = d.subtitle?.toString().orEmpty()
+        Thread {
+            val (picture, from) = loadNextCover(uri, songTitle, songArtist)
+            android.util.Log.d("Rave", "NESTE-cover «$songTitle»: $from")
+            runOnUiThread {
+                if (isDestroyed || picture == null) return@runOnUiThread
+                nextCovers[key] = picture
+                nextCoverOrder.remove(key); nextCoverOrder.addLast(key)
+                while (nextCoverOrder.size > 3) nextCovers.remove(nextCoverOrder.removeFirst())
+            }
+        }.start()
+    }
+
+    /**
+     * The next song's picture, off the main thread. Spotify's queue only gives its own content address
+     * (content://com.spotify.mobile.android.mediaapi/spotify:image:<id>), which other apps may not read; the
+     * same picture is public at i.scdn.co. Then the address itself, and last Apple Music (exact song only).
+     */
+    private fun loadNextCover(uri: android.net.Uri?, songTitle: String, songArtist: String): Pair<Bitmap?, String> {
+        spotifyImageUrl(uri)?.let { url -> decodeCover(SpotifyVideoLookup.download(url))?.let { return it to "Spotify" } }
+        when (uri?.scheme) {
+            "https" -> decodeCover(SpotifyVideoLookup.download(uri.toString()))?.let { return it to "adressen" }
+            "content", "android.resource" -> decodeCover(runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull())
+                ?.let { return it to "appens bilde" }
+        }
+        if (songTitle.isNotBlank() && songArtist.isNotBlank())
+            SpotifyVideoLookup.artworkFor(songTitle, songArtist)?.let { decodeCover(SpotifyVideoLookup.download(it)) }?.let { return it to "Apple Music" }
+        return null to "ingen (noten)"
+    }
+
+    /** Spotify's picture id in its content address, as the public image address. */
+    private fun spotifyImageUrl(uri: android.net.Uri?): String? {
+        val id = android.net.Uri.decode(uri?.toString() ?: return null).substringAfter("spotify:image:", "")
+            .substringBefore('?').substringBefore('/')
+        return if (id.matches(Regex("[0-9a-f]{16,64}"))) "https://i.scdn.co/image/$id" else null
+    }
+
+    /** Decodes a picture, scaled down to at most ~700 px (it can fly up to the big cover). */
+    private fun decodeCover(bytes: ByteArray?): Bitmap? {
+        if (bytes == null || bytes.isEmpty()) return null
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 700 && bounds.outHeight / (sample * 2) >= 700) sample *= 2
+        return android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
     }
     /** True when no title intro is running (first start, or the last one finished). */
     private fun introDone() = trackChangedAt == 0L || SystemClock.uptimeMillis() - trackChangedAt > 900L
@@ -725,12 +787,8 @@ class RaveActivity : ComponentActivity() {
     private var videoOn by mutableStateOf(true)
     /** Where the clock stands (Espen 2026-12-07: all places to choose in Visning). «Mine oppsett» decides it when active. */
     private var clockPlace by mutableStateOf(ClockPlace.OFF)
-    /** The clock's corner right now ("tl", "tr", "bl", "br"), or null: none, or above the title. */
-    private fun clockCornerNow(): String? {
-        val cfg = resources.configuration
-        val preset = layoutPreset?.let { if (cfg.screenWidthDp >= cfg.screenHeightDp) it.landscape else it.portrait }
-        return if (preset != null) preset.corner.takeIf { preset.showClock } else clockPlace.corner
-    }
+    /** Landscape? The one answer for the layout, «Mine oppsett» and the clock (the screen, not a padded box). */
+    private fun wideScreen(cfg: android.content.res.Configuration) = cfg.screenWidthDp > cfg.screenHeightDp
     /** Liten / Medium / Stor (Espen 2026-12-07: the small one was too small). */
     private var clockSize by mutableStateOf(ClockSize.MEDIUM)
     /** The clock's size: the chosen one, and a little bigger in the car (Android Auto: 24 dp for glanceable text). */
@@ -1055,7 +1113,8 @@ class RaveActivity : ComponentActivity() {
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_ART)
             ?: m?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
             // The queue's picture of this song, already loaded for «NESTE».
-            ?: nextPreview?.takeIf { isNewSong && it.mediaId != null && it.mediaId == m?.description?.mediaId }?.iconBitmap
+            ?: nextPreview?.takeIf { isNewSong && it.mediaId != null && it.mediaId == m?.description?.mediaId }
+                ?.let { it.iconBitmap ?: nextCovers[coverKey(it)] }
             ?: nextCardBitmap?.takeIf { isNewSong && isAnnounced(m) }
         val old = art
         // New song without a picture yet: keep the old cover, background and colours for up to ART_WAIT_MS
@@ -1969,6 +2028,24 @@ class RaveActivity : ComponentActivity() {
                 }
             }
             ColorWave()
+            // The clock never stands on anything (Espen 2026-12-07): only what stands right under it moves down
+            // («nummer 3»), so e.g. the cover keeps its size when the clock is over the lyrics.
+            val rootCfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val wide = wideScreen(rootCfg)
+            val rootPreset = layoutPreset?.let { if (wide) it.landscape else it.portrait }
+            val clockCorner = if (rootPreset != null) rootPreset.corner.takeIf { rootPreset.showClock } else clockPlace.corner
+            val clockScale = (rootPreset?.clockF ?: 1f) * clockCarF()
+            // How far from the screen edge the clock's figures reach: they sit centred in the gear's row (16 + 64).
+            // Worked out, not measured, so nothing jumps a frame later.
+            val clockFont = with(androidx.compose.ui.platform.LocalDensity.current) { (20.us * clockScale).toDp() }
+            val clockReach = if (clockCorner == null) 0.dp else {
+                val figures = clockFont * 1.2f
+                16.u + (maxOf(64.u, figures) + figures) / 2
+            }
+            /** The clock's width (five tabular figures), with a little air. */
+            val clockWidth = clockFont * 3.2f
+            val clockTop = clockCorner?.startsWith("t") == true
+            val clockBottom = clockCorner?.startsWith("b") == true
             // Same layout with or without video: cover, title and controls stay in place,
             // the music video just plays behind them with a dark veil for readability.
             BoxWithConstraints(
@@ -1978,11 +2055,21 @@ class RaveActivity : ComponentActivity() {
                         showVideo -> Color.Black.copy(alpha = if (raveMode == RaveMode.CINEMA) 0.3f else 0.55f)
                         else -> Color.Transparent
                     })
-                    .padding(24.u),
+                    .padding(start = 24.u, end = 24.u, top = 24.u,
+                        bottom = if (clockBottom) maxOf(24.u, clockReach + 8.u) else 24.u),
                 contentAlignment = Alignment.Center
             ) {
-                val wide = maxWidth > maxHeight
-                val presetV = layoutPreset?.let { if (wide) it.landscape else it.portrait }
+                val presetV = rootPreset
+                // Room under a top clock, for what stands right under it. This box lies 24 in from the screen's edges.
+                val room = if (clockTop) maxOf(0.dp, clockReach + 8.u - 24.u) else 0.dp
+                val boxWidth = maxWidth
+                val (clockFrom, clockTo) = when (clockCorner) {
+                    "tl" -> 68.u to 68.u + clockWidth                     // right after the gear's place (16 + 64 + 12 − 24)
+                    "tc" -> boxWidth / 2 - clockWidth / 2 to boxWidth / 2 + clockWidth / 2
+                    else -> boxWidth + 8.u - clockWidth to boxWidth + 8.u  // 16 from the screen's edge
+                }
+                /** Does the clock stand above this span (left to right, in this box)? */
+                fun underClock(from: Dp, to: Dp) = room > 0.dp && clockFrom < to && clockTo > from
                 LaunchedEffect(wide, layoutPreset?.id, presetV?.base) {
                     layoutPreset?.let { active ->
                         val selected = LayoutPresets.modeFor(presetV!!.base, !wide)
@@ -2011,12 +2098,16 @@ class RaveActivity : ComponentActivity() {
                         // Mine oppsett: bigger/smaller cover, never past the free height or half the width.
                         val partyCover = (minOf(layoutWidth * 0.34f, layoutHeight - transportSlot) * (presetV?.coverF ?: 1f))
                             .coerceAtMost(minOf(layoutWidth * 0.5f, layoutHeight - transportSlot)).coerceAtLeast(120f).dp
+                        val side = (boxWidth - partyCover - 48.u) / 2
+                        val midRoom = if (underClock(side + 24.u, boxWidth - side - 24.u)) room else 0.dp
+                        val leftRoom = if (underClock(0.dp, side)) room else 0.dp
+                        val rightRoom = if (underClock(boxWidth - side, boxWidth)) room else 0.dp
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                            Box(Modifier.weight(1f).fillMaxHeight().padding(top = leftRoom), contentAlignment = Alignment.Center) {
                                 Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = false, mediaTogglesVisible = false, modeButtonsAllowed = false, compact = false, fitTitle = true)
                             }
                             Spacer(Modifier.width(24.u))
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.clearOfTop(midRoom, 24.u), horizontalAlignment = Alignment.CenterHorizontally) {
                                 // The reserved transport slot lifts the cover above the screen's center.
                                 // Nudge the cover down while keeping the buttons in their existing slot.
                                 Box(Modifier.offset(y = 32.u)) {
@@ -2031,8 +2122,8 @@ class RaveActivity : ComponentActivity() {
                             Spacer(Modifier.width(24.u))
                             // The buttons get the whole column while they show (3 s), then the lyrics come back.
                             // Anchored at the top with Tekst/Video last, so nothing moves when those come or go.
-                            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                if (mediaTogglesVisible || partyControls) Box(Modifier.align(Alignment.TopStart).padding(top = if (clockCornerNow() == "tr") 64.u else 8.u).verticalScroll(rememberScrollState())) { ModeButtons(mediaTogglesVisible, mediaLast = true) }
+                            Box(Modifier.weight(1f).fillMaxHeight().padding(top = rightRoom), contentAlignment = Alignment.Center) {
+                                if (mediaTogglesVisible || partyControls) Box(Modifier.align(Alignment.TopStart).padding(top = 8.u).verticalScroll(rememberScrollState())) { ModeButtons(mediaTogglesVisible, mediaLast = true) }
                                 else if (lyricsShift > 0.001f)
                                     LyricsPanel(Modifier.fillMaxWidth().heightIn(max = partyCover), lyricsShift, false, mediaTogglesVisible)
                             }
@@ -2041,7 +2132,8 @@ class RaveActivity : ComponentActivity() {
                         // Filmvisning: just the video. The song's name on top, no cover; the lyrics (Tekst on/off)
                         // low on the right over the video; ⏮ ⏯ ⏭ bottom left only while the buttons show.
                         Box(Modifier.fillMaxSize()) {
-                            Column(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.5f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(Modifier.align(Alignment.TopCenter).padding(top = if (underClock(boxWidth * 0.25f, boxWidth * 0.75f)) room else 0.dp)
+                                .fillMaxWidth(0.5f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = false, mediaTogglesVisible = false, modeButtonsAllowed = false, compact = true)
                             }
                             // Bottom row: ⏮ ⏯ ⏭ on the left; with Tekst off the view buttons on the right of it (never on top of each other).
@@ -2055,7 +2147,8 @@ class RaveActivity : ComponentActivity() {
                             if (lyricsShift > 0.001f)
                                 LyricsPanel(
                                     Modifier.align(Alignment.BottomEnd).fillMaxWidth(0.56f)
-                                        .height(minOf(minOf(layoutHeight * 0.4f, 420f * scale) + if (buttonsInPanel) 160f * scale else 0f, layoutHeight - 60f * scale).dp),
+                                        .height(minOf(minOf(layoutHeight * 0.4f, 420f * scale) + if (buttonsInPanel) 160f * scale else 0f,
+                                        layoutHeight - 60f * scale - (if (underClock(boxWidth * 0.44f, boxWidth)) room.value else 0f)).dp),
                                     lyricsShift, buttonsInPanel, mediaTogglesVisible
                                 )
                         }
@@ -2066,19 +2159,24 @@ class RaveActivity : ComponentActivity() {
                         // Cover gets what is left after title, artist and buttons (~150 dp scaled),
                         // so everything always fits vertically — tuned for the Kenwood 800x480 screen.
                         // Tekstfokus: a narrow cover column (40/60) with a smaller cover.
+                        val left = presetV?.splitF ?: if (mode == RaveMode.LYRICS) 0.40f else 0.44f
+                        // Decided from where the lyrics are going (not mid-slide), and eased with the slide.
+                        val coverRoom by androidx.compose.animation.core.animateDpAsState(
+                            if (underClock(0.dp, if (showLyrics) boxWidth * left else boxWidth)) room else 0.dp,
+                            tween(350, easing = androidx.compose.animation.core.CubicBezierEasing(.77f, 0f, .175f, 1f)), label = "coverRoom")
+                        val panelRoom = if (underClock(boxWidth * left, boxWidth)) room else 0.dp
                         val baseCover = if (mode == RaveMode.LYRICS)
                             minOf(layoutHeight - 150f * scale, layoutWidth * 0.18f, 200f * scale).coerceAtLeast(80f)
                         else minOf(layoutHeight - 150f * scale, layoutWidth * 0.4f, 300f * scale).coerceAtLeast(120f)
                         // Mine oppsett: the cover grows or shrinks, but only into free height (a bigger title takes
                         // more of it), so title and buttons always fit; the split sets the cover column's share.
-                        val left = presetV?.splitF ?: if (mode == RaveMode.LYRICS) 0.40f else 0.44f
                         // …and never wider than its own column when the lyrics share the screen.
                         val coverSize = (presetV?.let { v ->
                             (baseCover * v.coverF).coerceAtMost(minOf(layoutHeight - (95f + 55f * v.titleF) * scale,
                                 if (showLyrics) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)
                         } ?: baseCover).dp
                         Column(
-                            Modifier.weight(left + (1f - left) * (1f - lyricsShift)),
+                            Modifier.weight(left + (1f - left) * (1f - lyricsShift)).clearOfTop(coverRoom, 24.u),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -2090,15 +2188,16 @@ class RaveActivity : ComponentActivity() {
                         }
                         if (lyricsShift > 0.001f) {
                             Spacer(Modifier.width((24f * lyricsShift).u))
-                            LyricsPanel(Modifier.weight((1f - left) * lyricsShift).fillMaxHeight(), lyricsShift, buttonsInPanel, mediaTogglesVisible)
+                            LyricsPanel(Modifier.weight((1f - left) * lyricsShift).fillMaxHeight().padding(top = panelRoom), lyricsShift, buttonsInPanel, mediaTogglesVisible)
                         }
                     }
                     // Without lyrics the mode buttons sit in the top-right corner: always free,
                     // so they never cover the play buttons, even on the small Kenwood screen.
                     // (Party-scene and Filmvisning place them in their own layout.)
                     if (raveMode != RaveMode.PARTY && raveMode != RaveMode.CINEMA && !showLyrics && (mediaTogglesVisible || partyControls)) {
-                        // Below the clock when it stands top right.
-                        Box(Modifier.align(Alignment.TopEnd).padding(top = if (clockCornerNow() == "tr") 64.u else 0.u)) { ModeButtons(mediaTogglesVisible, stackGenres = true) }
+                        Box(Modifier.align(Alignment.TopEnd).padding(top = if (underClock(boxWidth - 220.u, boxWidth)) room else 0.dp)) {
+                            ModeButtons(mediaTogglesVisible, stackGenres = true)
+                        }
                     }
                 } else {
                     val f = if (showLyrics) 0.62f else 1f
@@ -2106,7 +2205,7 @@ class RaveActivity : ComponentActivity() {
                         else (min(maxWidth.value * 0.75f, 340f * LocalRaveScale.current) * f * (presetV?.coverF ?: 1f))
                             .coerceAtMost(min(maxWidth.value * 0.9f, maxHeight.value * 0.5f)).dp
                     if (wide) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    Row(Modifier.clearOfTop(room, 24.u), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         ReactiveCover(artSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
                             coverCenter = center
                         }
@@ -2114,7 +2213,7 @@ class RaveActivity : ComponentActivity() {
                         Info(Modifier.widthIn(max = if (showLyrics) 680.u else 520.u), Alignment.Start, transportVisible = transportVisible, mediaTogglesVisible = mediaTogglesVisible, onTransportInteraction = ::buttonInteraction)
                     }
                 } else {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Column(Modifier.clearOfTop(room, 24.u), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                         if ((presetV?.let { LayoutPresets.PORTRAIT_IDS[it.base] } ?: raveMode) != RaveMode.CINEMA) {
                             ReactiveCover(artSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
                                 coverCenter = center
@@ -2125,46 +2224,41 @@ class RaveActivity : ComponentActivity() {
                     }
                 }
                 }
-                // The layout's clock when «Mine oppsett» is active, otherwise the Visning setting.
-                val corner = if (presetV != null) presetV.corner.takeIf { presetV.showClock } else clockPlace.corner
-                if (corner != null) {
-                    val top = corner[0] == 't'; val left = corner[1] == 'l'
-                    // This box sits 24.u in; the clock stands in the gear's row instead: 16.u from the edges, 64.u high (the gear's circle),
-                    // and top left always beside the gear's place, so it never moves when the buttons show.
-                    Box(Modifier.align(when (corner) { "tl" -> Alignment.TopStart; "tr" -> Alignment.TopEnd; "bl" -> Alignment.BottomStart; else -> Alignment.BottomEnd })
-                        .offset(x = if (left) (-8).u else 8.u, y = if (top) (-8).u else 8.u)
-                        .heightIn(min = 64.u).padding(start = if (corner == "tl") 76.u else 0.u),
-                        contentAlignment = if (left) Alignment.CenterStart else Alignment.CenterEnd) {
-                        PresetClock(Modifier, (presetV?.clockF ?: 1f) * clockCarF())
-                    }
                 }
+            }
+
+            // The clock: in the gear's row (16 from the edges, 64 high), top left right after the gear's place.
+            if (clockCorner != null) {
+                val start = clockCorner.endsWith("l"); val centre = clockCorner.endsWith("c")
+                Box(Modifier.align(when (clockCorner) {
+                        "tl" -> Alignment.TopStart; "tc" -> Alignment.TopCenter; "tr" -> Alignment.TopEnd
+                        "bl" -> Alignment.BottomStart; else -> Alignment.BottomEnd })
+                    .padding(16.u).heightIn(min = 64.u).padding(start = if (clockCorner == "tl") 76.u else 0.u),
+                    contentAlignment = if (start) Alignment.CenterStart else if (centre) Alignment.Center else Alignment.CenterEnd) {
+                    PresetClock(Modifier, clockScale)
                 }
             }
 
             // Keep the upcoming track beside the lower player area, away from the song title and cover.
             // In every mode, not only Party (Espen 2026-12-02); Party's song list takes the place when open.
             if (foreground && !(hardstyleOn && showSongList)) {
-                val previewPreset = layoutPreset?.let {
-                    if (resources.configuration.screenWidthDp >= resources.configuration.screenHeightDp) it.landscape else it.portrait
-                }
-                val clockAtBottomRight = previewPreset?.showClock == true && previewPreset.corner == "br"
                 NextSongPreview(Modifier.align(Alignment.BottomEnd)
-                    .padding(end = 16.u, bottom = (if (clockAtBottomRight) 72f else 16f).u))
+                    .padding(end = 16.u, bottom = if (clockCorner == "br") clockReach + 8.u else 16.u))
             }
             CoverFlightLayer()
             if (hardstyleOn && showSongList)
                 SongList(Modifier.align(Alignment.TopStart).padding(start = 12.u, end = 12.u, bottom = 12.u,
-                    top = if (transportVisible) 96.u else if (clockCornerNow()?.startsWith("t") == true) 88.u else 12.u))
+                    top = maxOf(if (transportVisible) 96.u else 12.u, if (clockTop) clockReach + 8.u else 0.dp)))
             // Hidden while the controls show: they sit in the same corner (Analyse/Sanger/Synk).
             else if (hardstyleOn && showAnalysis && !partyControls)
                 // Analysis panel on the right, feedback buttons on the left (Espen 2026-11-06: swapped).
                 AnalysisHud(Modifier.align(Alignment.TopEnd).padding(start = 12.u, end = 12.u, bottom = 12.u,
-                    top = if (transportVisible) 96.u else if (clockCornerNow()?.startsWith("t") == true) 88.u else 12.u))
+                    top = maxOf(if (transportVisible) 96.u else 12.u, if (clockTop) clockReach + 8.u else 0.dp)))
             // Feedback buttons (with the analysis): Espen's answer key for training the genre rules.
             // Left side.
             // Not while the song list is open: both sit on the left and covered each other (test 2026-11-26).
             if (hardstyleOn && showAnalysis && !showSongList)
-                FeedbackPanel(Modifier.align(Alignment.BottomStart).padding(start = 16.u, bottom = 16.u),
+                FeedbackPanel(Modifier.align(Alignment.BottomStart).padding(start = 16.u, bottom = if (clockCorner == "bl") clockReach + 8.u else 16.u),
                     compact = transportVisible)
             // Vibe slider: shown with the other buttons (one tap) while Party is on.
             // (The vibe slider lives in Party-innstillinger → Styrke since 2026-11-26.)
@@ -2204,7 +2298,7 @@ class RaveActivity : ComponentActivity() {
     @Composable
     private fun PresetEditorPage(modifier: Modifier) {
         androidx.compose.ui.viewinterop.AndroidView(modifier = modifier, factory = { ctx ->
-            val wideNow = resources.configuration.screenWidthDp >= resources.configuration.screenHeightDp
+            val wideNow = wideScreen(resources.configuration)
             presetConfig = org.json.JSONObject()
                 .put("landscape", LayoutPresets.idOf(raveMode))
                 .put("portrait", if (raveMode == RaveMode.CINEMA) "cinema" else "original")
@@ -2353,25 +2447,9 @@ class RaveActivity : ComponentActivity() {
     /** Large upcoming-song card for the Android screen, with the picture on the left. */
     @Composable
     private fun NextSongCard(next: android.media.MediaDescription, leaving: Boolean) {
-        var cover by remember(next.mediaId, next.iconUri) { mutableStateOf(next.iconBitmap) }
-        LaunchedEffect(next.mediaId, next.iconUri) {
-            cover = next.iconBitmap
-            if (cover == null && next.iconUri != null) {
-                cover = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching {
-                        val stream = when (next.iconUri?.scheme) {
-                            "https" -> java.net.URL(next.iconUri.toString()).openConnection().apply {
-                                connectTimeout = 1800
-                                readTimeout = 1800
-                            }.getInputStream()
-                            "content", "android.resource" -> contentResolver.openInputStream(next.iconUri!!)
-                            else -> null
-                        }
-                        stream?.use { android.graphics.BitmapFactory.decodeStream(it) }
-                    }.getOrNull()
-                }
-            }
-        }
+        // Fetched as soon as the song was next in the queue (asked again here if that was missed).
+        LaunchedEffect(coverKey(next)) { fetchNextCover(next) }
+        val cover = next.iconBitmap ?: nextCovers[coverKey(next)]
         SideEffect { if (!leaving) { announced = next; nextCardBitmap = cover } }
         // A small countdown to the next song (Espen 2026-12-02): seconds left, and a thin line that fills up.
         val leftMs by produceState(songDurationMs - positionMs(), trackIdentity) {
@@ -2423,7 +2501,7 @@ class RaveActivity : ComponentActivity() {
                 .onGloballyPositioned { nextCardRect = it.boundsInRoot(); nextCardRadiusPx = pictureRadius }
                 .clip(pictureShape)
                 .background(Color(0x66343439)), contentAlignment = Alignment.Center) {
-                if (cover != null) Image(cover!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                if (cover != null) Image(cover.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Icon(Icons.Rounded.MusicNote, null, tint = cream, modifier = Modifier.size(c(16f)))
             }
             Column(Modifier.weight(1f)) {
@@ -3743,6 +3821,21 @@ internal fun nextCardUnit(raveScale: Float, widthDp: Float, heightDp: Float, siz
     minOf(size * raveScale, (widthDp - 32f * raveScale) / NEXT_CARD_W, NEXT_CARD_MAX_H * heightDp / NEXT_CARD_H)
         .coerceAtLeast(.1f)
 
+/**
+ * Centred in its space as before, but moved down just enough that its top stays below [keepClear] (the clock),
+ * at most until its bottom uses [spare] of the edge's padding. Its own size never changes (Espen 2026-12-07:
+ * the cover stays the same size wherever the clock is).
+ */
+internal fun Modifier.clearOfTop(keepClear: Dp, spare: Dp): Modifier = this.then(Modifier.layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+    val height = if (constraints.hasBoundedHeight) constraints.maxHeight else placeable.height
+    val centred = (height - placeable.height) / 2
+    val lowest = height - placeable.height + spare.roundToPx()
+    // Nothing above it: exactly as before (centred).
+    val top = if (keepClear <= 0.dp) centred else maxOf(centred, minOf(keepClear.roundToPx(), lowest))
+    layout(placeable.width, height) { placeable.place(0, top) }
+})
+
 internal val Int.u: Dp @Composable get() = (this * LocalRaveScale.current).dp
 internal val Float.u: Dp @Composable get() = (this * LocalRaveScale.current).dp
 private val Double.u: Dp @Composable get() = (this.toFloat() * LocalRaveScale.current).dp
@@ -3750,7 +3843,8 @@ internal val Int.us: androidx.compose.ui.unit.TextUnit @Composable get() = (this
 
 /** Where the clock stands (Visning → Klokke); [corner] as in «Mine oppsett», null = no corner. */
 internal enum class ClockPlace(val label: String, val corner: String?) {
-    OFF("Av", null), TOP_LEFT("Øverst til venstre", "tl"), TOP_RIGHT("Øverst til høyre", "tr"), ABOVE_TITLE("Over tittelen", null)
+    OFF("Av", null), TOP_LEFT("Øverst til venstre", "tl"), TOP_CENTER("Øverst i midten", "tc"), TOP_RIGHT("Øverst til høyre", "tr"),
+    ABOVE_TITLE("Over tittelen", null)
 }
 
 /** The clock's size (Visning → Klokke): Liten is the first size (20 dp in a corner). */

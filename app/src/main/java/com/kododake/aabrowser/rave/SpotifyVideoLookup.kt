@@ -220,6 +220,30 @@ internal object SpotifyVideoLookup {
             ?.optString("primaryGenreName")?.takeIf { it.isNotBlank() } to false
     }
 
+    /**
+     * The album picture of exactly this song on Apple Music (600 px), or null. Only an exact title and artist
+     * match counts: no picture is better than another song's picture. Network: call off the main thread.
+     */
+    fun artworkFor(title: String, artist: String): String? {
+        val clean = title.replace(Regex("\\s*[-–(\\[].*$"), "").trim().ifBlank { title }
+        val mainArtist = artist.split(Regex("\\s*(?:,|&| feat\\.? | featuring )\\s*", RegexOption.IGNORE_CASE)).first()
+        // Strictly the same song, never «… (Remix)» for the original: the whole title must be equal, or Spotify's
+        // extra is only a guest or a remaster note («(feat. X)», «- Remastered 2011») that Apple leaves out.
+        val wantedTitle = norm(title)
+        val onlyNote = title.substring(clean.length.coerceAtMost(title.length)).contains(Regex("feat|with|remaster", RegexOption.IGNORE_CASE))
+        fun exact(hits: List<JSONObject>) = hits.firstOrNull {
+            val name = norm(it.optString("trackName"))
+            (name == wantedTitle || (onlyNote && name == norm(clean))) && sameArtist(it.optString("artistName"), artist)
+        }
+        val hit = exact(search("$mainArtist $clean", "no", "song")) ?: exact(search("$mainArtist $clean", "us", "song"))
+        return hit?.optString("artworkUrl100")?.takeIf(::valid)?.replace("100x100bb", "600x600bb")
+    }
+
+    /** Downloads a picture over https as bytes, or null. Network: call off the main thread. */
+    fun download(url: String): ByteArray? = if (!valid(url)) null else try {
+        client.newCall(Request.Builder().url(url).build()).execute().use { r -> if (r.isSuccessful) r.body.bytes() else null }
+    } catch (_: Exception) { null }
+
     private fun sameArtist(candidate: String, artist: String): Boolean {
         val candidates = candidate.split(Regex("\\s*(?:,|&| feat\\.? | featuring )\\s*", RegexOption.IGNORE_CASE)).map(::norm)
         val wanted = artist.split(Regex("\\s*(?:,|&| feat\\.? | featuring )\\s*", RegexOption.IGNORE_CASE)).map(::norm)
