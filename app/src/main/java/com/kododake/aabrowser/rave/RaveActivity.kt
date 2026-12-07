@@ -308,7 +308,41 @@ class RaveActivity : ComponentActivity() {
     private var settingsPageAt = 0L
     private var settingsPage: SettingsPage?
         get() = settingsPageState
-        set(v) { if (v != settingsPageState) settingsPageAt = SystemClock.uptimeMillis(); settingsPageState = v }
+        set(v) {
+            if (v != settingsPageState) settingsPageAt = SystemClock.uptimeMillis()
+            // The sheet hides the «NESTE» card: after a size change, show it for a moment when the sheet closes.
+            if (v == null && nextCardSizeChanged) { nextCardSizeChanged = false; nextCardPreviewUntil = SystemClock.uptimeMillis() + 5_000L }
+            settingsPageState = v
+        }
+    /** The «NESTE» card's own size, 1 = normal (Espen 2026-12-07: − / + in Visning); the car and the phone each have one. */
+    private var nextCardSizeCar by mutableFloatStateOf(1f)
+    private var nextCardSizePhone by mutableFloatStateOf(1f)
+    private var nextCardSizeChanged = false
+    /** Until when (uptime ms) the card shows as a preview, without its countdown. */
+    private var nextCardPreviewUntil = 0L
+    /** Android Auto shows the app on its own display (the phone's own screen is the default one); car mode as a second sign. */
+    private fun onCarScreen(): Boolean =
+        (display?.displayId ?: android.view.Display.DEFAULT_DISPLAY) != android.view.Display.DEFAULT_DISPLAY ||
+            (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_CAR
+    /** dp per card unit on this screen, with the chosen size. */
+    private fun nextCardUnitHere(size: Float): Float {
+        val cfg = resources.configuration
+        val w = cfg.screenWidthDp.toFloat(); val h = cfg.screenHeightDp.toFloat()
+        return nextCardUnit(raveScaleFor(w, h), w, h, (if (onCarScreen()) NEXT_CARD_SIZE_CAR else NEXT_CARD_SIZE_PHONE) * size)
+    }
+    /** One step (10 %) smaller or bigger; a step up that no longer makes the card bigger (screen full) is ignored. */
+    private fun stepNextCardSize(dir: Int) {
+        val car = onCarScreen()
+        var now = if (car) nextCardSizeCar else nextCardSizePhone
+        // Above what fits the screen nothing shows: − starts from the biggest size that still makes a difference.
+        if (dir < 0) while (now - NEXT_CARD_STEP >= NEXT_CARD_MIN - 1e-3f &&
+            nextCardUnitHere(now - NEXT_CARD_STEP) >= nextCardUnitHere(now) - 1e-3f) now -= NEXT_CARD_STEP
+        val next = (kotlin.math.round((now + dir * NEXT_CARD_STEP) * 10f) / 10f).coerceIn(NEXT_CARD_MIN, NEXT_CARD_MAX)
+        if (next == now || (dir > 0 && nextCardUnitHere(next) <= nextCardUnitHere(now) + 1e-3f)) return
+        if (car) nextCardSizeCar = next else nextCardSizePhone = next
+        nextCardSizeChanged = true
+        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putFloat(if (car) "nextCardSizeCar" else "nextCardSizePhone", next).apply() } catch (_: Exception) { }
+    }
     private fun settingsReady() = SystemClock.uptimeMillis() - settingsPageAt > 350L
     // Premium layer (Party): music "breath" for the cover, colour grade per song part,
     // Written by the frame loop, read only while drawing.
@@ -689,6 +723,18 @@ class RaveActivity : ComponentActivity() {
     private var videoIndex by mutableStateOf(0)
     private val videoId: String? get() = videoClips.getOrNull(videoIndex)?.url
     private var videoOn by mutableStateOf(true)
+    /** Where the clock stands (Espen 2026-12-07: all places to choose in Visning). «Mine oppsett» decides it when active. */
+    private var clockPlace by mutableStateOf(ClockPlace.OFF)
+    /** The clock's corner right now ("tl", "tr", "bl", "br"), or null: none, or above the title. */
+    private fun clockCornerNow(): String? {
+        val cfg = resources.configuration
+        val preset = layoutPreset?.let { if (cfg.screenWidthDp >= cfg.screenHeightDp) it.landscape else it.portrait }
+        return if (preset != null) preset.corner.takeIf { preset.showClock } else clockPlace.corner
+    }
+    /** Liten / Medium / Stor (Espen 2026-12-07: the small one was too small). */
+    private var clockSize by mutableStateOf(ClockSize.MEDIUM)
+    /** The clock's size: the chosen one, and a little bigger in the car (Android Auto: 24 dp for glanceable text). */
+    private fun clockCarF() = clockSize.factor * if (onCarScreen()) 1.2f else 1f
     private var videoPlaying by mutableStateOf(false)
     @Volatile private var videoKey = ""
     private val videoFailed = HashSet<String>()
@@ -756,6 +802,8 @@ class RaveActivity : ComponentActivity() {
             lyricsStyle = LyricsStyle.entries.firstOrNull { it.name == prefs.getString("lyricsStyle", null) } ?: LyricsStyle.SCROLL
             lyricsGlass = prefs.getBoolean("lyricsGlass", true)
             lyricsOffsetMs = prefs.getInt("lyricsOffsetMs", 0).coerceIn(-LYRICS_OFFSET_LIMIT_MS, LYRICS_OFFSET_LIMIT_MS)
+            nextCardSizeCar = prefs.getFloat("nextCardSizeCar", 1f).coerceIn(NEXT_CARD_MIN, NEXT_CARD_MAX)
+            nextCardSizePhone = prefs.getFloat("nextCardSizePhone", 1f).coerceIn(NEXT_CARD_MIN, NEXT_CARD_MAX)
         } catch (_: Exception) { }
         // Last chosen «Modus» and Tekst/Video as they were left (as the website keeps its settings; none saved:
         // Standard with both on, as before). Party is set before onStart starts the analysis.
@@ -764,6 +812,9 @@ class RaveActivity : ComponentActivity() {
             RaveMode.entries.firstOrNull { it.name == prefs.getString("mode", null) }?.let { raveMode = it; hardstyleOn = it == RaveMode.PARTY }
             showLyrics = prefs.getBoolean("showLyrics", showLyrics)
             videoOn = prefs.getBoolean("videoOn", videoOn)
+            clockPlace = ClockPlace.entries.firstOrNull { it.name == prefs.getString("clockPlace", null) }
+                ?: if (prefs.getBoolean("clock", false)) ClockPlace.TOP_LEFT else ClockPlace.OFF
+            clockSize = ClockSize.entries.firstOrNull { it.name == prefs.getString("clockSize", null) } ?: ClockSize.MEDIUM
             layoutPreset = LayoutPresets.parseActive(prefs.getString(LayoutPresets.PREF_KEY, null))
             modeBeforePreset = RaveMode.entries.firstOrNull { it.name == prefs.getString("modeBeforePreset", null) }
                 ?: if (layoutPreset != null) RaveMode.STANDARD else null
@@ -1966,8 +2017,12 @@ class RaveActivity : ComponentActivity() {
                             }
                             Spacer(Modifier.width(24.u))
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                ReactiveCover(partyCover, displayedFrame, showPalette, sceneOrigin) { center, _ ->
-                                    coverCenter = center
+                                // The reserved transport slot lifts the cover above the screen's center.
+                                // Nudge the cover down while keeping the buttons in their existing slot.
+                                Box(Modifier.offset(y = 32.u)) {
+                                    ReactiveCover(partyCover, displayedFrame, showPalette, sceneOrigin) { center, _ ->
+                                        coverCenter = center
+                                    }
                                 }
                                 Box(Modifier.height(transportSlot.dp), contentAlignment = Alignment.BottomCenter) {
                                     if (transportVisible) TransportRow(::buttonInteraction)
@@ -1977,7 +2032,7 @@ class RaveActivity : ComponentActivity() {
                             // The buttons get the whole column while they show (3 s), then the lyrics come back.
                             // Anchored at the top with Tekst/Video last, so nothing moves when those come or go.
                             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                                if (mediaTogglesVisible || partyControls) Box(Modifier.align(Alignment.TopStart).padding(top = 8.u).verticalScroll(rememberScrollState())) { ModeButtons(mediaTogglesVisible, mediaLast = true) }
+                                if (mediaTogglesVisible || partyControls) Box(Modifier.align(Alignment.TopStart).padding(top = if (clockCornerNow() == "tr") 64.u else 8.u).verticalScroll(rememberScrollState())) { ModeButtons(mediaTogglesVisible, mediaLast = true) }
                                 else if (lyricsShift > 0.001f)
                                     LyricsPanel(Modifier.fillMaxWidth().heightIn(max = partyCover), lyricsShift, false, mediaTogglesVisible)
                             }
@@ -2042,7 +2097,8 @@ class RaveActivity : ComponentActivity() {
                     // so they never cover the play buttons, even on the small Kenwood screen.
                     // (Party-scene and Filmvisning place them in their own layout.)
                     if (raveMode != RaveMode.PARTY && raveMode != RaveMode.CINEMA && !showLyrics && (mediaTogglesVisible || partyControls)) {
-                        Box(Modifier.align(Alignment.TopEnd)) { ModeButtons(mediaTogglesVisible, stackGenres = true) }
+                        // Below the clock when it stands top right.
+                        Box(Modifier.align(Alignment.TopEnd).padding(top = if (clockCornerNow() == "tr") 64.u else 0.u)) { ModeButtons(mediaTogglesVisible, stackGenres = true) }
                     }
                 } else {
                     val f = if (showLyrics) 0.62f else 1f
@@ -2069,11 +2125,19 @@ class RaveActivity : ComponentActivity() {
                     }
                 }
                 }
-                if (presetV?.showClock == true) PresetClock(
-                    Modifier.align(when (presetV.corner) { "tl" -> Alignment.TopStart; "tr" -> Alignment.TopEnd; "bl" -> Alignment.BottomStart; else -> Alignment.BottomEnd })
-                        // Top left: always beside the gear's place, so it never moves when the buttons show.
-                        .padding(start = if (presetV.corner == "tl") 48.u else 0.u),
-                    presetV.clockF)
+                // The layout's clock when «Mine oppsett» is active, otherwise the Visning setting.
+                val corner = if (presetV != null) presetV.corner.takeIf { presetV.showClock } else clockPlace.corner
+                if (corner != null) {
+                    val top = corner[0] == 't'; val left = corner[1] == 'l'
+                    // This box sits 24.u in; the clock stands in the gear's row instead: 16.u from the edges, 64.u high (the gear's circle),
+                    // and top left always beside the gear's place, so it never moves when the buttons show.
+                    Box(Modifier.align(when (corner) { "tl" -> Alignment.TopStart; "tr" -> Alignment.TopEnd; "bl" -> Alignment.BottomStart; else -> Alignment.BottomEnd })
+                        .offset(x = if (left) (-8).u else 8.u, y = if (top) (-8).u else 8.u)
+                        .heightIn(min = 64.u).padding(start = if (corner == "tl") 76.u else 0.u),
+                        contentAlignment = if (left) Alignment.CenterStart else Alignment.CenterEnd) {
+                        PresetClock(Modifier, (presetV?.clockF ?: 1f) * clockCarF())
+                    }
+                }
                 }
             }
 
@@ -2090,12 +2154,12 @@ class RaveActivity : ComponentActivity() {
             CoverFlightLayer()
             if (hardstyleOn && showSongList)
                 SongList(Modifier.align(Alignment.TopStart).padding(start = 12.u, end = 12.u, bottom = 12.u,
-                    top = if (transportVisible) 96.u else 12.u))
+                    top = if (transportVisible) 96.u else if (clockCornerNow()?.startsWith("t") == true) 88.u else 12.u))
             // Hidden while the controls show: they sit in the same corner (Analyse/Sanger/Synk).
             else if (hardstyleOn && showAnalysis && !partyControls)
                 // Analysis panel on the right, feedback buttons on the left (Espen 2026-11-06: swapped).
                 AnalysisHud(Modifier.align(Alignment.TopEnd).padding(start = 12.u, end = 12.u, bottom = 12.u,
-                    top = if (transportVisible) 96.u else 12.u))
+                    top = if (transportVisible) 96.u else if (clockCornerNow()?.startsWith("t") == true) 88.u else 12.u))
             // Feedback buttons (with the analysis): Espen's answer key for training the genre rules.
             // Left side.
             // Not while the song list is open: both sit on the left and covered each other (test 2026-11-26).
@@ -2121,7 +2185,7 @@ class RaveActivity : ComponentActivity() {
 
     /** Mine oppsett: a small clock in the chosen corner (still; no movement). */
     @Composable
-    private fun PresetClock(modifier: Modifier, size: Float) {
+    private fun PresetClock(modifier: Modifier, size: Float, color: Color = Color(0xCCF5F2EC)) {
         val format = remember { android.text.format.DateFormat.getTimeFormat(this) }
         var text by remember { mutableStateOf(format.format(java.util.Date())) }
         LaunchedEffect(Unit) {
@@ -2130,8 +2194,10 @@ class RaveActivity : ComponentActivity() {
                 kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L + 50L)
             }
         }
-        Text(text, modifier, color = Color(0xCCF5F2EC), fontSize = 20.us * size, fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Default, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+        Text(text, modifier, color = color, fontSize = 20.us * size, fontWeight = FontWeight.SemiBold,
+            fontFamily = FontFamily.Default, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum",
+                // Readable on any cover or video behind it (as the website's .clock).
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0x80000000), Offset.Zero, 6f * LocalRaveScale.current)))
     }
 
     /** Mine oppsett: the website's editor (assets/oppsett, copied from web/public/oppsett), talking to [presetHost]. */
@@ -2260,27 +2326,31 @@ class RaveActivity : ComponentActivity() {
         val wanted = upcoming != null && playing && !upcoming.title.isNullOrBlank()
         fun inLastSeconds() = songDurationMs > 0L && songDurationMs - positionMs() in 1L..8000L
         var nearEnd by remember(trackIdentity) { mutableStateOf(false) }
+        var previewing by remember { mutableStateOf(false) }
         LaunchedEffect(trackIdentity, wanted) {
             nearEnd = false
             while (wanted) {
                 kotlinx.coroutines.delay(200)   // first: a new song's position arrives a moment after its name
+                previewing = SystemClock.uptimeMillis() < nextCardPreviewUntil
                 nearEnd = inLastSeconds()
                 if (nearEnd) nextCardShownAt = SystemClock.uptimeMillis()
             }
         }
         // Checked again here: the queue can move on to the song after before the next 200 ms check.
-        val visible = wanted && nearEnd && inLastSeconds()
+        val counting = wanted && nearEnd && inLastSeconds()
+        // After a size change in the settings: shown for a moment as it is, without the countdown.
+        val visible = counting || (wanted && previewing)
         // The card fades in, and fades out when the song changes (it keeps showing the song it announced).
         val shown = remember { arrayOfNulls<android.media.MediaDescription>(1) }
         if (visible) shown[0] = upcoming
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { nextCardShownAt = 0L } }   // e.g. the song list took its place
         androidx.compose.animation.AnimatedVisibility(visible, modifier,
             enter = fadeIn(tween(400, easing = SWAP_EASE)), exit = fadeOut(tween(300, easing = SWAP_EASE))) {
-            shown[0]?.let { NextSongCard(it, leaving = !visible) }
+            shown[0]?.let { NextSongCard(it, leaving = !counting) }
         }
     }
 
-    /** The website's «.next-song» (web/src/styles.css), same measures: a low strip with the picture on the left. */
+    /** Large upcoming-song card for the Android screen, with the picture on the left. */
     @Composable
     private fun NextSongCard(next: android.media.MediaDescription, leaving: Boolean) {
         var cover by remember(next.mediaId, next.iconUri) { mutableStateOf(next.iconBitmap) }
@@ -2307,24 +2377,33 @@ class RaveActivity : ComponentActivity() {
         val leftMs by produceState(songDurationMs - positionMs(), trackIdentity) {
             while (true) { value = songDurationMs - positionMs(); kotlinx.coroutines.delay(100) }
         }
-        val cardShape = RoundedCornerShape(9.u)
-        val pictureShape = RoundedCornerShape(5.u)
+        // One unit for the whole card (dp per card unit): on a narrow or short screen the whole card shrinks as one
+        // picture, so its shape is the same at every scale (Espen 2026-12-07).
+        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+        val onCar = onCarScreen()
+        LaunchedEffect(onCar) { android.util.Log.d("Rave", "NESTE-kort: bil=$onCar skjerm=${display?.displayId} ${cfg.screenWidthDp}x${cfg.screenHeightDp}dp") }
+        val k = nextCardUnit(LocalRaveScale.current, cfg.screenWidthDp.toFloat(), cfg.screenHeightDp.toFloat(),
+            if (onCar) NEXT_CARD_SIZE_CAR * nextCardSizeCar else NEXT_CARD_SIZE_PHONE * nextCardSizePhone)
+        fun c(n: Float): Dp = (n * k).dp
+        val cardShape = RoundedCornerShape(c(9f))
+        val pictureShape = RoundedCornerShape(c(5f))
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val pictureRadius = with(density) { 5.u.toPx() }
+        val pictureRadius = with(density) { c(5f).toPx() }
         // Sized in dp, not sp: the phone's text size setting must not change the card's proportions.
         @Composable
         fun Line(text: String, size: Dp, color: Color, weight: FontWeight, spacing: Float = 0f) =
-            Text(text, color = color, fontSize = with(density) { size.toSp() }, lineHeight = with(density) { 11.5f.u.toSp() },
+            Text(text, color = color, fontSize = with(density) { size.toSp() }, lineHeight = with(density) { c(11.5f).toSp() },
                 fontWeight = weight, fontFamily = FontFamily.Default, letterSpacing = with(density) { (size * spacing).toSp() },
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(fontFeatureSettings = "tnum",
-                    shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 1f), with(density) { 4.u.toPx() })))
+                    shadow = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, with(density) { c(1f).toPx() }), with(density) { c(4f).toPx() })))
         val cream = Color(0xCCF5F2EC)
         Row(
-            Modifier.width(minOf(150.u, (resources.configuration.screenWidthDp * .42f).dp)).heightIn(min = 42.u)
+            Modifier.width(c(NEXT_CARD_W))
+                .heightIn(min = c(42f))
                 // Its picture is flying to the big cover: the card steps aside at once (no second copy).
                 .graphicsLayer { alpha = if (coverFlight != null) 0f else 1f }
-                .dropShadow(cardShape, androidx.compose.ui.graphics.shadow.Shadow(14.u, Color(0x33000000), offset = androidx.compose.ui.unit.DpOffset(0.dp, 6.u)))
-                .dropShadow(cardShape, androidx.compose.ui.graphics.shadow.Shadow(16.u, Color(0x88A8CCFF), spread = (-12).u, offset = androidx.compose.ui.unit.DpOffset(0.dp, 11.u)))
+                .dropShadow(cardShape, androidx.compose.ui.graphics.shadow.Shadow(c(14f), Color(0x33000000), offset = androidx.compose.ui.unit.DpOffset(0.dp, c(6f))))
+                .dropShadow(cardShape, androidx.compose.ui.graphics.shadow.Shadow(c(16f), Color(0x88A8CCFF), spread = c(-12f), offset = androidx.compose.ui.unit.DpOffset(0.dp, c(11f))))
                 .clip(cardShape)
                 // Android can't blur what is behind the card (as the website does): a denser glass instead, so it stays readable.
                 .background(Brush.linearGradient(listOf(Color(0xD0474A5C), Color(0xDC1C1C2A))))
@@ -2333,25 +2412,25 @@ class RaveActivity : ComponentActivity() {
                     drawContent()
                     if (leaving) return@drawWithContent
                     val done = (1f - leftMs.coerceIn(0L, 8_000L) / 8_000f).coerceIn(0f, 1f)
-                    val h = 2.dp.toPx()
+                    val h = c(2f).toPx()
                     drawRect(Color(0x26FFFFFF), Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width, h))
                     drawRect(cream, Offset(0f, size.height - h), androidx.compose.ui.geometry.Size(size.width * done, h))
                 }
-                .padding(horizontal = 6.u, vertical = 5.u),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.u)
+                .padding(horizontal = c(6f), vertical = c(5f)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(c(6f))
         ) {
-            Box(Modifier.size(28.u)
+            Box(Modifier.size(c(28f))
                 .onGloballyPositioned { nextCardRect = it.boundsInRoot(); nextCardRadiusPx = pictureRadius }
                 .clip(pictureShape)
                 .background(Color(0x66343439)), contentAlignment = Alignment.Center) {
                 if (cover != null) Image(cover!!.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Icon(Icons.Rounded.MusicNote, null, tint = cream, modifier = Modifier.size(16.u))
+                else Icon(Icons.Rounded.MusicNote, null, tint = cream, modifier = Modifier.size(c(16f)))
             }
             Column(Modifier.weight(1f)) {
                 val seconds = if (leaving) "" else " · ${((leftMs + 999L) / 1000L).coerceIn(0L, 9L)} s"
-                Line("NESTE$seconds", 8.u, cream, FontWeight.SemiBold, .08f)
-                Line(next.title.toString(), 10.u, Color.White, FontWeight.Bold)
-                next.subtitle?.takeIf { it.isNotBlank() }?.let { Line(it.toString(), 9.u, cream, FontWeight.Normal) }
+                Line("NESTE$seconds", c(8f), cream, FontWeight.SemiBold, .08f)
+                Line(next.title.toString(), c(10f), Color.White, FontWeight.Bold)
+                next.subtitle?.takeIf { it.isNotBlank() }?.let { Line(it.toString(), c(9f), cream, FontWeight.Normal) }
             }
         }
     }
@@ -2567,6 +2646,11 @@ class RaveActivity : ComponentActivity() {
         Column(modifier, horizontalAlignment = align) {
             // Mine oppsett: title and artist bigger/smaller (only them, not the buttons).
             androidx.compose.runtime.CompositionLocalProvider(LocalRaveScale provides LocalRaveScale.current * (LocalPresetVariant.current?.titleF ?: 1f)) {
+            // The clock above the title (Visning → Klokke), as quiet as the artist line; not with «Mine oppsett» (it has its own).
+            if (clockPlace == ClockPlace.ABOVE_TITLE && LocalPresetVariant.current == null) {
+                PresetClock(Modifier, (if (compact) .8f else 1f) * clockCarF(), Color(0xB3F5F2EC))
+                Spacer(Modifier.height(if (compact) 4.u else 6.u))
+            }
             if (fitTitle) androidx.compose.foundation.text.BasicText(
                 shownInfo.first, modifier = Modifier.introIn(0),
                 style = androidx.compose.ui.text.TextStyle(color = Color(0xFFF5F2EC), fontFamily = FontFamily.Default,
@@ -2778,7 +2862,45 @@ class RaveActivity : ComponentActivity() {
         SettingsSection(null) {
             ToggleRow("Video", videoOn, Icons.Rounded.Videocam) { videoOn = !videoOn; videoPlaying = false }
             SettingsDivider()
+            val car = onCarScreen()
+            StepperRow(if (car) "NESTE-kort i bilen" else "NESTE-kort på telefonen",
+                "${kotlin.math.round((if (car) nextCardSizeCar else nextCardSizePhone) * 100f).toInt()} %",
+                onMinus = { stepNextCardSize(-1) }, onPlus = { stepNextCardSize(1) })
+            SettingsDivider()
             NavRow(Icons.Rounded.Dashboard, "Mine oppsett", layoutPreset?.name ?: "Av") { settingsPage = SettingsPage.LAYOUTS }
+        }
+        // With «Mine oppsett» active the layout decides the clock (as on the website); this is the normal layout's.
+        SettingsSection("Klokke") {
+            ClockPlace.entries.forEachIndexed { i, place ->
+                if (i > 0) SettingsDivider()
+                val on = place == clockPlace
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable {
+                    if (settingsReady()) {
+                        clockPlace = place
+                        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("clockPlace", place.name).apply() } catch (_: Exception) { }
+                    }
+                }.padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
+                    Text(place.label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f))
+                    if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
+                }
+            }
+        }
+        SettingsSection("Størrelse på klokka") {
+            ClockSize.entries.forEachIndexed { i, size ->
+                if (i > 0) SettingsDivider()
+                val on = size == clockSize
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable {
+                    if (settingsReady()) {
+                        clockSize = size
+                        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("clockSize", size.name).apply() } catch (_: Exception) { }
+                    }
+                }.padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
+                    Text(size.label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f))
+                    if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
+                }
+            }
         }
     }
 
@@ -3603,10 +3725,38 @@ private fun raveScaleFor(widthDp: Float, heightDp: Float): Float {
     return scale.coerceIn(.7f, 2.2f)
 }
 
+/** The «NESTE» card is drawn in card units: 150 wide, about 45 high (as the website's card). */
+internal const val NEXT_CARD_W = 150f
+internal const val NEXT_CARD_H = 45f
+/** The card's size (Espen 2026-12-07): 2.5× the website's in the car (seen from further away), 1.4× on the phone. */
+internal const val NEXT_CARD_SIZE_CAR = 2.5f
+internal const val NEXT_CARD_SIZE_PHONE = 1.4f
+/** Never more than this share of the screen's height (room for − / + in Visning). */
+internal const val NEXT_CARD_MAX_H = .45f
+/** Espen's own size on top (Visning → NESTE-kort): 1 = normal, in steps of 10 %. */
+internal const val NEXT_CARD_STEP = .1f
+internal const val NEXT_CARD_MIN = .5f
+internal const val NEXT_CARD_MAX = 3f
+
+/** dp per card unit: the wanted [size], shrunk as a whole when the card would not fit the width or be too tall. */
+internal fun nextCardUnit(raveScale: Float, widthDp: Float, heightDp: Float, size: Float): Float =
+    minOf(size * raveScale, (widthDp - 32f * raveScale) / NEXT_CARD_W, NEXT_CARD_MAX_H * heightDp / NEXT_CARD_H)
+        .coerceAtLeast(.1f)
+
 internal val Int.u: Dp @Composable get() = (this * LocalRaveScale.current).dp
 internal val Float.u: Dp @Composable get() = (this * LocalRaveScale.current).dp
 private val Double.u: Dp @Composable get() = (this.toFloat() * LocalRaveScale.current).dp
 internal val Int.us: androidx.compose.ui.unit.TextUnit @Composable get() = (this * LocalRaveScale.current).sp
+
+/** Where the clock stands (Visning → Klokke); [corner] as in «Mine oppsett», null = no corner. */
+internal enum class ClockPlace(val label: String, val corner: String?) {
+    OFF("Av", null), TOP_LEFT("Øverst til venstre", "tl"), TOP_RIGHT("Øverst til høyre", "tr"), ABOVE_TITLE("Over tittelen", null)
+}
+
+/** The clock's size (Visning → Klokke): Liten is the first size (20 dp in a corner). */
+internal enum class ClockSize(val label: String, val factor: Float) {
+    SMALL("Liten", 1f), MEDIUM("Medium", 1.4f), LARGE("Stor", 1.9f)
+}
 
 /** The «Modus» choices; same names as the website's layout picker (web/src/settings.ts). */
 internal enum class RaveMode(val label: String) {
