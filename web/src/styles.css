@@ -864,13 +864,16 @@ label.tr-link:focus-within { color: var(--fg); }
 @media (prefers-reduced-motion: reduce) { .tr-prompt, .tr-toast { animation-name: tr-fade; } .tr-link b, .tr-toggle .sw::after, .tr-btn:active, .tr-link:active { transition-property: background-color, color, opacity; transform: none; } }
 @media (max-width: 900px) { .tr-brains { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tr-hero { flex-wrap: wrap; } .tr-wrap { padding-inline: calc(18 * var(--tu)); } }
 
-.next-song { position: absolute; right: calc(16 * var(--u)); bottom: calc(var(--dock-h, 0px) + 16 * var(--u)); z-index: 4; display: flex; align-items: center; gap: calc(6 * var(--cu)); width: calc(150 * var(--cu)); min-height: calc(42 * var(--cu)); padding: calc(5 * var(--cu)) calc(6 * var(--cu)); background: linear-gradient(160deg, #8894aa55, #141a265c); border: 1px solid #ffffff55; border-bottom-color: #ffffff16; border-radius: calc(9 * var(--cu)); box-shadow: 0 calc(6 * var(--cu)) calc(14 * var(--cu)) #0003, 0 calc(11 * var(--cu)) calc(16 * var(--cu)) calc(-12 * var(--cu)) #a8ccff88; -webkit-backdrop-filter: blur(calc(18 * var(--cu))) saturate(1.2); backdrop-filter: blur(calc(18 * var(--cu))) saturate(1.2); color: #fff; text-align: left; text-shadow: 0 var(--cu) calc(4 * var(--cu)) #0009; pointer-events: none; animation: fade-in 400ms var(--swap-ease) both; }
+.next-song { position: absolute; right: calc(16 * var(--u)); bottom: calc(16 * var(--u)); z-index: 4; display: flex; align-items: center; gap: calc(6 * var(--cu)); width: calc(150 * var(--cu)); min-height: calc(42 * var(--cu)); padding: calc(5 * var(--cu)) calc(6 * var(--cu)); background: linear-gradient(160deg, #8894aa55, #141a265c); border: 1px solid #ffffff55; border-bottom-color: #ffffff16; border-radius: calc(9 * var(--cu)); box-shadow: 0 calc(6 * var(--cu)) calc(14 * var(--cu)) #0003, 0 calc(11 * var(--cu)) calc(16 * var(--cu)) calc(-12 * var(--cu)) #a8ccff88; -webkit-backdrop-filter: blur(calc(18 * var(--cu))) saturate(1.2); backdrop-filter: blur(calc(18 * var(--cu))) saturate(1.2); color: #fff; text-align: left; text-shadow: 0 var(--cu) calc(4 * var(--cu)) #0009; pointer-events: none; animation: fade-in 400ms var(--swap-ease) both; }
 .next-song.leaving { animation: next-song-out 300ms var(--swap-ease) both; }
 .next-song { overflow: hidden; }
 .next-song small .next-song-time { display: inline; font-variant-numeric: tabular-nums; letter-spacing: 0; font-weight: 500; }
 .next-song-progress { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: calc(2 * var(--cu)); background: #f5f2eccc; transform-origin: 0 50%; transition: transform 100ms linear; }
 .next-song::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(2 * var(--cu)); background: #ffffff26; }
 @keyframes next-song-out { to { opacity: 0; } }
+/* The bottom bar's buttons reach the corner (narrow screens): the card stands above the bar instead (App.tsx useDockHeight). */
+.screen[data-dock-corner="busy"] .next-song { bottom: calc(var(--dock-h, 0px) + 16 * var(--u)); }
+/* A «Mine oppsett» clock bottom right stands above the bar: the card above it (as before). */
 .screen[data-clock="br"] .next-song { bottom: calc(var(--dock-h, 0px) + 72 * var(--u)); }
 .next-song img, .next-song-cover { flex: none; width: calc(28 * var(--cu)); height: calc(28 * var(--cu)); border-radius: calc(5 * var(--cu)); }
 .next-song img { object-fit: cover; }

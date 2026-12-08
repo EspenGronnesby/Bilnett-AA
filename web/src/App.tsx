@@ -474,7 +474,11 @@ function useZoneHeight() {
   }, [])
 }
 
-/** The bottom bar's height as --dock-h on .screen (its parent), so every layout keeps that room free. */
+/**
+ * The bottom bar's height as --dock-h on .screen (its parent), so every layout keeps that room free.
+ * Also whether its buttons reach the bottom-right corner (data-dock-corner): only then does the «NESTE» card
+ * stand above the bar; otherwise it sits low in the corner, as in the app (Espen 2026-12-07: «plassert veldig feil»).
+ */
 function useDockHeight() {
   const observer = useRef<ResizeObserver | null>(null)
   return useCallback((dock: HTMLElement | null) => {
@@ -482,8 +486,18 @@ function useDockHeight() {
     observer.current = null
     const screen = dock?.parentElement
     if (!dock || !screen) return
-    observer.current = new ResizeObserver(() => screen.style.setProperty('--dock-h', `${dock.offsetHeight}px`))
+    const measure = () => {
+      screen.style.setProperty('--dock-h', `${dock.offsetHeight}px`)
+      const root = getComputedStyle(document.documentElement)
+      const u = parseFloat(root.getPropertyValue('--u')) || 1, cu = parseFloat(root.getPropertyValue('--cu')) || 1
+      const right = Math.max(0, ...[...dock.querySelectorAll('button, input, select, a')]
+        .map(e => e.getBoundingClientRect()).filter(r => r.width > 0).map(r => r.right))
+      const cardLeft = screen.clientWidth - 16 * u - 150 * cu - 12 * u   // the card's left edge, with a little air
+      screen.dataset.dockCorner = right > cardLeft ? 'busy' : 'free'
+    }
+    observer.current = new ResizeObserver(measure)
     observer.current.observe(dock)
+    observer.current.observe(screen)
   }, [])
 }
 
