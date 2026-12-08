@@ -76,11 +76,41 @@ body {
 .backdrop-art.outgoing { animation: artwork-backdrop-out var(--swap-wide-ms) var(--swap-ease) both; }
 @keyframes artwork-backdrop-out { to { opacity: 0; } }
 @keyframes ken-burns {
-  0%    { transform: translate(3%, 0) scale(1.2); }
-  25%   { transform: translate(0, 3%) scale(1.24); }
-  50%   { transform: translate(-3%, 0) scale(1.2); }
-  75%   { transform: translate(0, -3%) scale(1.16); }
-  100%  { transform: translate(3%, 0) scale(1.2); }
+  /* 32 points on the app's circle: translate 3 %·(cos t, sin t), scale 1.2 + .04·sin t. Many points, so the drift
+     never turns sharply (4 points made it change direction with a jerk every 8 s, Espen 2026-12-09). */
+  0% { transform: translate(3%, 0%) scale(1.2); }
+  3.125% { transform: translate(2.942%, 0.585%) scale(1.2078); }
+  6.25% { transform: translate(2.772%, 1.148%) scale(1.2153); }
+  9.375% { transform: translate(2.494%, 1.667%) scale(1.2222); }
+  12.5% { transform: translate(2.121%, 2.121%) scale(1.2283); }
+  15.625% { transform: translate(1.667%, 2.494%) scale(1.2333); }
+  18.75% { transform: translate(1.148%, 2.772%) scale(1.237); }
+  21.875% { transform: translate(0.585%, 2.942%) scale(1.2392); }
+  25% { transform: translate(0%, 3%) scale(1.24); }
+  28.125% { transform: translate(-0.585%, 2.942%) scale(1.2392); }
+  31.25% { transform: translate(-1.148%, 2.772%) scale(1.237); }
+  34.375% { transform: translate(-1.667%, 2.494%) scale(1.2333); }
+  37.5% { transform: translate(-2.121%, 2.121%) scale(1.2283); }
+  40.625% { transform: translate(-2.494%, 1.667%) scale(1.2222); }
+  43.75% { transform: translate(-2.772%, 1.148%) scale(1.2153); }
+  46.875% { transform: translate(-2.942%, 0.585%) scale(1.2078); }
+  50% { transform: translate(-3%, 0%) scale(1.2); }
+  53.125% { transform: translate(-2.942%, -0.585%) scale(1.1922); }
+  56.25% { transform: translate(-2.772%, -1.148%) scale(1.1847); }
+  59.375% { transform: translate(-2.494%, -1.667%) scale(1.1778); }
+  62.5% { transform: translate(-2.121%, -2.121%) scale(1.1717); }
+  65.625% { transform: translate(-1.667%, -2.494%) scale(1.1667); }
+  68.75% { transform: translate(-1.148%, -2.772%) scale(1.163); }
+  71.875% { transform: translate(-0.585%, -2.942%) scale(1.1608); }
+  75% { transform: translate(0%, -3%) scale(1.16); }
+  78.125% { transform: translate(0.585%, -2.942%) scale(1.1608); }
+  81.25% { transform: translate(1.148%, -2.772%) scale(1.163); }
+  84.375% { transform: translate(1.667%, -2.494%) scale(1.1667); }
+  87.5% { transform: translate(2.121%, -2.121%) scale(1.1717); }
+  90.625% { transform: translate(2.494%, -1.667%) scale(1.1778); }
+  93.75% { transform: translate(2.772%, -1.148%) scale(1.1847); }
+  96.875% { transform: translate(2.942%, -0.585%) scale(1.1922); }
+  100% { transform: translate(3%, 0%) scale(1.2); }
 }
 /* Dark toning over the cover so cover, text and buttons stay on top. */
 /* --dim («Mørkere bakgrunn», 1 = original) scales the darkening behind the text; never fully black. */
@@ -556,9 +586,9 @@ button.chip:active, .chip.sync button:active { transform: scale(0.97); }
 
 /* ---------- Party ---------- */
 .party-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* In Party the canvas draws the lights and the vignette; the blurred cover drifts a little faster, still calm. */
+/* In Party the canvas draws the lights and the vignette. The cover keeps its 32 s drift, as in the app:
+   a different speed in Party made it jump when Party was switched on or off. */
 .backdrop.party .lights, .backdrop.party::after { display: none; }
-.backdrop.party img { animation-duration: 24s; }
 .party-grain { position: absolute; inset: 0; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay; background-repeat: repeat; }
 
 /* The cover with its aura and glow (the app's ReactiveCover). Its own stacking context: the numbers below

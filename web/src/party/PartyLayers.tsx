@@ -30,7 +30,9 @@ export function PartyScene({ party, palette, hasCover }: { party: Party; palette
     const e = party.engine
     const hard = hardPalette(pal.current.palette, !pal.current.hasCover, e.warmth)
     const cycle = e.backlightCycleS * 1000
-    const t = ((now % cycle) / cycle) * Math.PI * 2 // one slow round of the lights, in the aura's calm tempo
+    // One slow round of the lights per cycle, in the aura's calm tempo. Wrapped every 10 rounds, not every round:
+    // the lights move up and down with sin(1.3·t), so a wrap after one round made them jump back (Espen 2026-12-09).
+    const t = ((now % (cycle * 10)) / cycle) * Math.PI * 2
     drawPartyBackground(c.getContext('2d')!, c.width, c.height, e, pal.current.palette, hard, pal.current.hasCover, t, party.calm)
     // Colour grade on the blurred cover (muted in calm parts, vivid on the drop), as the app's gradeFilter.
     // Re-blurring a full-screen image is costly: only in 20 steps, and only when the step changes.

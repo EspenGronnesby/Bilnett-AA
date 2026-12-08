@@ -21,11 +21,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -1776,14 +1773,23 @@ class RaveActivity : ComponentActivity() {
         }
         // Drop look 2: the colours rotate (one step per phrase), like an LD switching palettes.
         val showPalette = if (dropLook == 2 && hardPalette.size > 1) hardPalette.drop(1) + hardPalette.take(1) else hardPalette
-        val transition = rememberInfiniteTransition(label = "drift")
         val lightCycleMillis = if (hardstyleOn) (BACKLIGHT_CYCLE_S * 1000f).toInt() else 32_000
-        val t by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = (2 * PI).toFloat(),
-            animationSpec = infiniteRepeatable(tween(lightCycleMillis, easing = LinearEasing)),
-            label = "t"
-        )
+        // Drift time: one round of 2π per light cycle. It keeps running instead of restarting at 0 every round:
+        // the lights move up and down with sin(1.3·t), and a restart made them jump back every 32 s
+        // (Espen 2026-12-09: «hakker plutselig tilbake»). Wrapped only after 10 rounds, where 1.3·t is whole too (13 rounds).
+        var t by remember { mutableFloatStateOf(0f) }
+        LaunchedEffect(lightCycleMillis) {
+            var last = 0L
+            while (true) {
+                withFrameNanos { now ->
+                    if (last != 0L && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                        val dt = ((now - last) / 1_000_000f).coerceAtMost(100f)   // a paused screen never jumps ahead
+                        t = (t + dt / lightCycleMillis * (2 * PI).toFloat()) % (20 * PI).toFloat()
+                    }
+                    last = now
+                }
+            }
+        }
 
         var synthetic by remember { mutableFloatStateOf(0f) }
         LaunchedEffect(Unit) {
