@@ -38,6 +38,24 @@ Ikke testet i bil ennå: om bilens volumknapp påvirker telefonens medievolum.
 logger fasit mot sin egen gjetning. Les `.claude/docs/party-analyse.md` før du rører
 sangstruktur, drop-deteksjon eller sjangerregler. Planen for sjangre: `~/.claude/plans/jeg-har-lagt-mere-happy-sunset.md`.
 
+## Sangkart-deling og «Lag din egen Rave» (2026-12-09)
+
+Sangkartene deles mellom Espens enheter gjennom `web/api/sangkart.ts` (Vercel Blob `rave-sangkart`). Boka låses på enheten
+(AES-GCM), serveren kan aldri lese den. Plan og status: `~/.claude/plans/rave-for-alle.md`.
+
+- **Koder:** `rave1.<låsnøkkel>.<id>.<rolle d|a>.<signatur>`. Signeringshemmeligheten (`RAVE_SYNC_SECRET`) og Mac-ens koder ligger
+  i macOS nøkkelring (tjeneste `rave-sangkart`); `tools/party-analyse/kobling.mjs` lager, lister og stenger (`steng <id>`).
+- **Ny enhet med QR/lenke:** en nettleser med administratorkode (rolle `a`) → ⚙️ Deling → «Legg til enhet». Lenken
+  `…/#koble=<låsnøkkel>.<invitasjon>` gjelder 15 min og én gang. På Android: «Åpne i Rave-appen» (`KobleActivity`, spør alltid).
+  Appen lagrer koden + serveradressen i `no_backup/rave-sync.txt` (linje 2 = server; mangler den: Espens server).
+- **Espens oppsett nå:** Mac-nettleseren har administratorkoden. Telefonen er koblet med QR (`enhet-8ce37d`). Windows bruker
+  fortsatt en rave1-kode fra `kobling.mjs ny`. Stengt: `windows-46f34d`, `telefon-e19ca5`.
+- **Andre kan lage sin egen Rave:** README → «Lag din egen Rave» (Deploy-knapp, krever Spotify Premium + GitHub + Vercel).
+  Prøvd 2026-12-09 med en testkopi (slettet etterpå): Blob lages av knappen (ny OIDC-kobling, `BLOB_STORE_ID`), API 8/8.
+  Ikke prøvd: «Start deling» med ekte Spotify-nøkkel.
+- **Tester:** `npm --prefix web run test:sangkart` (lokalt, falskt lager, 28/28). Ekte mot utrulling: `tools/party-analyse/sangkart_api_test.mjs`.
+- Hemmeligheter skrives aldri inn i felter av Claude og vises aldri; Espen limer inn selv (`pbcopy`/`pbpaste`).
+
 ## Når Espen sier «analyser» (eller «tren appen», «se på rapporten»)
 
 Da mener han Party-analysen av sangene han har spilt. **Telefonen trenger ikke være koblet til.**
