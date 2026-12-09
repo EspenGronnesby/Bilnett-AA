@@ -159,7 +159,8 @@ web/                       # Rave-nettsiden (Vite/React, https://rave-espen.verc
 | `volumeGain`, `loudness`, `loudRamp`, `maxVolumeBoost` | `rave-core/…/Volume.kt` | Telefonvolum → styrke (rolig lavt, ekstra fra 70 %, «tar av» 90–100 %) |
 | Auraen (form, utslag, «åpner seg», farger, glød) | `rave-core/…/OrbGeometry.kt` | Tallene; appen (`PartyAura`) og nettsiden (`drawOrb`) tegner bare |
 | Lysstøv, lysbølger, nordlysskjær, snare-glød | `rave-core/…/FestivalShow.kt` (`DUST_*`, `WAVE_*`, `HALO_*`, `EDGE_*`) | Bølger kun i drop, ≥ 400 ms mellom, når `bass > .72 && grit > .35` |
-| Risting | `FestivalShow.kt` (`SHAKE_*`) | Kun i drop, kun på `heavy` |
+| Risting | `FestivalShow.kt` (`SHAKE_*`, `shakeHit`) | Kun i drop, kun på `heavy`, **bare på slaget fra taktklokka** (aldri rått kick), maks `SHAKE_MAX_DP` |
+| Lav / Middels / Høy | `rave-core/…/PartySettings.kt` (`PartyLevel`) | Hvert nivå: 8 `PartyFx`-tall + `motion` (hvor mye alt beveger seg), `reach` (auraens tak), `floor` (følsomhet). Gamle lagrede tall oppgraderes (`PartyLevel.upgrade`) |
 | Strobe, blink | `RaveActivity.kt` (bakgrunns-Canvas) | Strobe fra 85 % volum + heavy kick (urørt i aura-ombyggingen) |
 
 Terskler er kvalifiserte gjetninger, ikke målt — juster etter Espens tilbakemelding.
@@ -173,6 +174,12 @@ Appen og nettsiden leser de samme tallene fra kjernen: juster ett sted, kjør `s
 - **Ingen bevegelse Espen ikke har bedt om.** Coveret skal ikke vugge/vippe fra side til side
   (reggae-sway fjernet 2026-11-18), ingen spinning/spiral, knapper og tekst står stille.
   Nye bevegelser av cover/scene: spør først.
+- **Party-effekter = Lav / Middels / Høy** (2026-12-09), ingen glidebrytere og ingen Styrke-innstilling. Nivåene skal være
+  **langt fra hverandre**, og toppene lave («alt er for mye»). Endrer du tall: behold store sprang og sjekk at alle nivåer har synlig aura.
+- **Drop-effekter bare for EDM og hardstyle** (`Genre.hasDrops`): drop-treff, strobe, risting, «tar av». Rap/pop/rock aldri.
+- **Ikonet** (2026-12-09): lydstolper i en bølge med ringer, på svart. Lages av `tools/ikon/lag_ikon.py` + `png.mjs` for både
+  app og nettside; ikke rediger ikonfilene for hånd. Endres ikonet: bump `?v=` i `web/public/manifest.webmanifest` og `web/index.html`.
+- **Nettsiden er installerbar** (PWA) på rave-espen.vercel.app. Kort adresse (vibsa) ble prøvd og fjernet: ny adresse = ny innlogging og ny kobling.
 - **Party-auraen skal være en aura** (2026-11-20): fylt, glødende lys i coverfargene, halo/engel/nordlys,
   ikke aggressiv, ingen tynne streker. Kanten viser lydspekteret (bass øverst). Strobe og hvite blink
   skal ikke endres uten å spørre.
