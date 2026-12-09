@@ -49,7 +49,7 @@ Knappen lager en kopi av koden i din GitHub. Kopien oppdateres ikke av seg selv 
 1. **Spotify-nøkkel.** Gå til [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) → *Create app*.
    Velg *Web API*. Skriv `https://example.com/callback` som Redirect URI foreløpig (den byttes i steg 4). Kopier *Client ID*.
 2. **Hemmelighet til delingen.** Minst 32 tilfeldige tegn. Lag den i passordbehandleren din, eller åpne
-   [rave-espen.vercel.app/#hemmelighet](https://rave-espen.vercel.app/#hemmelighet) og trykk *Kopier* (den lages i nettleseren
+   [vibsa.vercel.app/#hemmelighet](https://vibsa.vercel.app/#hemmelighet) og trykk *Kopier* (den lages i nettleseren
    din og sendes ingen steder). Ta vare på den.
 3. **Trykk knappen** og fyll inn de to verdiene:
 
