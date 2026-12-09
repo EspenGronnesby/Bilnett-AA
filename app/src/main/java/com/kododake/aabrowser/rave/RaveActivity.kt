@@ -699,7 +699,10 @@ class RaveActivity : ComponentActivity() {
         look.koko?.let { showKoko = it; try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("koko", it).apply() } catch (_: Exception) { } }
         // Har oppsettet Party-effekter, gjelder de alle (de som mangler, blir standard), som på nettsiden.
         look.partyFx?.let { fx -> PartyFx.entries.forEach { setPartyFx(it, it.clamp(fx[it.key] ?: it.default), save = true) } }
+        upgradePartyLevel()
     }
+    /** Et nivå lagret med de gamle, sterkere tallene (før 2026-12-09) får de nye tallene for samme nivå. */
+    private fun upgradePartyLevel() { PartyLevel.upgrade { partyFx[it] }?.let { setPartyLevel(it) } }
     private fun currentLook() = PresetLook(lyricsStyle.name.lowercase(), lyricsGlass, showLyrics, videoOn, dimPct, showKoko,
         PartyFx.entries.associate { it.key to partyFx[it] })
     private fun readPresetLibrary(): org.json.JSONObject = try {
@@ -940,6 +943,7 @@ class RaveActivity : ComponentActivity() {
         try {
             val prefs = getSharedPreferences("rave", MODE_PRIVATE)
             PartyFx.entries.forEach { partyFx[it] = prefs.getFloat("party_${it.key}", it.default) }
+            upgradePartyLevel()
             auraSharpShown = partyFx.auraSharp
         } catch (_: Exception) { partyFx.reset() }
         try {

@@ -23,13 +23,13 @@ enum class PartyFx(val key: String, val min: Float, val max: Float, val log: Boo
     /** Hvor ofte det kan komme en ny bølge: minste avstand er [RIPPLE_MIN_GAP_MS] delt på dette (0,5 = dobbelt så lenge). */
     WAVE_OFTEN("bolger_ofte", .5f, 2f, true),
     /** Risting: ganger dyttet og vridningen. 0 = ingen risting. */
-    SHAKE("risting", 0f, 2f, false),
+    SHAKE("risting", 0f, 2f, false, default = .3f),
     /** Strobe: ganger styrken. 0 = av (og bruker da ikke av blinkbudsjettet). */
-    STROBE("strobe", 0f, 2f, false),
+    STROBE("strobe", 0f, 2f, false, default = 0f),
     /** Hvite blink (heavy-blink og drop-treffet): ganger styrken. 0 = av (bruker da ikke av blinkbudsjettet). */
-    FLASHES("blink", 0f, 2f, false),
+    FLASHES("blink", 0f, 2f, false, default = .3f),
     /** Auraens utslag (2026-11-26): ganges med bulenes størrelse, også bunnen ([OrbGeometry.auraSize]). */
-    AURA_SIZE("aura_utslag", .5f, AURA_SIZE_REACH_MAX, false),
+    AURA_SIZE("aura_utslag", .5f, AURA_SIZE_REACH_MAX, false, default = .7f),
     /** Auraens skarphet: 0 = myk og tåkete med mye glød, 2 = klar og spiss med lite tåke ([auraSharp]). */
     AURA_SHARP("aura_skarphet", 0f, 2f, false);
 
@@ -56,14 +56,16 @@ enum class PartyFx(val key: String, val min: Float, val max: Float, val log: Boo
 
 /**
  * Party-nivå (Espen 2026-12-09): tre valg i stedet for åtte glidebrytere, likt i appen og på nettsiden.
- * Middels = slik Party alltid har sett ut ([PartyFx.default]). Lav: ingen strobe, mindre risting og blink. Høy: mer av alt.
+ * Middels = [PartyFx.default]. Lav: ingen strobe, mindre risting og blink. Høy: mer av alt, med lysbølger.
+ * 2026-12-09 (Espen: «alt er for mye», «Lav kunne vært Høy» på rap): Høy ≈ den første Lav + svake bølger og litt strobe,
+ * Middels og Lav enda roligere, uten strobe.
  * Nivået lagres som de åtte tallene (appen «party_<key>», nettsiden `partyFx`, Mine oppsett `look.partyFx`).
  */
 enum class PartyLevel(val key: String, val label: String, private val values: Map<PartyFx, Float>) {
-    LOW("lav", "Lav", mapOf(PartyFx.SHAKE to .5f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .5f, PartyFx.AURA_SIZE to .8f)),
+    LOW("lav", "Lav", mapOf(PartyFx.SHAKE to .1f, PartyFx.FLASHES to .1f, PartyFx.AURA_SIZE to .6f)),
     MEDIUM("middels", "Middels", emptyMap()),
-    HIGH("hoy", "Høy", mapOf(PartyFx.WAVE_STRENGTH to 1f, PartyFx.WAVE_WIDTH to 1.3f, PartyFx.WAVE_OFTEN to 1.5f, PartyFx.SHAKE to 1.5f,
-        PartyFx.STROBE to 1.6f, PartyFx.FLASHES to 1.4f, PartyFx.AURA_SIZE to 1.3f, PartyFx.AURA_SHARP to 1.2f));
+    HIGH("hoy", "Høy", mapOf(PartyFx.WAVE_STRENGTH to .4f, PartyFx.SHAKE to .5f, PartyFx.STROBE to .3f, PartyFx.FLASHES to .5f,
+        PartyFx.AURA_SIZE to .85f));
 
     /** Tallet dette nivået gir [fx]. */
     fun value(fx: PartyFx): Float = fx.clamp(values[fx] ?: fx.default)
@@ -73,6 +75,24 @@ enum class PartyLevel(val key: String, val label: String, private val values: Ma
         /** Nivået [get] tilsvarer, eller null (egne tall fra glidebryterne før 2026-12-09). */
         fun matching(get: (PartyFx) -> Float): PartyLevel? =
             entries.firstOrNull { l -> PartyFx.entries.all { abs(get(it) - l.value(it)) < .001f } }
+
+        /** Tallene nivåene hadde før de ble skrudd ned (2026-12-09), som de står lagret hos Espen og i oppsett. */
+        private val FIRST: Map<PartyLevel, Map<PartyFx, Float>> = mapOf(
+            LOW to mapOf(PartyFx.WAVE_STRENGTH to 0f, PartyFx.SHAKE to .5f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .5f, PartyFx.AURA_SIZE to .8f),
+            MEDIUM to mapOf(PartyFx.WAVE_STRENGTH to 0f),
+            HIGH to mapOf(PartyFx.WAVE_STRENGTH to 1f, PartyFx.WAVE_WIDTH to 1.3f, PartyFx.WAVE_OFTEN to 1.5f, PartyFx.SHAKE to 1.5f,
+                PartyFx.STROBE to 1.6f, PartyFx.FLASHES to 1.4f, PartyFx.AURA_SIZE to 1.3f, PartyFx.AURA_SHARP to 1.2f))
+
+        /**
+         * Står [get] på et nivå med de gamle tallene, gir den nivået (så det kan settes på nytt med de nye tallene).
+         * Null når tallene allerede er et nåværende nivå, eller egne tall.
+         */
+        fun upgrade(get: (PartyFx) -> Float): PartyLevel? {
+            if (matching(get) != null) return null
+            return entries.firstOrNull { l -> PartyFx.entries.all { abs(get(it) - (FIRST.getValue(l)[it] ?: 1f)) < .001f } }
+        }
+        /** Det gamle tallet nivået [level] hadde for [fx] (til nettsiden). */
+        fun firstValue(level: PartyLevel, fx: PartyFx): Float = FIRST.getValue(level)[fx] ?: 1f
     }
 }
 
@@ -95,7 +115,8 @@ class PartySettings {
     operator fun set(fx: PartyFx, value: Float) { values[fx.ordinal] = fx.clamp(value) }
     fun reset() { PartyFx.entries.forEach { values[it.ordinal] = it.default } }
     /** Alt står på standard. */
-    val isDefault: Boolean get() = PartyFx.entries.all { values[it.ordinal] == it.default }
+    // Med slingring: i JS er FloatArray en Float32Array, så .85f blir lagret som 0.8500000238…
+    val isDefault: Boolean get() = PartyFx.entries.all { abs(values[it.ordinal] - it.default) < .001f }
 
     /** Lysbølgenes sterkeste lys (før: [WAVE_ALPHA]). */
     val waveAlpha: Float get() = WAVE_ALPHA * this[PartyFx.WAVE_STRENGTH]

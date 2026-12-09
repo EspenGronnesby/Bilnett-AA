@@ -10,8 +10,11 @@ class PartySettingsTest {
     fun defaultsGiveTheSameNumbersAsBefore() {
         val s = PartySettings()
         assertTrue(s.isDefault)
-        // Everything at 1× (as before), except the light waves: off by default since 2026-11-26.
-        PartyFx.entries.forEach { assertEquals(if (it == PartyFx.WAVE_STRENGTH) 0f else 1f, s[it], it.name) }
+        // Standard = Party-nivå Middels. Skrudd ned 2026-12-09 («alt er for mye»): risting .3, ingen strobe, blink .3, aura .7.
+        PartyFx.entries.forEach { assertEquals(PartyLevel.MEDIUM.value(it), s[it], .001f, it.name) }
+        val expected = mapOf(PartyFx.WAVE_STRENGTH to 0f, PartyFx.SHAKE to .3f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .3f, PartyFx.AURA_SIZE to .7f)
+        PartyFx.entries.forEach { assertEquals(expected[it] ?: 1f, it.default, .001f, it.name) }
+        s[PartyFx.SHAKE] = 1f; s[PartyFx.STROBE] = 1f; s[PartyFx.FLASHES] = 1f
         assertEquals(0f, s.waveAlpha)
         s[PartyFx.WAVE_STRENGTH] = 1f
         assertEquals(WAVE_ALPHA, s.waveAlpha)
@@ -31,7 +34,7 @@ class PartySettingsTest {
         s[PartyFx.WAVE_WIDTH] = 0f; assertEquals(.5f, s[PartyFx.WAVE_WIDTH])
         s[PartyFx.WAVE_WIDTH] = 9f; assertEquals(2f, s[PartyFx.WAVE_WIDTH])
         s[PartyFx.WAVE_OFTEN] = .1f; assertEquals(.5f, s[PartyFx.WAVE_OFTEN])
-        s[PartyFx.SHAKE] = Float.NaN; assertEquals(1f, s[PartyFx.SHAKE])
+        s[PartyFx.SHAKE] = Float.NaN; assertEquals(PartyFx.SHAKE.default, s[PartyFx.SHAKE], .001f)
         s[PartyFx.STROBE] = 0f; assertEquals(0f, s.strobe)
         s[PartyFx.FLASHES] = 2.5f; assertEquals(2f, s.flashes)
         assertTrue(!s.isDefault)
@@ -79,7 +82,7 @@ class PartySettingsTest {
 
     @Test fun partyLevelsMediumIsAsBeforeLowHasNoStrobeHighIsMore() {
         PartyFx.entries.forEach { assertEquals(it.default, PartyLevel.MEDIUM.value(it)) }
-        assertEquals(0f, PartyLevel.LOW.value(PartyFx.STROBE))
+        assertEquals(0f, PartyLevel.LOW.value(PartyFx.STROBE)); assertTrue(PartyLevel.HIGH.value(PartyFx.STROBE) > 0f)
         PartyFx.entries.forEach { fx ->
             assertTrue(PartyLevel.LOW.value(fx) <= fx.default + 1e-6f, "lav ${fx.key}")
             assertTrue(PartyLevel.HIGH.value(fx) >= fx.default - 1e-6f, "høy ${fx.key}")
@@ -87,5 +90,13 @@ class PartySettingsTest {
         }
         PartyLevel.entries.forEach { l -> assertEquals(l, PartyLevel.matching { l.value(it) }) }
         assertEquals(null, PartyLevel.matching { if (it == PartyFx.SHAKE) .7f else it.default })
+    }
+
+    @Test fun oldStrongerLevelsAreUpgradedToTheMilderOnes() {
+        PartyLevel.entries.forEach { l ->
+            assertEquals(l, PartyLevel.upgrade { PartyLevel.firstValue(l, it) })
+            assertEquals(null, PartyLevel.upgrade { l.value(it) })
+            PartyFx.entries.forEach { fx -> assertTrue(l.value(fx) <= PartyLevel.firstValue(l, fx) + 1e-6f, "${l.key} ${fx.key} er mildere") }
+        }
     }
 }

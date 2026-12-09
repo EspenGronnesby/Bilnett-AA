@@ -192,7 +192,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
     calm: reduceMotion,
     trainerAuto: settings.trainerAuto, trainerReaction: settings.trainerReaction,
   })
-  usePartyFx(party.engine, settings.partyFx)
+  usePartyFx(party.engine, settings.partyFx, partyFx => updateSettings({ partyFx }))
   const deviceType = now.device?.type ?? 'Computer'
   const offsetMs = settings.lyricsOffsets[deviceType] ?? 0
   const automaticLyricsOffset = useVocalStartSync(track?.id ?? null, lyrics, party, status === 'playing', now.positionMs, offsetMs)

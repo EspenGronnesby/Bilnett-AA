@@ -5,9 +5,15 @@ import type { WebPartyEngine } from '../core/generated/rave-core.mjs'
 // (PartySettings.kt, PartyLevel), som i appen. Middels = slik Party alltid har sett ut. Lagres som de åtte tallene
 // (`partyFx`), så Mine oppsett tar dem med som før.
 
-/** Gir de lagrede verdiene til motoren (mangler = standard). Virker fra neste bilde. */
-export function usePartyFx(engine: WebPartyEngine, values: Record<string, number>) {
+/** Gir de lagrede verdiene til motoren (mangler = standard). Virker fra neste bilde.
+ *  Står de på et nivå med de gamle, sterkere tallene (før 2026-12-09), byttes de til de nye for samme nivå. */
+export function usePartyFx(engine: WebPartyEngine, values: Record<string, number>, onChange: (values: Record<string, number>) => void) {
   useEffect(() => {
+    if (currentLevel(engine, values) === null) {
+      const old = engine.partyLevelKeys.find(level => engine.partyFxKeys.every(key =>
+        Math.abs((values[key] ?? engine.partyLevelFirstValue('middels', key)) - engine.partyLevelFirstValue(level, key)) < 1e-3))
+      if (old) { onChange(levelValues(engine, old)); return }
+    }
     for (const key of engine.partyFxKeys) engine.setPartyFx(key, values[key] ?? engine.partyFxDefault(key))
   }, [engine, values])
 }
