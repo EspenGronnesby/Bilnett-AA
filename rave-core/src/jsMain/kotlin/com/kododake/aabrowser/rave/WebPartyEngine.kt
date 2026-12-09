@@ -680,7 +680,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
         coverKick = easeCoverKick(coverKick, f.kick, dtS.toFloat())
         coverScale = coverPulseScale(breath, coverKick, f.heavy, volume, phaseLevel)
         // Espen's aura sliders (Party-innstillinger → Auraen), like the app.
-        orb.auraSize = fx.auraSize; orb.auraFloor = fx.auraFloor; orb.auraSharpness = fx.auraSharp
+        orb.auraSize = fx.auraSize; orb.auraFloor = fx.auraFloor; orb.auraReach = fx.auraReach; orb.auraSharpness = fx.auraSharp
         orb.update(dtS.toFloat(), playing, orbBands, audio.readDisplay(orbBands), orbSide, orbRadius, coverScale,
             phaseLevel, spike, volume, f.heavy, f.kick, clockKick)
 

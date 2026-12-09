@@ -1777,7 +1777,7 @@ class RaveActivity : ComponentActivity() {
                     if (orbTrack != trackIdentity) { orbTrack = trackIdentity; orb.newSong() }   // dims softly, never blinks off
                     orb.source = if (micMode) OrbSource.PCM else OrbSource.VISUALIZER
                     // Espen's aura sliders (Party-innstillinger → Auraen), read every frame.
-                    orb.auraSize = partyFx.auraSize; orb.auraFloor = partyFx.auraFloor; orb.auraSharpness = partyFx.auraSharp
+                    orb.auraSize = partyFx.auraSize; orb.auraFloor = partyFx.auraFloor; orb.auraReach = partyFx.auraReach; orb.auraSharpness = partyFx.auraSharp
                     orbCoverKick = easeCoverKick(orbCoverKick, displayedFrame.kick, dt)
                     orbCoverScale = coverPulseScale(breath, orbCoverKick, displayedFrame.heavy, volume, phaseLevel)
                     orb.update(dt, playing, orbBands, hardstyleAudio.readDisplay(orbBands), orbSidePx, orbRadiusPx, orbCoverScale,

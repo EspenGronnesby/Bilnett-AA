@@ -71,8 +71,9 @@ enum class PartyLevel(
      */
     val motion: Float,
     /**
-     * Ganges med auraens utslag ([PartyFx.AURA_SIZE]), også taket for hvor langt den når (Espen 2026-12-09: «maksgrensen
-     * skal gå betraktelig ned fra Høy til Middels til Lav»). Utslag × reach: Høy .85, Middels .39, Lav .21.
+     * Ganges bare med taket for hvor langt auraen når ([OrbGeometry.auraReach]), ikke med bulene (Espen 2026-12-09: «maksgrensen
+     * skal gå betraktelig ned fra Høy til Middels til Lav»). Taket utenfor coveret: Høy .16, Middels .09, Lav .05 × coverbredden.
+     * (Ganget med bulene også ble Middels nesten borte: «nå er jo ingen aura».)
      */
     val reach: Float,
     /**
@@ -83,8 +84,8 @@ enum class PartyLevel(
     private val values: Map<PartyFx, Float>,
 ) {
     // Espen 2026-12-09 (etter 3c57cbc): «Lav kan være Middels nå» → Middels = den Lav, ny Lav enda roligere.
-    LOW("lav", "Lav", 0f, .05f, .2f, .5f, mapOf(PartyFx.SHAKE to 0f, PartyFx.FLASHES to 0f, PartyFx.AURA_SIZE to .5f)),
-    MEDIUM("middels", "Middels", 0f, .15f, .35f, .35f, emptyMap()),
+    LOW("lav", "Lav", 0f, .4f, .67f, .35f, mapOf(PartyFx.SHAKE to 0f, PartyFx.FLASHES to 0f, PartyFx.AURA_SIZE to .5f)),
+    MEDIUM("middels", "Middels", 0f, .65f, .85f, .2f, emptyMap()),
     HIGH("hoy", "Høy", .4f, .88f, 1f, 0f, mapOf(PartyFx.WAVE_STRENGTH to .4f, PartyFx.SHAKE to .5f, PartyFx.STROBE to .3f, PartyFx.FLASHES to .5f,
         PartyFx.AURA_SIZE to .85f));
 
@@ -163,7 +164,9 @@ class PartySettings {
     /** Ganges med heavy-blink og drop-treffet; 0 = ingen hvite blink. */
     val flashes: Float get() = this[PartyFx.FLASHES]
     /** Auraens utslag og skarphet ([OrbGeometry.auraSize] / [OrbGeometry.auraSharpness]). */
-    val auraSize: Float get() = this[PartyFx.AURA_SIZE] * level.reach
+    val auraSize: Float get() = this[PartyFx.AURA_SIZE]
+    /** Taket for hvor langt auraen når, se [PartyLevel.reach]. */
+    val auraReach: Float get() = level.reach
     /** Hvor følsom auraen er, se [PartyLevel.floor]. */
     val auraFloor: Float get() = level.floor
     val auraSharp: Float get() = this[PartyFx.AURA_SHARP]

@@ -348,6 +348,8 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
     var auraSize = 1f
     /** Følsomhet (Party-nivå): båndnivå under dette gir ingen bule; resten skaleres til 0..1. 0 = som før. */
     var auraFloor = 0f
+    /** Party-nivå: ganges bare med taket ([reachPx]), ikke med bulene. 1 = som før. */
+    var auraReach = 1f
     /** Espens «Skarphet» (0..2): se [auraSharp]. 1 = som konstantene. */
     var auraSharpness = 1f
     private fun sharpOf(soft: Float, now: Float, crisp: Float) = auraSharp(soft, now, crisp, auraSharpness)
@@ -701,7 +703,8 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
         val gap = side * ORB_GAP
         val pumpPx = side * ORB_PUMP * pump * open * (ORB_PUMP_CALM + (1f - ORB_PUMP_CALM) * heavy)
         // Nothing reaches further than this beyond the resting gap.
-        val ceiling = max(side * ORB_REACH_MAX * min(sizeMul, AURA_SIZE_REACH_MAX) - gap, 0f)   // follows Utslag all the way
+        val reachMul = if (auraReach.isFinite()) auraReach.coerceIn(.1f, 1f) else 1f
+        val ceiling = max(side * ORB_REACH_MAX * min(sizeMul, AURA_SIZE_REACH_MAX) * reachMul - gap, 0f)   // follows Utslag all the way
         reachPx = gap + ceiling
         // The speed limit; a new cover size is taken at once (nothing to glide from).
         val resized = side != shapedSide

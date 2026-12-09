@@ -108,11 +108,16 @@ class PartySettingsTest {
         assertEquals(PartyLevel.MEDIUM.strength, s.strength)
         assertTrue(PartyLevel.LOW.strength <= PartyLevel.MEDIUM.strength && PartyLevel.MEDIUM.strength < PartyLevel.HIGH.strength)
         assertTrue(PartyLevel.HIGH.strength < .5f, "Høy under den gamle faste styrken")
-        assertTrue(PartyLevel.LOW.motion < PartyLevel.MEDIUM.motion / 2f && PartyLevel.HIGH.motion < 1f)
+        assertTrue(PartyLevel.LOW.motion < PartyLevel.MEDIUM.motion && PartyLevel.MEDIUM.motion < PartyLevel.HIGH.motion && PartyLevel.HIGH.motion < 1f)
         // Auraens tak: tydelig lavere for hvert steg ned.
-        val reach = PartyLevel.entries.associateWith { l -> PartyFx.entries.forEach { s[it] = l.value(it) }; s.auraSize }
-        assertTrue(reach.getValue(PartyLevel.MEDIUM) < .6f * reach.getValue(PartyLevel.HIGH))
-        assertTrue(reach.getValue(PartyLevel.LOW) < .6f * reach.getValue(PartyLevel.MEDIUM))
+        // Taket utenfor coveret (andel av coverbredden), og hvor kraftig bulene drives (bevegelse × utslag).
+        val ceiling = PartyLevel.entries.associateWith { l -> PartyFx.entries.forEach { s[it] = l.value(it) }; ORB_REACH_MAX * s.auraSize * s.auraReach - ORB_GAP }
+        val drive = PartyLevel.entries.associateWith { l -> PartyFx.entries.forEach { s[it] = l.value(it) }; s.motion * s.auraSize }
+        assertTrue(ceiling.getValue(PartyLevel.MEDIUM) < .6f * ceiling.getValue(PartyLevel.HIGH))
+        assertTrue(ceiling.getValue(PartyLevel.LOW) < .6f * ceiling.getValue(PartyLevel.MEDIUM))
+        // Men ingen nivå skal miste auraen («nå er jo ingen aura»).
+        assertTrue(ceiling.getValue(PartyLevel.LOW) > .04f && drive.getValue(PartyLevel.LOW) > .15f, "Lav: $ceiling $drive")
+        assertTrue(drive.getValue(PartyLevel.MEDIUM) > .35f)
         assertTrue(PartyLevel.LOW.floor > PartyLevel.MEDIUM.floor && PartyLevel.MEDIUM.floor > PartyLevel.HIGH.floor)
         assertEquals(0f, PartyLevel.HIGH.floor)
         assertTrue(maxVolumeBoost(1f) <= 1.15f + 1e-6f)
