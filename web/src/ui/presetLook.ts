@@ -41,8 +41,13 @@ export function cleanLook(raw: unknown): Look | undefined {
   return Object.keys(look).length ? look : undefined
 }
 
+/** rave-core PartyFx.default: lysbølgene er av som standard, resten 1×. */
+const PARTY_FX_DEFAULT = (key: string) => (key === 'bolger_styrke' ? 0 : 1)
+
 export function lookFromSettings(s: Settings): Look {
-  return { lyricsStyle: s.lyricsStyle, lyricsGlass: s.lyricsGlass, showLyrics: s.showLyrics, videoOn: s.videoOn, dim: s.dim, koko: s.koko, partyFx: { ...s.partyFx } }
+  // Alle åtte tallene (som appen), så et oppsett lagret på Middels ({}) også setter Middels igjen.
+  const partyFx = Object.fromEntries(PARTY_FX_KEYS.map(k => [k, s.partyFx[k] ?? PARTY_FX_DEFAULT(k)]))
+  return { lyricsStyle: s.lyricsStyle, lyricsGlass: s.lyricsGlass, showLyrics: s.showLyrics, videoOn: s.videoOn, dim: s.dim, koko: s.koko, partyFx }
 }
 
 /** Det et oppsett endrer i innstillingene (har det Party-effekter, gjelder de alle: de som mangler, blir standard). */

@@ -189,7 +189,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
     setEnabled: on => updateSettings({ party: on }),
     setSource: kind => updateSettings({ partySource: kind }),
     demoSound: demo,
-    calm: settings.noFlash || reduceMotion,
+    calm: reduceMotion,
     trainerAuto: settings.trainerAuto, trainerReaction: settings.trainerReaction,
   })
   usePartyFx(party.engine, settings.partyFx)
@@ -258,7 +258,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       {party.on && (settings.koko || demoParams?.has('koko')) && <Koko party={party} playing={status === 'playing'} volume={partyVolume} dp={dp} quick={!!demoParams?.has('koko')} />}
       {party.on && <PartyGrain />}
       {/* «NESTE» card in every mode (Espen 2026-12-02); the afterglow wash stays Party's. */}
-      <TrackChange now={now} color={css(accent)} party={party.on} energetic={party.engine.dropOn && !reduceMotion && !settings.noFlash} remoteQueue={!demo} />
+      <TrackChange now={now} color={css(accent)} party={party.on} energetic={party.engine.dropOn && !reduceMotion} remoteQueue={!demo} />
       {content}
       {flight.node}
       <PartyBanner party={party} />

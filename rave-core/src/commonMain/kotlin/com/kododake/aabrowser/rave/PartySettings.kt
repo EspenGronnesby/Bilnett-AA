@@ -54,6 +54,28 @@ enum class PartyFx(val key: String, val min: Float, val max: Float, val log: Boo
     }
 }
 
+/**
+ * Party-nivå (Espen 2026-12-09): tre valg i stedet for åtte glidebrytere, likt i appen og på nettsiden.
+ * Middels = slik Party alltid har sett ut ([PartyFx.default]). Lav: ingen strobe, mindre risting og blink. Høy: mer av alt.
+ * Nivået lagres som de åtte tallene (appen «party_<key>», nettsiden `partyFx`, Mine oppsett `look.partyFx`).
+ */
+enum class PartyLevel(val key: String, val label: String, private val values: Map<PartyFx, Float>) {
+    LOW("lav", "Lav", mapOf(PartyFx.SHAKE to .5f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .5f, PartyFx.AURA_SIZE to .8f)),
+    MEDIUM("middels", "Middels", emptyMap()),
+    HIGH("hoy", "Høy", mapOf(PartyFx.WAVE_STRENGTH to 1f, PartyFx.WAVE_WIDTH to 1.3f, PartyFx.WAVE_OFTEN to 1.5f, PartyFx.SHAKE to 1.5f,
+        PartyFx.STROBE to 1.6f, PartyFx.FLASHES to 1.4f, PartyFx.AURA_SIZE to 1.3f, PartyFx.AURA_SHARP to 1.2f));
+
+    /** Tallet dette nivået gir [fx]. */
+    fun value(fx: PartyFx): Float = fx.clamp(values[fx] ?: fx.default)
+
+    companion object {
+        fun of(key: String): PartyLevel? = entries.firstOrNull { it.key == key }
+        /** Nivået [get] tilsvarer, eller null (egne tall fra glidebryterne før 2026-12-09). */
+        fun matching(get: (PartyFx) -> Float): PartyLevel? =
+            entries.firstOrNull { l -> PartyFx.entries.all { abs(get(it) - l.value(it)) < .001f } }
+    }
+}
+
 /** Så nær midten av glidebryteren (andel) regnes som nøyaktig 1×, så «som før» er lett å treffe med fingeren. */
 const val PARTY_FX_SNAP = .03f
 

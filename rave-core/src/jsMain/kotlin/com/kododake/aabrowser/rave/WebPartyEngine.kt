@@ -135,6 +135,12 @@ class WebPartyEngine(fftSize: Int = 2048) {
     fun partyFx(key: String): Float = PartyFx.of(key)?.let { fx[it] } ?: 1f
     /** The value without a setting (1, but the light waves are off: 0). */
     fun partyFxDefault(key: String): Float = PartyFx.of(key)?.default ?: 1f
+    /** Party-nivåene (lav, middels, hoy) og navnene deres. */
+    val partyLevelKeys: Array<String> get() = PartyLevel.entries.map { it.key }.toTypedArray()
+    fun partyLevelLabel(level: String): String = PartyLevel.of(level)?.label ?: level
+    /** Tallet nivået [level] gir effekten [key]. */
+    fun partyLevelValue(level: String, key: String): Float =
+        PartyFx.of(key)?.let { fx -> PartyLevel.of(level)?.value(fx) ?: fx.default } ?: 1f
     fun resetPartyFx() = fx.reset()
     /** Glidebryterens plass 0..1 → verdi (midten = 1), og motsatt. */
     fun partyFxFromSlider(key: String, position: Float): Float = PartyFx.of(key)?.fromSlider(position) ?: 1f

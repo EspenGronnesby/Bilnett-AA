@@ -76,4 +76,16 @@ class PartySettingsTest {
         assertEquals("1,3×", partyFxText(1.26f))
         assertEquals("2×", partyFxText(2f))
     }
+
+    @Test fun partyLevelsMediumIsAsBeforeLowHasNoStrobeHighIsMore() {
+        PartyFx.entries.forEach { assertEquals(it.default, PartyLevel.MEDIUM.value(it)) }
+        assertEquals(0f, PartyLevel.LOW.value(PartyFx.STROBE))
+        PartyFx.entries.forEach { fx ->
+            assertTrue(PartyLevel.LOW.value(fx) <= fx.default + 1e-6f, "lav ${fx.key}")
+            assertTrue(PartyLevel.HIGH.value(fx) >= fx.default - 1e-6f, "høy ${fx.key}")
+            assertEquals(fx.clamp(PartyLevel.HIGH.value(fx)), PartyLevel.HIGH.value(fx))
+        }
+        PartyLevel.entries.forEach { l -> assertEquals(l, PartyLevel.matching { l.value(it) }) }
+        assertEquals(null, PartyLevel.matching { if (it == PartyFx.SHAKE) .7f else it.default })
+    }
 }

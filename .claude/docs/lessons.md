@@ -5,6 +5,58 @@
 
 ---
 
+### Chrome: fullskjerm og skjermdeling i samme klikk — fullskjerm først
+**Dato:** 2026-12-09
+**Kategori:** Web / Browser-API (Fullscreen, getDisplayMedia)
+**Berørte filer:** `web/src/ui/useFullscreen.ts`, `web/src/party/useParty.ts`
+
+**Problem:** Første klikk skulle åpne delingsdialogen (systemlyd til Party) og gå til fullskjerm. Delingen virket, men fullskjerm kom ikke på Windows Chrome.
+
+**Årsak:** Dialogen åpnet først. `requestFullscreen` kom etterpå og ble avvist. `requestFullscreen` bruker opp brukeraktiveringen (`navigator.userActivation.isActive` blir false), men `getDisplayMedia` krever den ikke i Chrome. Testet i Chromium: fullskjerm først → dialogen åpnes fortsatt.
+
+**Løsning:**
+- `requestFullscreen` kjøres FØR `getDisplayMedia`.
+- Fullskjerm-lytteren står på `window` (capture), Party-lytteren på `document` (capture). Capture på `window` kjører alltid før capture på `document`, uansett registreringsrekkefølge.
+- Shift/Tab/F-taster er ikke brukeraktivering. Ignorer taster med `e.key.length > 1` (unntatt Enter), ellers brukes «første tast»-forsøket opp uten effekt.
+
+**Forebygging:**
+- Kall `requestFullscreen` først i en klikk-handler, og deleger deretter andre dialoger.
+- Test med Playwright og falsk `getDisplayMedia` som logger `navigator.userActivation.isActive` og rekkefølgen.
+- Ikke regn med at tastetrykk gir brukeraktivering.
+
+**🟢 Enkelt forklart:** Chrome lar fullskjerm bare gå hvis det er et klikk nylig. Dialogen brukte opp klikket før fullskjermen fikk sjansen. Nå går fullskjermen først.
+
+---
+
+### Deling mellom enheter: web og app serialiserer JSON ulikt — sammenlign bare mot egen serialisering
+**Dato:** 2026-12-09
+**Kategori:** TypeScript / Kotlin (synk, JSON)
+**Berørte filer:** `web/src/party/presetMerge.ts`, `app/src/main/java/com/kododake/aabrowser/rave/party/PresetShare.kt`, `web/scripts/preset-merge-cases.json` (felles testtilfeller)
+
+**Problem:** Samme data ble serialisert ulikt på web (`JSON.stringify`) og app (`org.json`): nøkkelrekkefølge, tallformat og float-presisjon. Når tekst ble sammenlignet på tvers, trodde begge enheter at noe var endret, og de sendte i ring.
+
+**Årsak:** Sammenligning mellom to enheters tekst. Kotlin `Float` 0.3f blir 0.30000001192092896 i JSON.
+
+**Løsning:**
+- Hver enhet sammenligner bare mot sin EGEN serialisering.
+- «Endret her» = diff mot `known` (egen tekst fra forrige fletting). Editoren slipper å vite om delingen.
+- «Må sendes» = egen kanonisk tekst av resultatet ≠ egen kanonisk tekst av det hentede. Kanonisk = sortert på id.
+- Slettemerker ligger i synk-tilstanden, ikke i biblioteket (editorens `read()` ville filtrert dem bort).
+- Serverens klokke (`now`) brukes til tidsstempler.
+- Floats rundes før JSON.
+- Felles testtilfeller i `web/scripts/preset-merge-cases.json` kjøres av både node-test og JUnit. Hvert tilfelle sjekker også at en ny runde med svaret er stabil (ingen send, ingen endring).
+- Server: ny bok svarer med markør (`bok: 'oppsett'`). Klienten skriver aldri til en server uten markøren, fordi en gammel server ville lagt data i notatboka. Hver bok har egen AES-GCM AAD, så bøkene ikke kan byttes.
+
+**Forebygging:**
+- Sammenlign aldri serialisert tekst på tvers av plattformer. Bruk egen kanonisk form per enhet.
+- Rund floats før JSON.
+- Ny server-funksjon: klienten sjekker markøren før første skriving.
+- Test med felles JSON-tilfeller i alle klienter, og med en ny runde etter sammenslåing.
+
+**🟢 Enkelt forklart:** Web og telefon skrev samme data med litt ulik tekst, så de trodde hele tiden at det var noe nytt å sende. Nå sammenligner hver enhet bare med seg selv, og da stopper sendingen i ring.
+
+---
+
 ### Vercel: ETag blir svak (W/) — sammenlign alltid i sterk form
 **Dato:** 2026-12-07
 **Kategori:** Vercel / Blob (API-lagring med If-Match)

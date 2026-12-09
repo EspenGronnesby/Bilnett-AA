@@ -1,81 +1,48 @@
 import { useEffect } from 'react'
 import type { WebPartyEngine } from '../core/generated/rave-core.mjs'
 
-// «Party-innstillinger»: seks glidebrytere for lysbølger, risting, strobe og hvite blink. Tallene og
-// glidebryterens skala (midten = 1× = som før) står i rave-core (PartySettings.kt), som i appen.
-// Panelet ligger til høyre uten mørk bakgrunn, så man ser forskjellen på scenen mens man drar.
+// Party-nivå (Espen 2026-12-09): Lav / Middels / Høy i stedet for åtte glidebrytere. Tallene står i rave-core
+// (PartySettings.kt, PartyLevel), som i appen. Middels = slik Party alltid har sett ut. Lagres som de åtte tallene
+// (`partyFx`), så Mine oppsett tar dem med som før.
 
-const GROUPS: { title: string; rows: { key: string; label: string }[] }[] = [
-  { title: 'Lysbølger', rows: [
-    { key: 'bolger_styrke', label: 'Styrke' },
-    { key: 'bolger_bredde', label: 'Bredde' },
-    { key: 'bolger_ofte', label: 'Hvor ofte' },
-  ] },
-  { title: 'Risting og blink', rows: [
-    { key: 'risting', label: 'Risting' },
-    { key: 'strobe', label: 'Strobe' },
-    { key: 'blink', label: 'Hvite blink' },
-  ] },
-  // Auraen (2026-11-26): Utslag tar også bunnen; Skarphet tar jevning, kontrast og glød (mer skarphet = mindre tåke).
-  { title: 'Auraen', rows: [
-    { key: 'aura_utslag', label: 'Utslag' },
-    { key: 'aura_skarphet', label: 'Skarphet' },
-  ] },
-]
-/** Glidebryterens steg (0..STEPS); midten er STEPS / 2. */
-const STEPS = 1000
-
-/** Gir de lagrede verdiene til motoren (mangler = 1×). Virker fra neste bilde. */
+/** Gir de lagrede verdiene til motoren (mangler = standard). Virker fra neste bilde. */
 export function usePartyFx(engine: WebPartyEngine, values: Record<string, number>) {
   useEffect(() => {
     for (const key of engine.partyFxKeys) engine.setPartyFx(key, values[key] ?? engine.partyFxDefault(key))
   }, [engine, values])
 }
 
-export function PartyEffects({ engine, values, onChange }: {
+/** Tallene for et nivå (bare de som ikke er standard, så Middels = {}). */
+function levelValues(engine: WebPartyEngine, level: string): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const key of engine.partyFxKeys) {
+    const v = engine.partyLevelValue(level, key)
+    if (Math.abs(v - engine.partyFxDefault(key)) > 1e-3) out[key] = v
+  }
+  return out
+}
+
+/** Nivået de lagrede tallene tilsvarer, eller null (egne tall fra glidebryterne før). */
+function currentLevel(engine: WebPartyEngine, values: Record<string, number>): string | null {
+  return engine.partyLevelKeys.find(level => engine.partyFxKeys.every(key =>
+    Math.abs((values[key] ?? engine.partyFxDefault(key)) - engine.partyLevelValue(level, key)) < 1e-3)) ?? null
+}
+
+export function PartyLevelPicker({ engine, values, onChange }: {
   engine: WebPartyEngine
   values: Record<string, number>
   onChange: (values: Record<string, number>) => void
 }) {
-  const set = (key: string, value: number) => {
-    const next = { ...values }
-    if (value === 1) delete next[key]; else next[key] = value
-    onChange(next)
-  }
-
+  const now = currentLevel(engine, values)
   return (
-    <>
-        {GROUPS.map(group => (
-          <section className="group" key={group.title}>
-            <h3>{group.title}</h3>
-            <div className="card">
-              {group.rows.map((row, i) => {
-                const value = values[row.key] ?? engine.partyFxDefault(row.key)
-                return (
-                  <div key={row.key}>
-                    {i > 0 && <div className="divider" />}
-                    <label className="row slider fx-row">
-                      <span className="fx-label">{row.label}</span>
-                      <input type="range" min={0} max={STEPS} step={1} list="party-fx-middle" aria-label={`${group.title}: ${row.label}`}
-                        value={Math.round(engine.partyFxToSlider(row.key, value) * STEPS)}
-                        onChange={e => set(row.key, engine.partyFxFromSlider(row.key, Number(e.currentTarget.value) / STEPS))} />
-                      <span className="slider-value">{engine.partyFxText(value, row.key)}</span>
-                    </label>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
+    <div className="row">
+      <span className="grow">Effekter</span>
+      <div className="segmented" role="radiogroup" aria-label="Effekter">
+        {engine.partyLevelKeys.map(level => (
+          <button key={level} role="radio" aria-checked={now === level} className={now === level ? 'seg selected' : 'seg'}
+            onClick={() => onChange(levelValues(engine, level))}>{engine.partyLevelLabel(level)}</button>
         ))}
-        {/* Strek på midten: 1× = slik Party er uten innstillinger. */}
-        <datalist id="party-fx-middle"><option value={STEPS / 2} /></datalist>
-        <section className="group">
-          <div className="card">
-            <button className="row choice danger" disabled={Object.keys(values).length === 0} onClick={() => onChange({})}>
-              <span className="grow">Tilbakestill</span>
-            </button>
-          </div>
-        </section>
-    </>
+      </div>
+    </div>
   )
 }

@@ -89,6 +89,9 @@ export declare class WebPartyEngine {
     setPartyFx(key: string, value: number): void;
     partyFx(key: string): number;
     partyFxDefault(key: string): number;
+    get partyLevelKeys(): Array<string>;
+    partyLevelLabel(level: string): string;
+    partyLevelValue(level: string, key: string): number;
     resetPartyFx(): void;
     partyFxFromSlider(key: string, position: number): number;
     partyFxToSlider(key: string, value: number): number;

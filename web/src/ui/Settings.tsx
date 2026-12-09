@@ -1,7 +1,7 @@
 import { DeviceControls } from './Controls'
 import type { Party } from '../party/useParty'
 import { PartyControls } from '../party/PartyLayers'
-import { PartyEffects } from '../party/PartySettings'
+import { PartyLevelPicker } from '../party/PartySettings'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { getDevices, getMe, transfer, type DeviceInfo, type Me } from '../spotify/api'
 import { logout } from '../spotify/auth'
@@ -115,9 +115,8 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
         {section === 'look' && <><section className="group"><h3>Tekst og video</h3>{mediaControls}</section>{presetName && <PresetNote name={presetName} />}<Look settings={settings} update={update} /></>}
         {section === 'party' && <section className="group">
           <div className="card" data-audio-choice><Toggle label="Party-modus" on={party.on} onChange={() => party.toggle()} /></div>
+          <div className="card"><PartyLevelPicker engine={party.engine} values={settings.partyFx} onChange={partyFx => update({ partyFx })} /></div>
           <div className="card">
-        <Toggle label="Ingen blinking i Party (strobe og lysglimt av)" on={settings.noFlash} onChange={noFlash => update({ noFlash })} />
-        <div className="divider" />
         <Toggle label="Koko, det dansende spøkelset i Party" on={settings.koko} onChange={koko => update({ koko })} />
           </div>
           {party.on && <>
@@ -129,9 +128,6 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
                 update({ partyStrength: next })
                 party.engine.setStrength(value ?? null)
               }} />
-            <details className="group"><summary>Lyseffekter og aura</summary>
-              <PartyEffects engine={party.engine} values={settings.partyFx} onChange={partyFx => update({ partyFx })} />
-            </details>
           </>}
         </section>}
         {section === 'keys' && <section className="group"><ShortcutList /></section>}

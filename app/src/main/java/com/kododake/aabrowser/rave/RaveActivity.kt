@@ -62,7 +62,6 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Movie
@@ -404,10 +403,8 @@ class RaveActivity : ComponentActivity() {
         if (fx == PartyFx.AURA_SHARP) auraSharpShown = partyFx[fx]
         if (save) try { getSharedPreferences("rave", MODE_PRIVATE).edit().putFloat("party_${fx.key}", partyFx[fx]).apply() } catch (_: Exception) { }
     }
-    private fun resetPartyFx() {
-        partyFx.reset(); partyFxVersion++; auraSharpShown = partyFx.auraSharp
-        try { getSharedPreferences("rave", MODE_PRIVATE).edit().apply { PartyFx.entries.forEach { remove("party_${it.key}") } }.apply() } catch (_: Exception) { }
-    }
+    /** Lav / Middels / Høy: alle åtte tallene på en gang (lagres som før, «party_<key>»). */
+    private fun setPartyLevel(level: PartyLevel) { PartyFx.entries.forEach { setPartyFx(it, level.value(it), save = true) } }
     private fun saveSync() { try { getSharedPreferences("rave", MODE_PRIVATE).edit().putInt("syncMs", syncMs).apply() } catch (_: Exception) { } }
     private var genreAnnouncedAt by mutableLongStateOf(0L)
     // Vibe meter (vertical slider): 0 = calm … 1 = full hardstyle/rock. In auto mode the app moves
@@ -2676,7 +2673,7 @@ class RaveActivity : ComponentActivity() {
         }.sceneShake(), contentAlignment = Alignment.Center) {
             androidx.compose.runtime.key(foreground) {   // not per song: the aura stays and dims softly (orb.newSong)
                 PartyAura(orb, coverSide, cornerRadius, palette, { orbCoverScale }, { orbTick; frame }, // read in draw: redraw every frame
-                    sharp = auraSharpShown)   // recomposes only when Espen moves «Skarphet»
+                    sharp = auraSharpShown)   // recomposes only when the Party level changes the sharpness
             }
             Cover(coverSide, scale = orbCoverScale)
             // Snare → a soft, warm-white glow just outside the cover's edge (the website's party-edge); never over the cover.
@@ -3004,7 +3001,6 @@ class RaveActivity : ComponentActivity() {
                         SettingsPage.VIEW -> SettingsView()
                         SettingsPage.PARTY -> SettingsParty()
                         SettingsPage.EFFECTS -> SettingsEffects()
-                        SettingsPage.AURA -> SettingsAura()
                         SettingsPage.PARTY_VIEW -> SettingsPartyView()
                         SettingsPage.LYRICS -> SettingsLyrics()
                     }
@@ -3112,12 +3108,23 @@ class RaveActivity : ComponentActivity() {
                 if (!hardstyleOn && raveMode == RaveMode.PARTY) selectMode(RaveMode.STANDARD)
             }
         }
+        // Effekter (Espen 2026-12-09): Lav / Middels / Høy i stedet for åtte glidebrytere (rave-core PartyLevel).
+        SettingsSection("Effekter") {
+            val now = PartyLevel.matching { fx[it] }
+            PartyLevel.entries.forEachIndexed { i, level ->
+                if (i > 0) SettingsDivider()
+                val on = level == now
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable { if (settingsReady()) setPartyLevel(level) }
+                    .padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
+                    Text(level.label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f))
+                    if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
+                }
+            }
+        }
         SettingsSection(null) {
-            NavRow(Icons.Rounded.GraphicEq, "Styrke og effekter",
+            NavRow(Icons.Rounded.GraphicEq, "Styrke",
                 if (vibeAuto) "Auto" else "${kotlin.math.round(vibeManual * 100f).toInt()} %") { settingsPage = SettingsPage.EFFECTS }
-            SettingsDivider()
-            NavRow(Icons.Rounded.BlurOn, "Auraen",
-                "${partyFxText(fx.auraSize, PartyFx.AURA_SIZE)} · ${partyFxText(fx.auraSharp, PartyFx.AURA_SHARP)}") { settingsPage = SettingsPage.AURA }
             SettingsDivider()
             NavRow(Icons.Rounded.Visibility, "Party-visning",
                 listOfNotNull("Analyse".takeIf { showAnalysis }, "Koko".takeIf { showKoko }).joinToString(" · ").ifEmpty { "Av" }) {
@@ -3163,31 +3170,10 @@ class RaveActivity : ComponentActivity() {
             SettingsDivider()
             ToggleRow("Auto", vibeAuto, Icons.Rounded.AutoMode) { if (vibeAuto) setVibe(vibeLive) else setVibe(null) }
         }
-        SettingsSection("Lysbølger") {
-            PartyFxRow(PartyFx.WAVE_STRENGTH, "Styrke"); SettingsDivider()
-            PartyFxRow(PartyFx.WAVE_WIDTH, "Bredde"); SettingsDivider()
-            PartyFxRow(PartyFx.WAVE_OFTEN, "Hvor ofte")
-        }
-        SettingsSection("Risting og blink") {
-            PartyFxRow(PartyFx.SHAKE, "Risting"); SettingsDivider()
-            PartyFxRow(PartyFx.STROBE, "Strobe"); SettingsDivider()
-            PartyFxRow(PartyFx.FLASHES, "Hvite blink")
-        }
         SettingsSection("Synk med bilen") {
             StepperRow("Lyset", "${if (syncMs > 0) "+" else ""}$syncMs ms",
                 onMinus = { syncMs = (syncMs - SYNC_STEP_MS).coerceAtLeast(-SYNC_LIMIT_MS); saveSync() },
                 onPlus = { syncMs = (syncMs + SYNC_STEP_MS).coerceAtMost(SYNC_LIMIT_MS); saveSync() })
-        }
-        SettingsSection(null) {
-            NavRow(Icons.Rounded.Refresh, "Tilbakestill effektene", null, destructive = true) { resetPartyFx() }
-        }
-    }
-
-    @Composable
-    private fun SettingsAura() {
-        SettingsSection(null) {
-            PartyFxRow(PartyFx.AURA_SIZE, "Utslag"); SettingsDivider()
-            PartyFxRow(PartyFx.AURA_SHARP, "Skarphet")
         }
     }
 
@@ -3284,16 +3270,6 @@ class RaveActivity : ComponentActivity() {
             if (value != null) Text(value, fontSize = 14.us, color = ST_MUTED, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.u))
             if (!destructive) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = ST_MUTED, modifier = Modifier.padding(start = 4.u).size(22.u))
         }
-    }
-
-    /** Én rad: navn | glidebryter (strek på midten = 1×) | verdi («Av», «0,5×», «1×» …). */
-    @Composable
-    private fun PartyFxRow(fx: PartyFx, label: String) {
-        // Leser versjonen, så raden (og streken) tegnes på nytt når verdien endres.
-        val value = partyFxVersion.let { partyFx[fx] }
-        SliderRow(label, { fx.toSlider(value) }, partyFxText(value, fx), midMark = true, key = fx,
-            onDrag = { pos -> setPartyFx(fx, fx.fromSlider(pos), save = false) },
-            onRelease = { setPartyFx(fx, partyFx[fx], save = true) })
     }
 
     /**
@@ -3990,7 +3966,7 @@ internal enum class RaveMode(val label: String) {
 /** The pages of the settings sheet (main overview and its subpages). */
 internal enum class SettingsPage(val title: String, val parentName: String?) {
     MAIN("Innstillinger", null), VIEW("Visning", "MAIN"), LYRICS("Tekst", "MAIN"), PARTY("Party", "MAIN"),
-    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Styrke og effekter", "PARTY"), AURA("Auraen", "PARTY"), PARTY_VIEW("Party-visning", "PARTY");
+    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Styrke", "PARTY"), PARTY_VIEW("Party-visning", "PARTY");
     /** One level up (‹ / Back); null = close the sheet. */
     val parent: SettingsPage? get() = parentName?.let { valueOf(it) }
 }

@@ -47,8 +47,6 @@ export interface Settings {
   koko: boolean
   /** Party-innstillinger (lysbølger, risting, strobe, hvite blink) per nøkkel i rave-core; mangler = 1× (som før). */
   partyFx: Record<string, number>
-  /** Calm Party: no strobe or white flashes (ring, particles and shake stay). */
-  noFlash: boolean
   /** «AI-trener» åpnes av seg selv når Analyse slås på. */
   trainerAuto: boolean
   /** Sekunder før knappetrykket en del regnes å ha startet (reaksjonstid), 0–3. */
@@ -92,7 +90,7 @@ const KEY = 'rave.settings'
 export const DEFAULTS: Settings = {
   portraitLayoutVersion: 1, portraitLayout: 'poster', landscapeLayout: 'standard', orientation: 'auto', keepAwake: true, autoHide: true, autoFullscreen: false, volume: 80, player: true,
   showLyrics: true, lyricsStyle: 'scroll', lyricsGlass: true, lyricsOffsets: {}, videoOn: true,
-  party: false, partySource: 'system', partyStrength: {}, partyFx: {}, koko: false, noFlash: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, clean: false, clock: false, clockCorner: 'tl', clockSize: 'small', nextCardSize: 1, lyricsStyleByLayout: {},
+  party: false, partySource: 'system', partyStrength: {}, partyFx: {}, koko: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, clean: false, clock: false, clockCorner: 'tl', clockSize: 'small', nextCardSize: 1, lyricsStyleByLayout: {},
 }
 
 function read(): Settings {
