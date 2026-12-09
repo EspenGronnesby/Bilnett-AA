@@ -56,7 +56,7 @@ function list(){
   btn('Importer',()=>host ? host.pick() : document.querySelector('[type=file]').click(),bar)
   if(lib.active)btn('Bruk grunnoppsett',()=>{lib.active=null;persist()},bar)
   for(const {id,preset} of lib.items){
-    const a=el('article',null);el('strong',preset.name+(id===lib.active?' · Aktivt':''),a)
+    const a=el('article',null);el('strong',preset.name+(preset.look?' · med innstillinger':'')+(id===lib.active?' · Aktivt':''),a)
     btn('Bruk',()=>{lib.active=id;persist()},a)
     btn('Rediger',()=>begin(preset,id),a)
     btn('Dupliser',()=>begin({...preset,name:unique(preset.name)}),a)
@@ -68,6 +68,21 @@ function share(p){
   const json=JSON.stringify(p,null,2)
   if(host)return host.share(json)
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download=p.name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+// Oppsett v2: innstillingene et oppsett husker. Samme regler som web/src/ui/presetLook.ts og LayoutPresets.kt (PresetLook).
+const lookStyles=['scroll','words','karaoke','big','bass']
+const fxKeys=['bolger_styrke','bolger_bredde','bolger_ofte','risting','strobe','blink','aura_utslag','aura_skarphet']
+function cleanLook(o){
+  if(!o||typeof o!=='object'||Array.isArray(o))return undefined
+  const l={}
+  if(lookStyles.includes(o.lyricsStyle))l.lyricsStyle=o.lyricsStyle
+  for(const k of ['lyricsGlass','showLyrics','videoOn','koko'])if(typeof o[k]==='boolean')l[k]=o[k]
+  if(Number.isInteger(o.dim)&&o.dim>=0&&o.dim<=100)l.dim=o.dim
+  if(o.partyFx&&typeof o.partyFx==='object'&&!Array.isArray(o.partyFx)){
+    const fx=Object.fromEntries(Object.entries(o.partyFx).filter(([k,v])=>fxKeys.includes(k)&&typeof v==='number'&&Number.isFinite(v)))
+    if(Object.keys(fx).length)l.partyFx=fx
+  }
+  return Object.keys(l).length?l:undefined
 }
 function parseFile(text){
   const p=JSON.parse(text)
@@ -83,6 +98,8 @@ function parseFile(text){
     }
     out[s]=obj
   }
+  const look=cleanLook(p.look)
+  if(look)out.look=look
   return out
 }
 window.importPreset=text=>{try{begin(parseFile(text))}catch{alertBox.textContent='Kunne ikke lese oppsettet. Velg en gyldig Rave-fil (versjon 1).'}}
@@ -137,4 +154,6 @@ window.addEventListener('keydown',e=>{
   else if(!host&&parent!==window)parent.postMessage({type:'rave-preset-escape'},location.origin)
 })
 window.addEventListener('storage',e=>{if(e.key===key){lib=read();if(!draft)list()}})
+// Appen: delingen hentet nye oppsett (WebView får ingen storage-hendelse). Et åpent utkast beholdes.
+window.presetsChanged=()=>{lib=read();if(!draft)list()}
 list()

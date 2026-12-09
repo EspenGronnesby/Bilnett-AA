@@ -9,7 +9,8 @@ import type { NowPlaying } from '../spotify/nowPlaying'
 import { ShortcutList } from './Shortcuts'
 import { cloudSync, type SyncDevice, type SyncView } from '../party/cloudSync'
 import { Qr } from './Qr'
-import { DEFAULTS, LYRICS_STYLES, LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, type Settings as SettingsData } from '../settings'
+import { saveAsNewPreset, saveLookToActive } from './presetLook'
+import { CLOCK_CORNERS, CLOCK_SIZES, DEFAULTS, LYRICS_STYLES, LANDSCAPE_LAYOUTS, NEXT_CARD, PORTRAIT_LAYOUTS, type Settings as SettingsData } from '../settings'
 
 // Settings sheet, as in Timetracker: a short overview (icon, title, current value, ›). A row swaps the
 // content of the same sheet to that part, with «‹ Innstillinger» back — never a sheet on top of a sheet.
@@ -107,6 +108,7 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
         })} />}
         {section === 'screen' && <><div className="card">
           <NavRow section="layouts" value={presetName ?? ''} onOpen={open} />
+          <SavePreset settings={baseSettings} presetName={presetName} />
           <button data-fullscreen className="row choice" onClick={toggleFullscreen}>{fullscreen ? 'Avslutt fullskjerm' : 'Åpne fullskjerm'}</button>
           <Toggle label="Ren visning" on={settings.clean} onChange={clean => update({ clean })} />
         </div>{presetName && <PresetNote name={presetName} />}<Screen settings={settings} update={update} /></>}
@@ -374,6 +376,29 @@ function Account({ now, me, settings, update }: Pick<Props, 'now' | 'settings' |
   )
 }
 
+/**
+ * Oppsett v2: ta innstillingene slik de er nå (tekst, video, mørkere bakgrunn, Koko, Party-effekter) med inn i det aktive
+ * oppsettet, eller lag et nytt oppsett av dem. Navnet endres under Mine oppsett → Rediger.
+ */
+function SavePreset({ settings, presetName }: { settings: SettingsData; presetName?: string }) {
+  const [done, setDone] = useState<string | null>(null)
+  useEffect(() => {
+    if (!done) return
+    const t = window.setTimeout(() => setDone(null), 2_500)
+    return () => clearTimeout(t)
+  }, [done])
+  return <>
+    {presetName && <><div className="divider" />
+      <button className="row choice" onClick={() => setDone(saveLookToActive(settings) ? `Lagret i «${presetName}»` : 'Fant ikke oppsettet')}>
+        <span className="grow">{done ?? `Lagre innstillingene i «${presetName}»`}</span>
+      </button></>}
+    <div className="divider" />
+    <button className="row choice" onClick={() => setDone(`Lagret som «${saveAsNewPreset(settings)}»`)}>
+      <span className="grow">{presetName ? 'Lagre som nytt oppsett' : done ?? 'Lagre som nytt oppsett'}</span>
+    </button>
+  </>
+}
+
 /** With a layout of your own active, its values win: say so instead of letting the controls look broken. */
 function PresetNote({ name }: { name: string }) {
   return <p className="hint preset-note">«{name}» styrer oppsett, klokke og tekststørrelse. Velg «Bruk grunnoppsett» under Mine oppsett for å endre dem her.</p>
@@ -443,7 +468,27 @@ function Look({ settings, update }: Pick<Props, 'settings' | 'update'>) {
         <Slider label="Mørkere bakgrunn" value={settings.dim} min={0} max={100} step={5}
           format={v => `${v} %`} onChange={dim => update({ dim })} />
         <div className="divider" />
-        <Toggle label="Vis klokke øverst til venstre" on={settings.clock} onChange={clock => update({ clock })} />
+        <label className="row"><span className="grow">Klokke</span>
+          <select value={settings.clock ? settings.clockCorner : 'off'} onChange={e => {
+            const v = e.target.value
+            update(v === 'off' ? { clock: false } : { clock: true, clockCorner: v as SettingsData['clockCorner'] })
+            e.currentTarget.blur()
+          }}>
+            <option value="off">Av</option>
+            {Object.entries(CLOCK_CORNERS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        {settings.clock && <>
+          <div className="divider" />
+          <label className="row"><span className="grow">Størrelse på klokka</span>
+            <select value={settings.clockSize} onChange={e => { update({ clockSize: e.target.value as SettingsData['clockSize'] }); e.currentTarget.blur() }}>
+              {Object.entries(CLOCK_SIZES).map(([id, size]) => <option key={id} value={id}>{size.label}</option>)}
+            </select>
+          </label>
+        </>}
+        <div className="divider" />
+        <Slider label="NESTE-kort" value={Math.round(settings.nextCardSize * 100)} min={NEXT_CARD.min * 100} max={NEXT_CARD.max * 100} step={NEXT_CARD.step * 100}
+          format={v => `${v} %`} onChange={v => update({ nextCardSize: v / 100 })} />
 
       </div>
     </section>

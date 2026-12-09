@@ -67,7 +67,23 @@ r = await call('POST', ADMIN, { query: `?op=steng&id=${dev.id}` }); ok('admin st
 r = await call('GET', NEW); ok('  stengt enhet → 401 stengt', r.status === 401 && r.json.error === 'stengt', r.status)
 r = await call('POST', ADMIN, { query: '?op=enheter' }); ok('  lista viser stengt', r.json.devices[0].closed === true)
 r = await call('POST', ADMIN, { query: `?op=aapne&id=${dev.id}` }); r = await call('GET', NEW); ok('åpnes igjen', r.status === 200, r.status)
+// «Mine oppsett» (?bok=oppsett): egen fil, samme adgang, aldri notatboka.
+const putH = (auth, query, box, h) => api.PUT(new Request(`https://rave.test/api/sangkart${query}`, { method: 'PUT', body: JSON.stringify({ box }), headers: { ...h, authorization: `Bearer ${auth}` } }))
+r = await call('GET', ADMIN, { query: '?bok=oppsett' }); ok('oppsett: tom → 404 med bok', r.status === 404 && r.json.bok === 'oppsett', JSON.stringify(r.json))
+r = await call('GET', ADMIN, { query: '?bok=tull' }); ok('ukjent bok → 400', r.status === 400, r.status)
+let pr = await putH(ADMIN, '?bok=tull', 'T1BQ', { 'if-none-match': '*' }); ok('  PUT ukjent bok → 400 (notatboka urørt)', pr.status === 400, pr.status)
+pr = await putH(NEW, '?bok=oppsett', 'T1BQ', { 'if-none-match': '*' }); ok('oppsett: første lagring', pr.status === 200, pr.status)
+const presetEtag = (await pr.json()).etag
+r = await call('GET', ADMIN, { query: '?bok=oppsett' }); ok('  admin henter oppsettene', r.status === 200 && r.json.box === 'T1BQ' && r.json.bok === 'oppsett', JSON.stringify(r.json))
+r = await call('GET', ADMIN); ok('  notatboka er urørt', r.status === 200 && r.json.box === 'QUJD', r.json?.box)
+pr = await putH(NEW, '?bok=oppsett', 'T1BR', { 'if-match': '"999"' }); ok('  feil If-Match → 412', pr.status === 412, pr.status)
+pr = await putH(NEW, '?bok=oppsett', 'A'.repeat(300 * 1024), { 'if-match': presetEtag }); ok('  over 256 KB → 413', pr.status === 413, pr.status)
+await call('POST', ADMIN, { query: `?op=steng&id=${dev.id}` })
+r = await call('GET', NEW, { query: '?bok=oppsett' }); ok('  stengt enhet får ikke oppsettene', r.status === 401 && r.json.error === 'stengt', r.status)
+pr = await putH(NEW, '?bok=oppsett', 'T1BS', { 'if-match': presetEtag }); ok('  stengt enhet kan ikke lagre oppsett', pr.status === 401, pr.status)
+await call('POST', ADMIN, { query: `?op=aapne&id=${dev.id}` })
 r = await call('DELETE', ADMIN); ok('sletting', r.status === 200, r.status)
+r = await call('GET', ADMIN, { query: '?bok=oppsett' }); ok('  oppsettene slettes også', r.status === 404, r.status)
 r = await call('POST', ADMIN, { query: '?op=enheter' }); ok('  enhetene blir stående etter sletting', r.json.devices.length === 1)
 r = await join(inv); ok('  brukt invitasjon forblir brukt etter sletting', r.status === 410, r.status)
 // Utløpt: lag en invitasjon, og flytt klokka 16 min fram.

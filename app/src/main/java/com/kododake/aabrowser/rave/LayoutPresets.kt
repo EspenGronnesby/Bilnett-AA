@@ -21,10 +21,48 @@ internal data class PresetVariant(
     val clockLeft get() = corner.endsWith("l")
 }
 
-internal data class LayoutPreset(val id: String, val name: String, val portrait: PresetVariant, val landscape: PresetVariant)
+internal data class LayoutPreset(val id: String, val name: String, val portrait: PresetVariant, val landscape: PresetVariant,
+                                 val look: PresetLook? = null)
+
+/**
+ * Oppsett v2 (2026-12-09): innstillingene et oppsett husker («look»). Valgfritt felt; samme regler som nettsiden
+ * (web/src/ui/presetLook.ts) og editoren (editor.js cleanLook): ukjent eller ugyldig hoppes over.
+ * [lyricsStyle] er nettsidens id (scroll, words …) = LyricsStyle-navnet med små bokstaver.
+ */
+internal data class PresetLook(
+    val lyricsStyle: String? = null, val lyricsGlass: Boolean? = null, val showLyrics: Boolean? = null, val videoOn: Boolean? = null,
+    val dim: Int? = null, val koko: Boolean? = null, val partyFx: Map<String, Float>? = null,
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        lyricsStyle?.let { put("lyricsStyle", it) }; lyricsGlass?.let { put("lyricsGlass", it) }
+        showLyrics?.let { put("showLyrics", it) }; videoOn?.let { put("videoOn", it) }
+        dim?.let { put("dim", it) }; koko?.let { put("koko", it) }
+        // Fire desimaler: en Float som 0.3f blir ellers 0.30000001192092896 på nettsiden.
+        partyFx?.let { fx -> put("partyFx", JSONObject().apply { fx.forEach { (k, v) -> put(k, kotlin.math.round(v * 10_000.0) / 10_000.0) } }) }
+    }
+
+    companion object {
+        val STYLES = setOf("scroll", "words", "karaoke", "big", "bass")
+        val FX_KEYS = setOf("bolger_styrke", "bolger_bredde", "bolger_ofte", "risting", "strobe", "blink", "aura_utslag", "aura_skarphet")
+
+        fun parse(o: JSONObject?): PresetLook? {
+            if (o == null) return null
+            fun bool(k: String) = o.opt(k) as? Boolean
+            val dim = (o.opt("dim") as? Number)?.takeIf { it.toDouble() % 1.0 == 0.0 }?.toInt()?.takeIf { it in 0..100 }
+            val fx = o.optJSONObject("partyFx")?.let { f ->
+                f.keys().asSequence().filter { it in FX_KEYS }.mapNotNull { k -> (f.opt(k) as? Number)?.toFloat()?.takeIf { it.isFinite() }?.let { k to it } }.toMap()
+            }?.takeIf { it.isNotEmpty() }
+            val look = PresetLook((o.opt("lyricsStyle") as? String)?.takeIf { it in STYLES }, bool("lyricsGlass"), bool("showLyrics"),
+                bool("videoOn"), dim, bool("koko"), fx)
+            return look.takeIf { it != PresetLook() }
+        }
+    }
+}
 
 internal object LayoutPresets {
     const val PREF_KEY = "layouts.v1"
+    /** Oppsettet som sist ble tatt i bruk ("" = grunnoppsett; mangler = første gang, da kopieres ingenting). Som nettsidens rave.layouts.applied. */
+    const val APPLIED_KEY = "layouts.applied"
     /** The editor's ids for the app's «Modus» choices (same as the website's layout ids). */
     val LANDSCAPE_IDS = mapOf("standard" to RaveMode.STANDARD, "lyrics" to RaveMode.LYRICS, "party" to RaveMode.PARTY, "cinema" to RaveMode.CINEMA)
     /** Portrait on the phone: the app has one portrait layout («Tidligere original»), plus Filmvisning without cover.
@@ -61,7 +99,7 @@ internal object LayoutPresets {
             val name = p.optString("name").takeIf { it.isNotBlank() } ?: break
             val portrait = variant(p.optJSONObject("portrait"), PORTRAIT_FILE_IDS) ?: break
             val landscape = variant(p.optJSONObject("landscape"), LANDSCAPE_IDS.keys) ?: break
-            found = LayoutPreset(active, name, portrait, landscape); break
+            found = LayoutPreset(active, name, portrait, landscape, PresetLook.parse(p.optJSONObject("look"))); break
         }
         found
     } catch (_: Exception) { null }

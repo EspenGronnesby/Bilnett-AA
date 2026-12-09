@@ -1,12 +1,16 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import { LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, type Settings } from '../settings'
+import { cleanLook, type Look } from './presetLook'
 
 interface Variant {
   cover: number; title: number; lyrics: number; clock: number; split: number
   corner: 'tl' | 'tr' | 'bl' | 'br'; showClock: boolean
 }
 export interface Preset {
+  id: string
   name: string
+  /** Innstillingene oppsettet husker (Oppsett v2), om noen. */
+  look?: Look
   portrait: Variant & { base: Settings['portraitLayout'] }
   landscape: Variant & { base: Settings['landscapeLayout'] }
 }
@@ -41,7 +45,7 @@ export function parseActivePreset(raw: string | null): Preset | undefined {
     if (!p || typeof p.name !== 'string') return undefined
     const portrait = variant(p.portrait, Object.keys(PORTRAIT_LAYOUTS) as Settings['portraitLayout'][])
     const landscape = variant(p.landscape, Object.keys(LANDSCAPE_LAYOUTS) as Settings['landscapeLayout'][])
-    return portrait && landscape ? { name: p.name, portrait, landscape } : undefined
+    return portrait && landscape ? { id: library.active, name: p.name, portrait, landscape, look: cleanLook(p.look) } : undefined
   } catch { return undefined }
 }
 

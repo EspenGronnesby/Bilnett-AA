@@ -27,14 +27,22 @@ internal class CloudSync(
     private val book: SongMapBook,
     private val post: (Runnable) -> Unit,
     http: Http? = null,
+    /** «Mine oppsett» (2026-12-09): deles også, i egen fil (`?bok=oppsett`). null = ikke (tester av notatboka). */
+    private val presets: PresetLibrary? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    /** Biblioteket med Mine oppsett (SharedPreferences i appen). Kalles på worker-tråden. */
+    interface PresetLibrary {
+        fun read(): String?
+        /** Skriver [json] bare hvis biblioteket fortsatt er [expected] (Espen kan ha lagret i editoren imens). */
+        fun replace(expected: String?, json: String): Boolean
+    }
     /** Serveren koden hører til (linje 2 i kodefila), satt hver gang koden leses. */
     @Volatile private var server = URL
     private val http: Http = http ?: OkHttpHttp { server }
 
     /** Ett kall til serveren: status og svaret som JSON (null ved 304 / tomt svar). Kaster ved nettfeil. */
-    fun interface Http { fun call(method: String, token: String, headers: Map<String, String>, body: String?): Pair<Int, JSONObject?> }
+    fun interface Http { fun call(method: String, token: String, headers: Map<String, String>, body: String?, query: String): Pair<Int, JSONObject?> }
 
     private val worker = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "cloud-sync").apply { isDaemon = true } }
     private val stateFile = File(noBackup, "rave-sync-state.json")
@@ -110,7 +118,9 @@ internal class CloudSync(
 
     internal fun tick() {
         loadState()
-        connected(code() ?: return)
+        val c = code() ?: return
+        connected(c)
+        safely { presetTick(c) }
         val now = clock()
         if (waiting(now)) return
         val mineDue = mine > 0 && now - mine >= AFTER_CHANGE_MS && now - sent >= SEND_GAP_MS && sends < SENDS_PER_DAY
@@ -124,7 +134,7 @@ internal class CloudSync(
         connected(c)
         repeat(3) {
             val dirty = mine > 0 || draft > 0
-            val (status, got) = http.call("GET", c.token, if (!dirty && etag != null) mapOf("If-None-Match" to etag!!) else emptyMap(), null)
+            val (status, got) = http.call("GET", c.token, if (!dirty && etag != null) mapOf("If-None-Match" to etag!!) else emptyMap(), null, "")
             val now = clock()
             checked = now
             if (status == 304) { problem = null; failed = 0; saveState(); return }
@@ -153,7 +163,7 @@ internal class CloudSync(
             val before = mine to draft
             mine = 0; draft = 0
             val body = JSONObject().put("box", SongBox.lock(res.text, c.key)).toString()
-            val (put, answer) = http.call("PUT", c.token, if (etag != null) mapOf("If-Match" to etag!!) else mapOf("If-None-Match" to "*"), body)
+            val (put, answer) = http.call("PUT", c.token, if (etag != null) mapOf("If-Match" to etag!!) else mapOf("If-None-Match" to "*"), body, "")
             if (put == 412) { mine = before.first; draft = before.second; return@repeat }
             if (put != 200) {
                 mine = before.first; draft = before.second
@@ -167,6 +177,89 @@ internal class CloudSync(
             saveState(); return
         }
         fail(null)                                                    // 3 × «endret» på rad: prøv om en time
+    }
+
+    // ---- Mine oppsett (egen tilstand, egen fil på serveren) ----
+    private val presetStateFile = File(noBackup, "rave-oppsett-state.json")
+    private var pState = PresetShare.State(); private var pEtag: String? = null; private var pChecked = 0L; private var pFailed = 0L
+    private var pUnsupported = 0L; private var pDay = ""; private var pSends = 0; private var pWho = ""; private var pLoaded = false
+    private fun loadPresetState() {
+        if (pLoaded) return
+        pLoaded = true
+        try {
+            val j = JSONObject(presetStateFile.readText())
+            pState = PresetShare.State.parse(j.optJSONObject("merge")); pEtag = j.optString("etag").ifEmpty { null }
+            pChecked = j.optLong("checked"); pFailed = j.optLong("failed"); pUnsupported = j.optLong("unsupported")
+            pDay = j.optString("day"); pSends = j.optInt("sends"); pWho = j.optString("who")
+        } catch (_: Exception) { }
+    }
+    private fun savePresetState() {
+        try {
+            val j = JSONObject().put("merge", pState.toJson()).put("etag", pEtag ?: "").put("checked", pChecked).put("failed", pFailed)
+                .put("unsupported", pUnsupported).put("day", pDay).put("sends", pSends).put("who", pWho)
+            val tmp = File(noBackup, presetStateFile.name + ".tmp"); tmp.writeText(j.toString()); tmp.renameTo(presetStateFile)
+        } catch (_: Exception) { }
+    }
+    private fun libraryItems(text: String?) = try { PresetShare.itemsOf(JSONObject(text ?: "{}")) } catch (_: Exception) { emptyList() }
+    /** Endret i Mine oppsett siden forrige fletting? */
+    private fun presetsDirty(text: String?): Boolean {
+        val items = libraryItems(text)
+        return items.size != pState.known.size || items.any { pState.known[it.id] != it.preset.toString() }
+    }
+
+    /** Hvert minutt (fra [tick]): hent hvert 30. min, eller når noe er endret her (høyst hvert minutt). */
+    private fun presetTick(c: Code) {
+        val lib = presets ?: return
+        loadPresetState()
+        val who = c.token.substringBefore('.')
+        if (pWho != who) { pState = PresetShare.State(); pEtag = null; pChecked = 0; pFailed = 0; pUnsupported = 0; pSends = 0; pWho = who; savePresetState() }
+        val now = clock()
+        if (pUnsupported > 0 && now - pUnsupported < UNSUPPORTED_MS) return
+        if (pFailed > 0 && now - pFailed < RETRY_MS) return
+        if (now - pChecked < CHECK_MS && !(now - pChecked >= AFTER_CHANGE_MS && presetsDirty(lib.read()))) return
+        presetRound(c, lib)
+    }
+
+    /** Én runde for Mine oppsett. Bare på worker-tråden. */
+    private fun presetRound(c: Code, lib: PresetLibrary) {
+        loadPresetState()
+        repeat(3) {
+            val before = lib.read()
+            val (status, got) = http.call("GET", c.token, if (!presetsDirty(before) && pEtag != null) mapOf("If-None-Match" to pEtag!!) else emptyMap(), null, "?bok=oppsett")
+            val now = clock()
+            pChecked = now
+            if (status == 304) { pFailed = 0; savePresetState(); return }
+            // En eldre server svarer uten `bok` (og ville gitt notatboka): rør ingenting på et døgn.
+            if ((status == 200 || status == 404 || status == 400) && got?.optString("bok") != "oppsett") { pUnsupported = now; savePresetState(); return }
+            if (status != 200 && status != 404) { pFailed = now; savePresetState(); return }
+            val fetched = if (status == 200) SongBox.unlock(got?.optString("box").orEmpty(), c.key, SongBox.PRESET_AAD)
+                ?: run { pFailed = now; savePresetState(); return } else null
+            val serverNow = got?.optLong("now")?.takeIf { it > 0 } ?: now
+            val res = when (val o = PresetShare.merge(libraryItems(before), pState, fetched, serverNow)) {
+                is PresetShare.Outcome.Problem -> { pFailed = now; savePresetState(); return }
+                is PresetShare.Outcome.Ok -> o.r
+            }
+            if (res.localChanged) {
+                val active = try { JSONObject(before ?: "{}").optString("active").takeIf { a -> a.isNotEmpty() && res.items.any { it.id == a } } } catch (_: Exception) { null }
+                val doc = JSONObject().put("active", active ?: JSONObject.NULL)
+                    .put("items", org.json.JSONArray(res.items.map { JSONObject().put("id", it.id).put("preset", it.preset) }))
+                if (!lib.replace(before, doc.toString())) { savePresetState(); return }   // endret i editoren imens: neste runde
+            }
+            pState = res.state; pFailed = 0
+            pEtag = if (status == 200) got?.optString("etag")?.ifEmpty { null } else null
+            val today = java.time.Instant.ofEpochMilli(now).toString().take(10)
+            if (pDay != today) { pDay = today; pSends = 0 }
+            if (!res.send || pSends >= SENDS_PER_DAY) { savePresetState(); return }
+            savePresetState()
+            val body = JSONObject().put("box", SongBox.lock(res.text, c.key, aad = SongBox.PRESET_AAD)).toString()
+            val (put, answer) = http.call("PUT", c.token, if (pEtag != null) mapOf("If-Match" to pEtag!!) else mapOf("If-None-Match" to "*"), body, "?bok=oppsett")
+            if (put == 412) return@repeat
+            if (put != 200) { pFailed = clock(); if (put == 429) pSends = SENDS_PER_DAY; savePresetState(); return }
+            pEtag = answer?.optString("etag")?.ifEmpty { null }
+            pSends++
+            savePresetState(); return
+        }
+        pFailed = clock(); savePresetState()
     }
 
     /** Runden gikk galt: neste forsøk tidligst om [RETRY_MS] (ellers ett forsøk i minuttet, og kvoten er brukt opp på noen dager). */
@@ -205,14 +298,15 @@ internal class CloudSync(
         const val DRAFT_GAP_MS = 5 * 3_600_000L
         const val SENDS_PER_DAY = 12
         const val RETRY_MS = 60 * 60_000L
+        const val UNSUPPORTED_MS = 24 * 3_600_000L
     }
 }
 
 /** Serveren via OkHttp (som resten av appen). */
 internal class OkHttpHttp(private val url: () -> String = { CloudSync.URL }) : CloudSync.Http {
     private val client = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
-    override fun call(method: String, token: String, headers: Map<String, String>, body: String?): Pair<Int, JSONObject?> {
-        val b = Request.Builder().url(url()).header("Authorization", "Bearer $token").header("User-Agent", "Bilnett Rave")
+    override fun call(method: String, token: String, headers: Map<String, String>, body: String?, query: String): Pair<Int, JSONObject?> {
+        val b = Request.Builder().url(url() + query).header("Authorization", "Bearer $token").header("User-Agent", "Bilnett Rave")
         headers.forEach { (k, v) -> b.header(k, v) }
         b.method(method, body?.toRequestBody("application/json".toMediaType()))
         client.newCall(b.build()).execute().use { r ->

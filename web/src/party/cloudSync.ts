@@ -1,6 +1,7 @@
 import type { WebPartyEngine } from '../core/generated/rave-core.mjs'
 import { boxKey, lock, unlock } from './songBox'
 import { songMaps } from './songMaps'
+import { presetSync } from './presetSync'
 
 // Sangkart-deling med Espens andre enheter (telefon, Mac, andre nettlesere) gjennom /api/sangkart.
 // Notatboka låses her før den sendes (songBox.ts); serveren ser aldri sangene. Flettingen er kjernens (SongRecords.sync), med
@@ -139,7 +140,9 @@ function run(hiding = false) {
 
 /** Sjekkes hvert minutt (uten nett): er det på tide? */
 function tick() {
-  if (!codeParts(localStorage.getItem(CODE_KEY)) || document.visibilityState !== 'visible') return
+  const code = codeParts(localStorage.getItem(CODE_KEY))
+  if (!code || document.visibilityState !== 'visible') return
+  presetSync.tick(code, call)                 // Mine oppsett: egen tidsplan og egen fil
   const s = load(), now = Date.now()
   if (s.failed && now - s.failed < RETRY_MS) return
   const mineDue = s.mine > 0 && now - s.mine >= AFTER_CHANGE_MS && now - s.sent >= SEND_GAP_MS && s.sends < SENDS_PER_DAY
@@ -207,7 +210,7 @@ export const cloudSync = {
     tell(); run()
     return true
   },
-  disconnect() { localStorage.removeItem(CODE_KEY); localStorage.removeItem(STATE_KEY); tell() },
+  disconnect() { localStorage.removeItem(CODE_KEY); localStorage.removeItem(STATE_KEY); presetSync.forget(); tell() },
 
   /** Denne nettleseren kan legge til og stenge enheter. */
   isAdmin: () => adminToken() !== null,

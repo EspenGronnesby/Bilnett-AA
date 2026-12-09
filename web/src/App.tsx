@@ -5,7 +5,8 @@ import type { Track } from './spotify/playback'
 import { LyricsPanel, ModeButtons } from './lyrics/LyricsPanel'
 import { useLyrics } from './lyrics/useLyrics'
 import { useVocalStartSync } from './lyrics/useVocalStartSync'
-import { useSettings } from './settings'
+import { CLOCK_SIZES, useSettings } from './settings'
+import { appliedPreset, setAppliedPreset, settingsFromLook } from './ui/presetLook'
 import { accentOf, css, useCoverColors, useSmoothColors, type Rgb } from './ui/colors'
 import { ColorWave, useCoverFlight } from './ui/SongSwap'
 import { useVideos } from './video/useVideos'
@@ -135,7 +136,18 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const demoStyle = demo ? new URLSearchParams(location.search).get('style') : null
   const demoParams = demo ? new URLSearchParams(location.search) : null
   const preset = useLayoutPreset()
-  const { wide, scale: dp } = useScreen(stored.orientation)
+  // Oppsett v2: et oppsett som tas i bruk, kopierer innstillingene sine inn én gang (siden kan alt justeres fritt).
+  const presetId = preset?.id ?? null
+  useEffect(() => {
+    if (demo) return
+    const before = appliedPreset()
+    if (before === presetId) return
+    setAppliedPreset(presetId)
+    if (before === undefined) return          // første gang etter oppdateringen: innstillingene står som de er
+    if (preset?.look) updateSettings(settingsFromLook(preset.look))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetId])
+  const { wide, scale: dp } = useScreen(stored.orientation, stored.nextCardSize)
   const variant = wide ? preset?.landscape : preset?.portrait
   const settings = {
     ...stored,
@@ -228,9 +240,9 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const shell = (content: ReactNode, cover: string | null = null) => (
     <ZoneLinger.Provider value={Math.max(1_500, settings.hideAfter * 500)}>
     <div className={`screen${wide ? ` landscape-${settings.landscapeLayout}` : ` portrait-${settings.portraitLayout}`}${idle ? ' idle' : ''}${autoHide ? ' autohide' : ''}${settings.clean ? ' clean' : ''}${settings.clock ? ' with-clock' : ''}`}
-      data-custom={variant ? 'true' : undefined} data-clock={variant?.corner}
+      data-custom={variant ? 'true' : undefined} data-clock={variant ? variant.corner : settings.clock ? settings.clockCorner : undefined}
       style={{ '--cover-factor': (variant?.cover ?? 100) / 100, '--title-unit': `${dp * (variant?.title ?? 100) / 100}px`,
-        '--clock-unit': `${dp * (variant?.clock ?? 100) / 100}px`, '--section-a': `${variant?.split ?? 50}fr`,
+        '--clock-unit': `${dp * (variant ? variant.clock / 100 : CLOCK_SIZES[settings.clockSize].factor)}px`, '--section-a': `${variant?.split ?? 50}fr`,
         '--section-b': `${100 - (variant?.split ?? 50)}fr`, '--section-share': `${variant?.split ?? 50}%`, '--split': (variant?.split ?? 50) / 100,'--u-page' : `${dp}px`, '--u-lyrics': `${dp * settings.lyricsScale / 100}px`, '--lyrics-scale': settings.lyricsScale / 100, '--dim': settings.dim / 50 } as CSSProperties}>
       <Backdrop url={cover} outgoingUrl={artwork.previous} colors={coverColors} covered={showVideo} party={party.on} />
       <ColorWave swapKey={artwork.current} colors={newColors} off={reduceMotion} calm={!party.on} />

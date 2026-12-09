@@ -180,7 +180,30 @@ class RaveActivity : ComponentActivity() {
     /** What we remember about the parts of each song (SongMap): the map of the song that plays steers the parts. */
     private val songMaps by lazy { com.kododake.aabrowser.rave.party.SongMapBook(filesDir) }
     /** Shares the song maps with Espen's other devices (only once the Mac has connected this phone: kobling.mjs telefon). */
-    private val cloudSync by lazy { com.kododake.aabrowser.rave.party.CloudSync(noBackupFilesDir, songMaps, { r -> runOnUiThread(r) }) }
+    private val cloudSync by lazy {
+        com.kododake.aabrowser.rave.party.CloudSync(noBackupFilesDir, songMaps, { r -> runOnUiThread(r) }, presets = presetLibraryForSync)
+    }
+    /** Mine oppsett for delingen: lest og byttet ut på delingens tråd; skjermen oppdateres på hovedtråden. */
+    /** Én skriver om gangen: delingens tråd og editoren (hovedtråden) skriver aldri over hverandre. */
+    private val presetLock = Any()
+    private val presetLibraryForSync = object : com.kododake.aabrowser.rave.party.CloudSync.PresetLibrary {
+        override fun read(): String? = try { getSharedPreferences("rave", MODE_PRIVATE).getString(LayoutPresets.PREF_KEY, null) } catch (_: Exception) { null }
+        override fun replace(expected: String?, json: String): Boolean = synchronized(presetLock) {
+            if (read() != expected) return false
+            val ok = try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.PREF_KEY, json).commit() } catch (_: Exception) { false }
+            if (ok) runOnUiThread { presetsChangedElsewhere(json) }
+            ok
+        }
+    }
+    /**
+     * Oppsett kom fra en annen enhet (eller ble slettet der): vis det som nå er lagret (aldri [json] skrevet på nytt: Espen kan ha
+     * lagret noe imens), og la en åpen editor lese lista på nytt uten å kaste det han holder på med (editor.js presetsChanged).
+     */
+    private fun presetsChangedElsewhere(@Suppress("UNUSED_PARAMETER") json: String) {
+        val stored = try { getSharedPreferences("rave", MODE_PRIVATE).getString(LayoutPresets.PREF_KEY, null) } catch (_: Exception) { null }
+        presetLibraryChanged(stored ?: return)
+        presetWebView?.evaluateJavascript("window.presetsChanged&&window.presetsChanged()", null)
+    }
     private val mapRecorder = SongMapRecorder()
     /**
      * Espen's «for mye» / «for lite» per genre + song part (e.g. hardstyle intro): multiplies the
@@ -642,8 +665,21 @@ class RaveActivity : ComponentActivity() {
     }
     /** The editor saved its library: keep it, and switch to the layout's «Modus» when a layout is (re)chosen. */
     private fun savePresetLibrary(json: String) {
-        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.PREF_KEY, json).apply() } catch (_: Exception) { }
+        synchronized(presetLock) { try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.PREF_KEY, json).commit() } catch (_: Exception) { } }
+        presetLibraryChanged(json)
+    }
+    /** Biblioteket er endret (her eller fra delingen): aktivt oppsett, «Modus», og innstillingene ved et nytt aktivt oppsett. */
+    private fun presetLibraryChanged(json: String) {
         val now = LayoutPresets.parseActive(json)
+        // Oppsett v2: et oppsett som tas i bruk, kopierer innstillingene sine inn én gang (som nettsiden, App.tsx);
+        // etter at oppsettets «Modus» er valgt, så oppsettet vinner over modusens tekst/video-valg.
+        val lookToApply = try {
+            val prefs = getSharedPreferences("rave", MODE_PRIVATE)
+            val before = if (prefs.contains(LayoutPresets.APPLIED_KEY)) prefs.getString(LayoutPresets.APPLIED_KEY, "") else null
+            val id = now?.id ?: ""
+            if (before != id) prefs.edit().putString(LayoutPresets.APPLIED_KEY, id).apply()
+            now?.look?.takeIf { before != id && before != null }
+        } catch (_: Exception) { null }
         val wasPresetActive = layoutPreset != null
         if (layoutPreset == null && now != null) {
             modeBeforePreset = raveMode
@@ -653,7 +689,58 @@ class RaveActivity : ComponentActivity() {
         val target = now?.let(::selectedPresetMode) ?: if (layoutPreset == null && wasPresetActive) modeBeforePreset ?: RaveMode.STANDARD else null
         if (target != null && target != raveMode) selectMode(target)
         if (now == null) modeBeforePreset = null
+        lookToApply?.let(::applyLook)
     }
+    /** Innstillingene et oppsett husker, tatt i bruk (og lagret, som om de var valgt her). */
+    private fun applyLook(look: PresetLook) {
+        look.lyricsStyle?.let { id -> LyricsStyle.entries.firstOrNull { it.name.lowercase() == id }?.let { lyricsStyle = it } }
+        look.lyricsGlass?.let { lyricsGlass = it }
+        look.showLyrics?.let { showLyrics = it }
+        look.videoOn?.let { if (it != videoOn) { videoOn = it; videoPlaying = false } }
+        look.dim?.let { dimPct = it.coerceIn(0, 100) }
+        saveLyricsPrefs()
+        look.koko?.let { showKoko = it; try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("koko", it).apply() } catch (_: Exception) { } }
+        // Har oppsettet Party-effekter, gjelder de alle (de som mangler, blir standard), som på nettsiden.
+        look.partyFx?.let { fx -> PartyFx.entries.forEach { setPartyFx(it, it.clamp(fx[it.key] ?: it.default), save = true) } }
+    }
+    private fun currentLook() = PresetLook(lyricsStyle.name.lowercase(), lyricsGlass, showLyrics, videoOn, dimPct, showKoko,
+        PartyFx.entries.associate { it.key to partyFx[it] })
+    private fun readPresetLibrary(): org.json.JSONObject = try {
+        org.json.JSONObject(getSharedPreferences("rave", MODE_PRIVATE).getString(LayoutPresets.PREF_KEY, null) ?: "{}")
+    } catch (_: Exception) { org.json.JSONObject() }.also { if (it.optJSONArray("items") == null) it.put("items", org.json.JSONArray()) }
+    /** «Lagre i oppsettet»: det aktive oppsettet får innstillingene slik de er nå. */
+    private fun saveLookToActive(): Boolean {
+        val lib = readPresetLibrary(); val items = lib.getJSONArray("items"); val active = lib.optString("active")
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i) ?: continue
+            if (item.optString("id") != active) continue
+            item.optJSONObject("preset")?.put("look", currentLook().toJson()) ?: return false
+            savePresetLibrary(lib.toString()); return true
+        }
+        return false
+    }
+    /** «Lagre som nytt oppsett»: kopi av det aktive oppsettet (eller av vanlig visning), med innstillingene nå. Blir aktivt. */
+    private fun saveAsNewPreset(): String {
+        val lib = readPresetLibrary(); val items = lib.getJSONArray("items"); val active = lib.optString("active")
+        val names = (0 until items.length()).mapNotNull { items.optJSONObject(it)?.optJSONObject("preset")?.optString("name") }.toSet()
+        var n = 1; var name = "Mitt oppsett"
+        while (name in names) name = "Mitt oppsett (${++n})"
+        val current = (0 until items.length()).mapNotNull { items.optJSONObject(it) }.firstOrNull { it.optString("id") == active }?.optJSONObject("preset")
+        fun variant(base: String) = org.json.JSONObject().put("base", base).put("cover", 100).put("title", 100).put("lyrics", lyricsScale)
+            .put("clock", 100).put("split", 50).put("corner", if (clockPlace == ClockPlace.TOP_RIGHT) "tr" else "tl")
+            .put("showClock", clockPlace != ClockPlace.OFF)
+        val preset = (current?.let { org.json.JSONObject(it.toString()) } ?: org.json.JSONObject().put("version", 1)
+            .put("portrait", variant(if (raveMode == RaveMode.CINEMA) "cinema" else "original")).put("landscape", variant(LayoutPresets.idOf(raveMode))))
+            .put("name", name).put("look", currentLook().toJson())
+        val id = java.util.UUID.randomUUID().toString()
+        items.put(org.json.JSONObject().put("id", id).put("preset", preset))
+        lib.put("active", id)
+        // Innstillingene er allerede slik: ingenting å kopiere.
+        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.APPLIED_KEY, id).apply() } catch (_: Exception) { }
+        savePresetLibrary(lib.toString())
+        return name
+    }
+    private var presetSaved by mutableStateOf<String?>(null)
     private fun sharePreset(json: String) {
         try {
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
@@ -749,6 +836,11 @@ class RaveActivity : ComponentActivity() {
     /** Chosen lyrics style (swipe the lyrics to change) and glass box vs. open text (double-tap). */
     private var lyricsStyle by mutableStateOf(LyricsStyle.SCROLL)
     private var lyricsGlass by mutableStateOf(true)
+    /** Tekststørrelse i % (80–150), som nettsidens «Tekststørrelse». Mine oppsett bestemmer den selv når et oppsett er aktivt. */
+    private var lyricsScale by mutableStateOf(100)
+    /** Mørkere bakgrunn i % (0–100, 50 = slik det alltid har vært), som nettsidens «Mørkere bakgrunn». */
+    private var dimPct by mutableStateOf(50)
+    private val dimF get() = dimPct / 50f
     private var lyricsToast by mutableStateOf<String?>(null)
     private var lyricsToastAt by mutableLongStateOf(0L)
     /** Bass/kick level for the «Bass-puls» style; set from the screen, which knows the Party frame. */
@@ -774,7 +866,8 @@ class RaveActivity : ComponentActivity() {
     }
 
     private fun saveLyricsPrefs() {
-        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("lyricsStyle", lyricsStyle.name).putBoolean("lyricsGlass", lyricsGlass).apply() } catch (_: Exception) { }
+        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("lyricsStyle", lyricsStyle.name).putBoolean("lyricsGlass", lyricsGlass)
+            .putInt("lyricsScale", lyricsScale).putInt("dim", dimPct).apply() } catch (_: Exception) { }
     }
 
     // Musikkvideo
@@ -856,6 +949,8 @@ class RaveActivity : ComponentActivity() {
             val prefs = getSharedPreferences("rave", MODE_PRIVATE)
             lyricsStyle = LyricsStyle.entries.firstOrNull { it.name == prefs.getString("lyricsStyle", null) } ?: LyricsStyle.SCROLL
             lyricsGlass = prefs.getBoolean("lyricsGlass", true)
+            lyricsScale = prefs.getInt("lyricsScale", 100).coerceIn(LYRICS_SCALE_MIN, LYRICS_SCALE_MAX)
+            dimPct = prefs.getInt("dim", 50).coerceIn(0, 100)
             lyricsOffsetMs = prefs.getInt("lyricsOffsetMs", 0).coerceIn(-LYRICS_OFFSET_LIMIT_MS, LYRICS_OFFSET_LIMIT_MS)
             nextCardSizeCar = prefs.getFloat("nextCardSizeCar", 1f).coerceIn(NEXT_CARD_MIN, NEXT_CARD_MAX)
             nextCardSizePhone = prefs.getFloat("nextCardSizePhone", 1f).coerceIn(NEXT_CARD_MIN, NEXT_CARD_MAX)
@@ -871,6 +966,8 @@ class RaveActivity : ComponentActivity() {
                 ?: if (prefs.getBoolean("clock", false)) ClockPlace.TOP_LEFT else ClockPlace.OFF
             clockSize = ClockSize.entries.firstOrNull { it.name == prefs.getString("clockSize", null) } ?: ClockSize.MEDIUM
             layoutPreset = LayoutPresets.parseActive(prefs.getString(LayoutPresets.PREF_KEY, null))
+            // Første start med Oppsett v2: det aktive oppsettet regnes som tatt i bruk (innstillingene står som de er).
+            if (!prefs.contains(LayoutPresets.APPLIED_KEY)) prefs.edit().putString(LayoutPresets.APPLIED_KEY, layoutPreset?.id ?: "").apply()
             modeBeforePreset = RaveMode.entries.firstOrNull { it.name == prefs.getString("modeBeforePreset", null) }
                 ?: if (layoutPreset != null) RaveMode.STANDARD else null
             layoutPreset?.let { active ->
@@ -1889,7 +1986,7 @@ class RaveActivity : ComponentActivity() {
                 if (bg != null) drawBackdrop(bg, .6f * blend)
                 if (bg != null || oldBg != null) {
                     // Dark toning so the cover, ring and text stay on top (a bit lighter on the drop).
-                    drawRect(Color.Black.copy(alpha = (.38f - g * .08f).coerceIn(.25f, .5f)))
+                    drawRect(Color.Black.copy(alpha = ((.38f - g * .08f).coerceIn(.25f, .5f) * dimF).coerceAtMost(.9f)))
                 }
                 val blobAlpha = if (bg != null || oldBg != null) .55f else 1f
                 // Each light is one cached unit-radius gradient, moved and scaled while drawing (none made per frame).
@@ -2058,7 +2155,7 @@ class RaveActivity : ComponentActivity() {
                 Modifier.fillMaxSize()
                     .background(when {
                         // Filmvisning: a light veil, so the video is what you see (website: .landscape-cinema .veil).
-                        showVideo -> Color.Black.copy(alpha = if (raveMode == RaveMode.CINEMA) 0.3f else 0.55f)
+                        showVideo -> Color.Black.copy(alpha = ((if (raveMode == RaveMode.CINEMA) 0.3f else 0.55f) * dimF).coerceAtMost(.9f))
                         else -> Color.Transparent
                     })
                     .padding(start = 24.u, end = 24.u, top = 24.u,
@@ -2952,6 +3049,22 @@ class RaveActivity : ComponentActivity() {
                 onMinus = { stepNextCardSize(-1) }, onPlus = { stepNextCardSize(1) })
             SettingsDivider()
             NavRow(Icons.Rounded.Dashboard, "Mine oppsett", layoutPreset?.name ?: "Av") { settingsPage = SettingsPage.LAYOUTS }
+            layoutPreset?.let { p ->
+                SettingsDivider()
+                NavRow(Icons.Rounded.Check, "Lagre innstillingene i «${p.name}»", null) {
+                    presetSaved = if (saveLookToActive()) "Lagret i «${p.name}»" else "Fant ikke oppsettet"
+                }
+            }
+            SettingsDivider()
+            NavRow(Icons.Rounded.Dashboard, "Lagre som nytt oppsett", null) { presetSaved = "Lagret som «${saveAsNewPreset()}»" }
+            presetSaved?.let { msg ->
+                LaunchedEffect(msg) { delay(2500); presetSaved = null }
+                Text(msg, fontSize = 15.us, color = ST_ACCENT, modifier = Modifier.padding(horizontal = 16.u, vertical = 10.u))
+            }
+            SettingsDivider()
+            StepperRow("Mørkere bakgrunn", "$dimPct %",
+                onMinus = { dimPct = (dimPct - DIM_STEP).coerceAtLeast(0); saveLyricsPrefs() },
+                onPlus = { dimPct = (dimPct + DIM_STEP).coerceAtMost(100); saveLyricsPrefs() })
         }
         // With «Mine oppsett» active the layout decides the clock (as on the website); this is the normal layout's.
         SettingsSection("Klokke") {
@@ -3116,6 +3229,11 @@ class RaveActivity : ComponentActivity() {
             ToggleRow("Frostet glass", lyricsGlass, Icons.Rounded.BlurOn) { lyricsGlass = !lyricsGlass; saveLyricsPrefs() }
             SettingsDivider()
             StepperRow("Tekst-synk", "${if (lyricsOffsetMs > 0) "+" else ""}$lyricsOffsetMs ms", onMinus = { stepLyricsOffset(-1) }, onPlus = { stepLyricsOffset(1) })
+        }
+        SettingsSection("Størrelse") {
+            StepperRow("Tekststørrelse", if (layoutPreset != null) "Oppsett" else "$lyricsScale %",
+                onMinus = { if (layoutPreset == null) { lyricsScale = (lyricsScale - LYRICS_SCALE_STEP).coerceAtLeast(LYRICS_SCALE_MIN); saveLyricsPrefs() } },
+                onPlus = { if (layoutPreset == null) { lyricsScale = (lyricsScale + LYRICS_SCALE_STEP).coerceAtMost(LYRICS_SCALE_MAX); saveLyricsPrefs() } })
         }
     }
 
@@ -3660,7 +3778,8 @@ class RaveActivity : ComponentActivity() {
     /** The song text; Mine oppsett can make it bigger/smaller. */
     @Composable
     private fun LyricsView(align: Alignment.Horizontal, fill: Boolean = false) {
-        val f = LocalPresetVariant.current?.lyricsF ?: 1f
+        // Som nettsiden: et aktivt oppsett bestemmer tekststørrelsen, ellers Tekst → «Tekststørrelse».
+        val f = LocalPresetVariant.current?.lyricsF ?: (lyricsScale / 100f)
         if (f == 1f) LyricsViewContent(align, fill)
         else androidx.compose.runtime.CompositionLocalProvider(LocalRaveScale provides LocalRaveScale.current * f) { LyricsViewContent(align, fill) }
     }
@@ -3819,6 +3938,11 @@ internal const val NEXT_CARD_SIZE_PHONE = 1.4f
 internal const val NEXT_CARD_MAX_H = .45f
 /** Espen's own size on top (Visning → NESTE-kort): 1 = normal, in steps of 10 %. */
 internal const val NEXT_CARD_STEP = .1f
+/** Tekststørrelse og mørkere bakgrunn: samme grenser som nettsiden (web/src/ui/Settings.tsx), større steg for bilen. */
+internal const val LYRICS_SCALE_MIN = 80
+internal const val LYRICS_SCALE_MAX = 150
+internal const val LYRICS_SCALE_STEP = 10
+internal const val DIM_STEP = 10
 internal const val NEXT_CARD_MIN = .5f
 internal const val NEXT_CARD_MAX = 3f
 

@@ -13,7 +13,7 @@ export function raveScale(w: number, h: number, wide = w > h): number {
 /**
  * The «NESTE» card's unit (px per card unit), as nextCardUnit() in RaveActivity.kt: the card is 150 × 45 units and
  * shrinks as a whole when it would not fit the width or be taller than 30 % of the screen, so its shape never changes.
- * Written to --cu. The website uses the phone's size (1×).
+ * Written to --cu. The website starts at the phone's size (1×); Utseende → «NESTE-kort» scales it.
  */
 export function nextCardUnit(scale: number, w: number, h: number, size = 1): number {
   return Math.max(Math.min(size * scale, (w - 32 * scale) / 150, 0.3 * h / 45), 0.1)
@@ -22,7 +22,7 @@ export function nextCardUnit(scale: number, w: number, h: number, size = 1): num
 export interface Screen { width: number; height: number; wide: boolean; scale: number }
 
 /** [orientation] from the settings can force landscape or portrait layout. */
-export function useScreen(orientation: 'auto' | 'landscape' | 'portrait' = 'auto'): Screen {
+export function useScreen(orientation: 'auto' | 'landscape' | 'portrait' = 'auto', nextCardSize = 1): Screen {
   const read = (): Screen => {
     const width = window.innerWidth, height = window.innerHeight
     const wide = orientation === 'auto' ? width > height : orientation === 'landscape'
@@ -39,7 +39,7 @@ export function useScreen(orientation: 'auto' | 'landscape' | 'portrait' = 'auto
   useEffect(() => {
     document.documentElement.style.setProperty('--u', `${screen.scale}px`)
   }, [screen.scale])
-  const card = nextCardUnit(screen.scale, screen.width, screen.height)
+  const card = nextCardUnit(screen.scale, screen.width, screen.height, nextCardSize)
   useEffect(() => {
     document.documentElement.style.setProperty('--cu', `${card}px`)
   }, [card])

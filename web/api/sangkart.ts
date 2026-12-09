@@ -10,7 +10,10 @@
 //   POST   /api/sangkart?op=enheter            → rolle a: { devices: [{ id, name, at, closed }], closed }
 //   POST   /api/sangkart?op=bli-med  body: { inv, navn } → { token } – UTEN kode: invitasjonen er adgangen, og den kan brukes én gang
 //          (enheten skrives i lista). Låsnøkkelen står i lenken (#koble=…), aldri hos serveren. Plan: ~/.claude/plans/rave-for-alle.md.
-//   DELETE /api/sangkart                        → sletter notatboka, bare Mac (listen over stengte enheter blir stående)
+//   DELETE /api/sangkart                        → sletter notatboka, bare Mac (listen over stengte enheter blir stående), og oppsettene
+//   GET/PUT /api/sangkart?bok=oppsett           → «Mine oppsett» (2026-12-09): egen låst fil, samme adgang og regler; svaret har
+//          `bok: 'oppsett'`, så en klient vet at serveren kan det (en eldre server ville svart med notatboka). Stengte enheter
+//          leses fra notatbokas fil. Plan: ~/.claude/plans/like-innstillinger-oppsett.md.
 //
 // Adgang: `Authorization: Bearer <id>.<rolle>.<sig>`, sig = base64url(HMAC-SHA256(RAVE_SYNC_SECRET, "<id>.<rolle>")).
 // Falske koder avvises før lageret røres, så de kan ikke bruke opp gratiskvoten.
@@ -18,6 +21,8 @@
 import { BlobPreconditionFailedError, del, get, put } from '@vercel/blob'
 
 const MAX_BODY = 4 * 1024 * 1024
+const MAX_PRESET_BODY = 256 * 1024
+type Book = 'sangkart' | 'oppsett'
 const MAX_WRITES_PER_DAY = 15
 const ID = /^[a-z0-9-]{1,24}$/
 const INVITE_MS = 15 * 60_000
@@ -31,7 +36,13 @@ interface Caller { id: string; admin: boolean }
 const env = (globalThis as unknown as { process: { env: Record<string, string | undefined> } }).process.env
 const isProd = () => env.VERCEL_ENV === 'production'
 // Forhåndsvisninger skriver aldri i den ekte filen.
-const path = () => (isProd() ? 'sangkart/bok.json' : 'test/sangkart/bok.json')
+const path = (book: Book = 'sangkart') => `${isProd() ? '' : 'test/'}sangkart/${book === 'oppsett' ? 'oppsett' : 'bok'}.json`
+
+/** `?bok=`: ingen = notatboka, «oppsett» = Mine oppsett, alt annet = null (400: aldri notatboka ved en skrivefeil). */
+function bookOf(request: Request): Book | null {
+  const b = new URL(request.url).searchParams.get('bok')
+  return b === null || b === '' ? 'sangkart' : b === 'oppsett' ? 'oppsett' : null
+}
 
 function reply(status: number, body: unknown = null, headers: Record<string, string> = {}): Response {
   return new Response(body === null ? null : JSON.stringify(body), {
@@ -75,8 +86,8 @@ function deviceName(raw: unknown): string {
   return s || 'Enhet'
 }
 
-async function load(ifNoneMatch?: string): Promise<{ store: Store; etag: string } | 'unchanged' | null> {
-  const r = await get(path(), { access: 'private', useCache: false, ...(ifNoneMatch ? { ifNoneMatch } : {}) })
+async function load(ifNoneMatch?: string, book: Book = 'sangkart'): Promise<{ store: Store; etag: string } | 'unchanged' | null> {
+  const r = await get(path(book), { access: 'private', useCache: false, ...(ifNoneMatch ? { ifNoneMatch } : {}) })
   if (!r) return null
   if (r.statusCode === 304) return 'unchanged'
   const store = JSON.parse(await new Response(r.stream).text()) as Store
@@ -84,8 +95,8 @@ async function load(ifNoneMatch?: string): Promise<{ store: Store; etag: string 
   return { store, etag: r.blob.etag.replace(/^W\//, '') }
 }
 
-const save = (store: Store, ifMatch?: string) =>
-  put(path(), JSON.stringify(store), {
+const save = (store: Store, ifMatch?: string, book: Book = 'sangkart') =>
+  put(path(book), JSON.stringify(store), {
     access: 'private', contentType: 'application/json', addRandomSuffix: false,
     ...(ifMatch ? { ifMatch } : {}),          // uten: feiler hvis filen finnes (første lagring)
   })
@@ -96,8 +107,8 @@ const strong = (e: string | null) => (e && /^(W\/)?"[A-Za-z0-9_-]{1,128}"$/.test
 const today = () => new Date().toISOString().slice(0, 10)
 
 /** Leser høyst MAX_BODY byte, også når Content-Length mangler eller lyver. */
-async function body(request: Request): Promise<string | null> {
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) return null
+async function body(request: Request, max = MAX_BODY): Promise<string | null> {
+  if (Number(request.headers.get('content-length') ?? 0) > max) return null
   const reader = request.body?.getReader()
   if (!reader) return ''
   const chunks: Uint8Array[] = []
@@ -106,7 +117,7 @@ async function body(request: Request): Promise<string | null> {
     const { done, value } = await reader.read()
     if (done) break
     size += value.length
-    if (size > MAX_BODY) { await reader.cancel(); return null }
+    if (size > max) { await reader.cancel(); return null }
     chunks.push(value)
   }
   const all = new Uint8Array(size)
@@ -115,9 +126,29 @@ async function body(request: Request): Promise<string | null> {
   return new TextDecoder().decode(all)
 }
 
+/** Er enheten stengt? (Lista står i notatbokas fil.) */
+async function isClosed(id: string): Promise<boolean> {
+  const r = await load()
+  return r !== null && r !== 'unchanged' && r.store.closed.includes(id)
+}
+
+/** «Mine oppsett»: som notatboka, men egen fil, mindre, og med `bok` i svaret. */
+async function getPresets(request: Request, who: Caller): Promise<Response> {
+  if (await isClosed(who.id)) return reply(401, { error: 'stengt' })
+  const known = strong(request.headers.get('if-none-match'))
+  const r = await load(undefined, 'oppsett')
+  if (r === 'unchanged') return reply(500, { error: 'uventet' })
+  if (!r || !r.store.box) return reply(404, { error: 'tom', bok: 'oppsett', now: Date.now() })
+  if (known && known === strong(r.etag)) return reply(304, null, { ETag: known })
+  return reply(200, { box: r.store.box, etag: r.etag, bok: 'oppsett', now: Date.now() }, { ETag: r.etag })
+}
+
 export async function GET(request: Request): Promise<Response> {
+  const book = bookOf(request)
+  if (!book) return reply(400, { error: 'ukjent bok' })
   const who = await caller(request)
   if (!who) return reply(401, { error: 'adgang' })
+  if (book === 'oppsett') return getPresets(request, who)
   const known = strong(request.headers.get('if-none-match'))
   // Hele filen leses (ikke If-None-Match mot lageret), så en stengt enhet aldri får 304 «uendret» og tror den deler.
   const r = await load()
@@ -130,9 +161,11 @@ export async function GET(request: Request): Promise<Response> {
 }
 
 export async function PUT(request: Request): Promise<Response> {
+  const book = bookOf(request)
+  if (!book) return reply(400, { error: 'ukjent bok' })
   const who = await caller(request)
   if (!who) return reply(401, { error: 'adgang' })
-  const text = await body(request)
+  const text = await body(request, book === 'oppsett' ? MAX_PRESET_BODY : MAX_BODY)
   if (text === null) return reply(413, { error: 'for stor' })
   let box: unknown
   try { box = (JSON.parse(text) as { box?: unknown }).box } catch { return reply(400, { error: 'ikke json' }) }
@@ -142,7 +175,9 @@ export async function PUT(request: Request): Promise<Response> {
   const first = request.headers.get('if-none-match') === '*'
   if (!ifMatch && !first) return reply(428, { error: 'mangler If-Match' })
 
-  const r = await load()
+  // Oppsett: stengte enheter står i notatbokas fil (sjekkes rett før lagring; oppsettenes egen fil har ingen liste).
+  if (book === 'oppsett' && await isClosed(who.id)) return reply(401, { error: 'stengt' })
+  const r = await load(undefined, book)
   if (r === 'unchanged') return reply(500, { error: 'uventet' })
   if (r?.store.closed.includes(who.id)) return reply(401, { error: 'stengt' })
   // «Første gang» = ingen fil, eller en fil uten notatbok (etter sletting / stenging før første lagring).
@@ -154,9 +189,9 @@ export async function PUT(request: Request): Promise<Response> {
   if (mine >= MAX_WRITES_PER_DAY) return reply(429, { error: 'nok for i dag' })
   const store: Store = { ...old, box, writes: { ...Object.fromEntries(Object.entries(old.writes).filter(([, w]) => w.day === day)), [who.id]: { day, n: mine + 1 } } }
   try {
-    const saved = await save(store, r?.etag)
+    const saved = await save(store, r?.etag, book)
     const etag = saved.etag.replace(/^W\//, '')
-    return reply(200, { etag }, { ETag: etag })
+    return reply(200, { etag, ...(book === 'oppsett' ? { bok: 'oppsett' } : {}) }, { ETag: etag })
   } catch (e) {
     // Noen andre lagret mellom lesing og skriving (eller filen ble laget samtidig første gang).
     if (e instanceof BlobPreconditionFailedError || (first && e instanceof Error && /exist/i.test(e.message))) return reply(412, { error: 'endret' })
@@ -231,6 +266,10 @@ export async function DELETE(request: Request): Promise<Response> {
   const who = await caller(request)
   if (!who) return reply(401, { error: 'adgang' })
   if (!who.admin) return reply(403, { error: 'bare mac' })
+  if (bookOf(request) !== 'sangkart') return reply(400, { error: 'ukjent bok' })
+  if (await isClosed(who.id)) return reply(401, { error: 'stengt' })
+  // Oppsettene går med (ingen egen liste over stengte enheter å ta vare på).
+  try { await del(path('oppsett')) } catch { /* fantes ikke */ }
   for (let i = 0; i < 3; i++) {
     const r = await load()
     if (r === 'unchanged') continue

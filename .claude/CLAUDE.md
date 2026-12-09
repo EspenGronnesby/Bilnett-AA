@@ -55,6 +55,9 @@ Sangkartene deles mellom Espens enheter gjennom `web/api/sangkart.ts` (Vercel Bl
   Ikke prøvd: «Start deling» med ekte Spotify-nøkkel.
 - **Tester:** `npm --prefix web run test:sangkart` (lokalt, falskt lager, 28/28). Ekte mot utrulling: `tools/party-analyse/sangkart_api_test.mjs`.
 - Hemmeligheter skrives aldri inn i felter av Claude og vises aldri; Espen limer inn selv (`pbcopy`/`pbpaste`).
+- **Mine oppsett deles også (2026-12-09):** `?bok=oppsett` (egen blob, egen AAD `rave-oppsett-1`), fletting i
+  `web/src/party/presetMerge.ts` og `app/…/party/PresetShare.kt` med felles testtilfeller `web/scripts/preset-merge-cases.json`.
+  Et oppsett kan huske innstillinger (`look`); «Bruk» kopierer dem inn én gang. Plan: `~/.claude/plans/like-innstillinger-oppsett.md`.
 
 ## Når Espen sier «analyser» (eller «tren appen», «se på rapporten»)
 

@@ -61,11 +61,23 @@ export interface Settings {
   hideAfter: number
   /** «Ren visning»: only the cover and the visuals (title, buttons and lyrics hidden). Key H. Not saved. */
   clean: boolean
-  /** A small clock in the top-left corner. */
+  /** The clock on/off (without «Mine oppsett»; an active layout decides it itself). */
   clock: boolean
+  /** Where the clock stands, as the app's «Klokke» (top left / centre / right). */
+  clockCorner: 'tl' | 'tc' | 'tr'
+  /** The clock's size, as the app's «Størrelse på klokka». */
+  clockSize: keyof typeof CLOCK_SIZES
+  /** The «NESTE» card's size, 0.5–3 (1 = as before), as the app's «NESTE-kort». */
+  nextCardSize: number
   /** The lyrics style last used in each layout («p:poster», «l:party» …), restored when switching. */
   lyricsStyleByLayout: Record<string, LyricsStyle>
 }
+
+/** Same sizes as the app's ClockSize (RaveActivity.kt). */
+export const CLOCK_SIZES = { small: { label: 'Liten', factor: 1 }, medium: { label: 'Medium', factor: 1.4 }, large: { label: 'Stor', factor: 1.9 } } as const
+export const CLOCK_CORNERS = { tl: 'Øverst til venstre', tc: 'Øverst i midten', tr: 'Øverst til høyre' } as const
+/** Same limits as the app's NEXT_CARD_MIN/MAX/STEP. */
+export const NEXT_CARD = { min: 0.5, max: 3, step: 0.1 } as const
 
 export const LYRICS_STYLES = [
   { id: 'scroll', label: 'Myk rulling' },
@@ -80,7 +92,7 @@ const KEY = 'rave.settings'
 export const DEFAULTS: Settings = {
   portraitLayoutVersion: 1, portraitLayout: 'poster', landscapeLayout: 'standard', orientation: 'auto', keepAwake: true, autoHide: true, autoFullscreen: false, volume: 80, player: true,
   showLyrics: true, lyricsStyle: 'scroll', lyricsGlass: true, lyricsOffsets: {}, videoOn: true,
-  party: false, partySource: 'system', partyStrength: {}, partyFx: {}, koko: false, noFlash: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, clean: false, clock: false, lyricsStyleByLayout: {},
+  party: false, partySource: 'system', partyStrength: {}, partyFx: {}, koko: false, noFlash: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, clean: false, clock: false, clockCorner: 'tl', clockSize: 'small', nextCardSize: 1, lyricsStyleByLayout: {},
 }
 
 function read(): Settings {
@@ -95,6 +107,11 @@ function read(): Settings {
     next.partyFx = fx && typeof fx === 'object' && !Array.isArray(fx)
       ? Object.fromEntries(Object.entries(fx).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)))
       : {}
+    // Klokke og NESTE-kort: noe ukjent eller ødelagt lagret gir standard.
+    if (!Object.hasOwn(CLOCK_CORNERS, next.clockCorner)) next.clockCorner = DEFAULTS.clockCorner
+    if (!Object.hasOwn(CLOCK_SIZES, next.clockSize)) next.clockSize = DEFAULTS.clockSize
+    next.nextCardSize = typeof next.nextCardSize === 'number' && Number.isFinite(next.nextCardSize)
+      ? Math.min(NEXT_CARD.max, Math.max(NEXT_CARD.min, next.nextCardSize)) : DEFAULTS.nextCardSize
     if (saved.portraitLayoutVersion !== 1) {
       if (!saved.portraitLayout || saved.portraitLayout === 'original') next.portraitLayout = 'poster'
       next.portraitLayoutVersion = 1
