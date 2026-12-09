@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- Rave-ikonet (lages av tools/ikon/lag_ikon.py, ikke rediger for hånd). -->
+  <defs>
+    <linearGradient id="ring" x1="112" y1="112" x2="912" y2="912" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7B2FF7"/><stop offset="1" stop-color="#F2378F"/></linearGradient>
+    <linearGradient id="bar" x1="0" y1="731" x2="0" y2="293" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7B2FF7"/><stop offset="1" stop-color="#F2378F"/></linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#0B0B0F"/>
+  <g transform="translate(0.0 0.0) scale(1.0)"><circle cx="512" cy="512" r="300" fill="none" stroke="url(#ring)" stroke-opacity="0.45" stroke-width="34"/><circle cx="512" cy="512" r="390" fill="none" stroke="url(#ring)" stroke-opacity="0.2" stroke-width="34"/><g fill="url(#bar)"><rect x="272" y="410" width="64" height="205" rx="32"/><rect x="376" y="328" width="64" height="368" rx="32"/><rect x="480" y="293" width="64" height="438" rx="32"/><rect x="584" y="346" width="64" height="333" rx="32"/><rect x="688" y="424" width="64" height="176" rx="32"/></g></g>
+</svg>
