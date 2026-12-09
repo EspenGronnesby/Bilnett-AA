@@ -41,10 +41,12 @@ export function useFullscreen(auto = false): [boolean, () => void] {
       remove()
       if (!document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(e => window.dispatchEvent(new CustomEvent('rave-fullscreen-error', { detail: String(e) })))
     }
-    // On document, so Party's automatic sound sharing (on window) asks first: full screen uses up the click.
-    const remove = () => { document.removeEventListener('pointerdown', go, true); document.removeEventListener('keydown', go, true) }
-    document.addEventListener('pointerdown', go, true)
-    document.addEventListener('keydown', go, true)
+    // On window (capture), so this runs before Party's automatic sound sharing (on document): full
+    // screen needs the click, the sharing dialog doesn't (Chrome on Windows refused full screen when
+    // it came after the dialog had opened).
+    const remove = () => { window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true) }
+    window.addEventListener('pointerdown', go, true)
+    window.addEventListener('keydown', go, true)
     return remove
   }, [auto])
 

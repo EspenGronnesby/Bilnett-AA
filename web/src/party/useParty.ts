@@ -162,10 +162,10 @@ export function useParty(o: Options): Party {
       remove()
       listenTo(live.current.source)
     }
-    // On window (capture): runs before the automatic full screen (on document), which uses up the click.
-    const remove = () => { window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true) }
-    window.addEventListener('pointerdown', go, true)
-    window.addEventListener('keydown', go, true)
+    // On document (capture): runs after the automatic full screen (on window), which needs the click.
+    const remove = () => { document.removeEventListener('pointerdown', go, true); document.removeEventListener('keydown', go, true) }
+    document.addEventListener('pointerdown', go, true)
+    document.addEventListener('keydown', go, true)
     return remove
   }, [armed, listenTo])
   useEffect(() => () => { listening?.stop() }, [listening])
