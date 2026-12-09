@@ -918,3 +918,7 @@ label.tr-link:focus-within { color: var(--fg); }
 .secret { font: calc(13 * var(--u)) / 1.4 ui-monospace, 'SF Mono', Menlo, monospace; overflow-wrap: anywhere; user-select: all; }
 .scrim.landing { position: fixed; z-index: 30; }
 a.row { text-decoration: none; }
+
+/* «Oppdater Rave» i innstillingene: dempet «Nyeste», aksent når en ny versjon er ute. */
+.update-state { color: var(--muted); font-size: calc(15 * var(--u)); }
+.update-state.newer { color: var(--fg); font-weight: 600; }

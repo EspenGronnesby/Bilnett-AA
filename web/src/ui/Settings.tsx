@@ -1,3 +1,4 @@
+import { updateNow, useNewVersion } from './useNewVersion'
 import { DeviceControls } from './Controls'
 import type { Party } from '../party/useParty'
 import { PartyControls } from '../party/PartyLayers'
@@ -99,6 +100,7 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
         </div>
         {section === null && <>
           <Overview settings={settings} me={me} wide={wide} onOpen={open} />
+          <UpdateRow />
           <Reset settings={settings} update={update} />
         </>}
         {section === 'account' && <Account now={now} me={me} settings={settings} update={update} />}
@@ -486,6 +488,21 @@ function Look({ settings, update }: Pick<Props, 'settings' | 'update'>) {
 }
 
 /** Everything back to the defaults, except the lyrics sync per device (measured for each device). */
+/** «Oppdater Rave»: henter den nyeste versjonen (den installerte appen har ingen last-på-nytt-knapp). */
+function UpdateRow() {
+  const newer = useNewVersion()
+  return (
+    <section className="group">
+      <div className="card">
+        <button className="row choice" onClick={updateNow}>
+          <span className="grow">Oppdater Rave</span>
+          <span className={newer ? 'update-state newer' : 'update-state'}>{newer ? 'Ny versjon' : 'Nyeste'}</span>
+        </button>
+      </div>
+    </section>
+  )
+}
+
 function Reset({ settings, update }: Pick<Props, 'settings' | 'update'>) {
   const [asking, setAsking] = useState(false)
   return (

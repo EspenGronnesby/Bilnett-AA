@@ -25,9 +25,20 @@ function devApi(): Plugin {
   }
 }
 
+// Each build gets its own id: baked into the page (__BUILD_ID__) and written to /version.json, so an open page
+// (or the installed app, which has no reload button) can see that a newer version is out (Settings → Oppdater).
+const BUILD_ID = Date.now().toString(36)
+function versionFile(): Plugin {
+  return {
+    name: 'rave-version',
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ id: BUILD_ID }) }) },
+  }
+}
+
 // Spotify only accepts loopback redirects as 127.0.0.1 (not "localhost"), so the dev server
 // runs there on a fixed port that matches the redirect URI in the Spotify dashboard.
 export default defineConfig({
-  plugins: [react(), devApi()],
+  plugins: [react(), devApi(), versionFile()],
+  define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
 })
