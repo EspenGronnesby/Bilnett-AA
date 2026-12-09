@@ -346,6 +346,8 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
 
     /** Espens «Utslag» (Party-innstillinger): ganges med bulenes størrelse, også bunnen. 1 = som konstantene. */
     var auraSize = 1f
+    /** Følsomhet (Party-nivå): båndnivå under dette gir ingen bule; resten skaleres til 0..1. 0 = som før. */
+    var auraFloor = 0f
     /** Espens «Skarphet» (0..2): se [auraSharp]. 1 = som konstantene. */
     var auraSharpness = 1f
     private fun sharpOf(soft: Float, now: Float, crisp: Float) = auraSharp(soft, now, crisp, auraSharpness)
@@ -694,6 +696,7 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
         val openAmp = ORB_REST_AMP + (1f - ORB_REST_AMP) * open
         val drive = spike.coerceIn(0f, ORB_SPIKE_MAX) * volumeGain(volume)
         val sizeMul = if (auraSize.isFinite()) auraSize.coerceIn(.1f, 3f) else 1f
+        val floor = if (auraFloor.isFinite()) auraFloor.coerceIn(0f, .9f) else 0f
         val full = side * ORB_AMP * maxVolumeBoost(volume) * openAmp * sizeMul
         val gap = side * ORB_GAP
         val pumpPx = side * ORB_PUMP * pump * open * (ORB_PUMP_CALM + (1f - ORB_PUMP_CALM) * heavy)
@@ -712,7 +715,7 @@ class OrbGeometry(private val layers: List<OrbLayerSpec> = ORB_LAYERS, private v
             val size = layers[l].size
             val off = offsets[l]; val level = stage2[l]; val p = points[l]
             for (j in 0..half) {
-                val v = level[j]
+                val v = if (floor > 0f) ((level[j] - floor) / (1f - floor)).coerceAtLeast(0f) else level[j]
                 val wanted = gap + knee((v * (1f + ORB_HEAVY_PEAK * heavy * v) * drive * full + pumpPx) * size, ceiling)
                 val o = if (resized) wanted else (off[j] + (wanted - off[j]).coerceIn(-furthest, furthest)).coerceIn(gap, gap + ceiling)
                 off[j] = o

@@ -99,4 +99,22 @@ class PartySettingsTest {
             PartyFx.entries.forEach { fx -> assertTrue(l.value(fx) <= PartyLevel.firstValue(l, fx) + 1e-6f, "${l.key} ${fx.key} er mildere") }
         }
     }
+
+    @Test fun levelsMoveClearlyDifferentAndNeverMoreThanBefore() {
+        val s = PartySettings()
+        assertEquals(PartyLevel.MEDIUM.strength, s.strength)
+        PartyLevel.entries.forEach { l -> PartyFx.entries.forEach { s[it] = l.value(it) }; assertEquals(l.strength, s.strength) }
+        s[PartyFx.SHAKE] = .77f
+        assertEquals(PartyLevel.MEDIUM.strength, s.strength)
+        assertTrue(PartyLevel.LOW.strength < PartyLevel.MEDIUM.strength && PartyLevel.MEDIUM.strength < PartyLevel.HIGH.strength)
+        assertTrue(PartyLevel.HIGH.strength < .5f, "Høy under den gamle faste styrken")
+        assertTrue(PartyLevel.LOW.motion < PartyLevel.MEDIUM.motion / 2f && PartyLevel.HIGH.motion < 1f)
+        // Auraens tak: tydelig lavere for hvert steg ned.
+        val reach = PartyLevel.entries.associateWith { l -> PartyFx.entries.forEach { s[it] = l.value(it) }; s.auraSize }
+        assertTrue(reach.getValue(PartyLevel.MEDIUM) < .6f * reach.getValue(PartyLevel.HIGH))
+        assertTrue(reach.getValue(PartyLevel.LOW) < .6f * reach.getValue(PartyLevel.MEDIUM))
+        assertTrue(PartyLevel.LOW.floor > PartyLevel.MEDIUM.floor && PartyLevel.MEDIUM.floor > PartyLevel.HIGH.floor)
+        assertEquals(0f, PartyLevel.HIGH.floor)
+        assertTrue(maxVolumeBoost(1f) <= 1.15f + 1e-6f)
+    }
 }

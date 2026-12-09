@@ -6,6 +6,12 @@ import kotlin.math.log10
 import kotlin.math.max
 
 /** Party profiles. Hardstyle is the original tuning; the others reshape what the visuals react to. */
+/**
+ * Drop-effektene (drop-treff, strobe, risting og «tar av» på dropet) bare for EDM og hardstyle (Espen 2026-12-09:
+ * «bare EDM skal ha drop»). Rap, pop, rock osv. får rolig Party uten dem.
+ */
+val Genre.hasDrops: Boolean get() = this == Genre.HARDSTYLE || this == Genre.EDM
+
 enum class Genre(val label: String) {
     HARDSTYLE("HARDSTYLE"), RAP("RAP"), ROCK("ROCK"), EDM("EDM"), STANDARD("ROLIG"),
     /** Pop: calm in the verses, a bit more push in the chorus (see [GenreDetector.chorus]). */

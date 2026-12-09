@@ -147,21 +147,21 @@ initMetadataForClass(AbstractCollection, 'AbstractCollection', VOID, VOID, [Coll
 initMetadataForClass(AbstractMutableCollection, 'AbstractMutableCollection', VOID, AbstractCollection, [Collection]);
 initMetadataForClass(IteratorImpl, 'IteratorImpl');
 initMetadataForClass(ListIteratorImpl, 'ListIteratorImpl', VOID, IteratorImpl);
-initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [KtList, Collection]);
+initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [Collection, KtList]);
 initMetadataForInterface(RandomAccess, 'RandomAccess');
 initMetadataForClass(SubList, 'SubList', VOID, AbstractMutableList, [RandomAccess]);
 initMetadataForClass(AbstractMap, 'AbstractMap', VOID, VOID, [KtMap]);
 initMetadataForClass(AbstractMutableMap, 'AbstractMutableMap', VOID, AbstractMap, [KtMap]);
-initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [Collection, KtSet]);
+initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [KtSet, Collection]);
 initMetadataForCompanion(Companion_1);
-initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [KtList, Collection, RandomAccess]);
+initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [Collection, KtList, RandomAccess]);
 initMetadataForClass(HashMap, 'HashMap', HashMap_init_$Create$, AbstractMutableMap, [KtMap]);
-initMetadataForClass(HashMapKeys, 'HashMapKeys', VOID, AbstractMutableSet, [Collection, KtSet]);
-initMetadataForClass(HashMapEntrySetBase, 'HashMapEntrySetBase', VOID, AbstractMutableSet, [Collection, KtSet]);
+initMetadataForClass(HashMapKeys, 'HashMapKeys', VOID, AbstractMutableSet, [KtSet, Collection]);
+initMetadataForClass(HashMapEntrySetBase, 'HashMapEntrySetBase', VOID, AbstractMutableSet, [KtSet, Collection]);
 initMetadataForClass(HashMapEntrySet, 'HashMapEntrySet', VOID, HashMapEntrySetBase);
 initMetadataForClass(HashMapKeysDefault$iterator$1);
 initMetadataForClass(HashMapKeysDefault, 'HashMapKeysDefault', VOID, AbstractMutableSet);
-initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [Collection, KtSet]);
+initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [KtSet, Collection]);
 initMetadataForCompanion(Companion_2);
 initMetadataForClass(Itr, 'Itr');
 initMetadataForClass(KeysItr, 'KeysItr', VOID, Itr);
@@ -205,7 +205,7 @@ function containsAllEntries(m) {
 initMetadataForInterface(InternalMap, 'InternalMap');
 initMetadataForClass(InternalHashMap, 'InternalHashMap', InternalHashMap_init_$Create$, VOID, [InternalMap]);
 initMetadataForClass(LinkedHashMap, 'LinkedHashMap', LinkedHashMap_init_$Create$, HashMap, [KtMap]);
-initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [Collection, KtSet]);
+initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [KtSet, Collection]);
 initMetadataForClass(Exception, 'Exception', Exception_init_$Create$, Error);
 initMetadataForClass(RuntimeException, 'RuntimeException', RuntimeException_init_$Create$, Exception);
 initMetadataForClass(UnsupportedOperationException, 'UnsupportedOperationException', UnsupportedOperationException_init_$Create$, RuntimeException);
@@ -1008,10 +1008,10 @@ function coerceAtMost_0(_this__u8e3s4, maximumValue) {
   return _this__u8e3s4 > maximumValue ? maximumValue : _this__u8e3s4;
 }
 function coerceAtLeast_0(_this__u8e3s4, minimumValue) {
-  return compare(_this__u8e3s4, minimumValue) < 0 ? minimumValue : _this__u8e3s4;
+  return _this__u8e3s4 < minimumValue ? minimumValue : _this__u8e3s4;
 }
 function coerceAtLeast_1(_this__u8e3s4, minimumValue) {
-  return _this__u8e3s4 < minimumValue ? minimumValue : _this__u8e3s4;
+  return compare(_this__u8e3s4, minimumValue) < 0 ? minimumValue : _this__u8e3s4;
 }
 function asIterable(_this__u8e3s4) {
   // Inline function 'kotlin.collections.Iterable' call
@@ -6972,6 +6972,10 @@ function get_CALM_LOCK() {
   return CALM_LOCK;
 }
 var CALM_LOCK;
+function get_hasDrops(_this__u8e3s4) {
+  _init_properties_GenreDetector_kt__z0odbr();
+  return _this__u8e3s4.equals(Genre_HARDSTYLE_getInstance()) || _this__u8e3s4.equals(Genre_EDM_getInstance());
+}
 var static_init_called_1;
 function static_init_1() {
   if (static_init_called_1)
@@ -10306,7 +10310,7 @@ function easeCoverKick(eased, kick, dt) {
   return eased + tmp * (1.0 - Math.exp(x));
 }
 function sharpOf($this, soft, now, crisp) {
-  return auraSharp(soft, now, crisp, $this.sp_1);
+  return auraSharp(soft, now, crisp, $this.tp_1);
 }
 function forgetSong($this) {
   var inductionVariable = 0;
@@ -10315,26 +10319,26 @@ function forgetSong($this) {
     do {
       var l = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      fill_0($this.gq_1[l], 0.0);
       fill_0($this.hq_1[l], 0.0);
       fill_0($this.iq_1[l], 0.0);
-      $this.vq_1[l] = 0.0;
+      fill_0($this.jq_1[l], 0.0);
+      $this.wq_1[l] = 0.0;
     }
      while (inductionVariable < last);
   var inductionVariable_0 = 0;
-  var last_0 = $this.zp_1;
+  var last_0 = $this.aq_1;
   if (inductionVariable_0 < last_0)
     do {
       var r = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      $this.rq_1[r] = $this.qp_1.lp_1;
-      $this.sq_1[r] = 0.0;
+      $this.sq_1[r] = $this.qp_1.lp_1;
+      $this.tq_1[r] = 0.0;
     }
      while (inductionVariable_0 < last_0);
-  $this.wq_1 = 0.0;
   $this.xq_1 = 0.0;
   $this.yq_1 = 0.0;
-  $this.ar_1 = 1.0;
+  $this.zq_1 = 0.0;
+  $this.br_1 = 1.0;
 }
 function sane($this, value) {
   return isFinite(value) ? value : 0.0;
@@ -10353,58 +10357,58 @@ function rate($this, seconds, tau) {
 function listen_0($this, bands, dt) {
   var lastBand = bands.length - 1 | 0;
   var floors = $this.qp_1;
-  fill_0($this.tq_1, 0.0);
+  fill_0($this.uq_1, 0.0);
   if (lastBand < 0) {
-    fill_0($this.fq_1, 0.0);
+    fill_0($this.gq_1, 0.0);
   } else {
     var inductionVariable = 0;
-    var last = $this.xp_1;
+    var last = $this.yp_1;
     if (inductionVariable <= last)
       do {
         var j = inductionVariable;
         inductionVariable = inductionVariable + 1 | 0;
-        var position = coerceIn_0($this.bq_1[j], 0.0, lastBand);
+        var position = coerceIn_0($this.cq_1[j], 0.0, lastBand);
         var index = numberToInt(position);
         // Inline function 'kotlin.math.min' call
         var a = index + 1 | 0;
         var next = Math.min(a, lastBand);
         var heard = bands[index] + (bands[next] - bands[index]) * (position - index) - floors.kp_1;
-        $this.fq_1[j] = heard > 0.0 && isFinite(heard) ? heard : 0.0;
-        var tmp = $this.aq_1[j];
-        var tmp0 = $this.tq_1[$this.aq_1[j]];
+        $this.gq_1[j] = heard > 0.0 && isFinite(heard) ? heard : 0.0;
+        var tmp = $this.bq_1[j];
+        var tmp0 = $this.uq_1[$this.bq_1[j]];
         // Inline function 'kotlin.math.max' call
-        var b = $this.fq_1[j];
+        var b = $this.gq_1[j];
         var tmp$ret$1 = Math.max(tmp0, b);
-        $this.tq_1[tmp] = tmp$ret$1;
+        $this.uq_1[tmp] = tmp$ret$1;
       }
        while (!(j === last));
   }
   var total = 0.0;
   var inductionVariable_0 = 0;
-  var last_0 = $this.zp_1;
+  var last_0 = $this.aq_1;
   if (inductionVariable_0 < last_0)
     do {
       var r = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      var peak = $this.tq_1[r];
-      $this.sq_1[r] = follow($this, $this.sq_1[r], peak, dt);
+      var peak = $this.uq_1[r];
+      $this.tq_1[r] = follow($this, $this.tq_1[r], peak, dt);
       var tmp0_0 = floors.lp_1;
-      var tmp_0 = $this.rq_1[r];
+      var tmp_0 = $this.sq_1[r];
       // Inline function 'kotlin.math.exp' call
       var x = -dt / 3.0;
       var tmp0_1 = tmp_0 * Math.exp(x);
       // Inline function 'kotlin.math.max' call
-      var b_0 = $this.sq_1[r] * 0.55;
+      var b_0 = $this.tq_1[r] * 0.55;
       // Inline function 'kotlin.math.max' call
       var b_1 = Math.max(tmp0_1, b_0);
       // Inline function 'kotlin.math.max' call
       var b_2 = Math.max(peak, b_1);
       var tmp$ret$5 = Math.max(tmp0_0, b_2);
-      $this.rq_1[r] = tmp$ret$5;
+      $this.sq_1[r] = tmp$ret$5;
       total = total + peak;
     }
      while (inductionVariable_0 < last_0);
-  $this.xq_1 = follow($this, $this.xq_1, total, dt);
+  $this.yq_1 = follow($this, $this.yq_1, total, dt);
   var tmp_1 = $this;
   var tmp_2;
   if (total < floors.mp_1) {
@@ -10412,31 +10416,31 @@ function listen_0($this, bands, dt) {
   } else {
     var tmp_3 = total;
     // Inline function 'kotlin.math.max' call
-    var a_0 = $this.xq_1;
+    var a_0 = $this.yq_1;
     var tmp$ret$6 = Math.max(a_0, 0.001);
     tmp_2 = coerceIn_0(tmp_3 / tmp$ret$6, 0.0, 1.0);
   }
-  tmp_1.yq_1 = tmp_2;
-  var main = $this.gq_1[0];
+  tmp_1.zq_1 = tmp_2;
+  var main = $this.hq_1[0];
   var contrast = sharpOf($this, 1.6, 2.0, 2.0);
   var levelCurve = sharpOf($this, 0.5, 0.85, 1.0);
   var bass = 0.0;
   var bassPoints = 0;
   var inductionVariable_1 = 0;
-  var last_1 = $this.xp_1;
+  var last_1 = $this.yp_1;
   if (inductionVariable_1 <= last_1)
     do {
       var j_0 = inductionVariable_1;
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
-      var r_0 = $this.aq_1[j_0];
-      var peak_0 = $this.tq_1[r_0];
+      var r_0 = $this.bq_1[j_0];
+      var peak_0 = $this.uq_1[r_0];
       var tmp_4;
       if (peak_0 > 0.0) {
         // Inline function 'kotlin.math.pow' call
-        var this_0 = $this.fq_1[j_0] / peak_0;
+        var this_0 = $this.gq_1[j_0] / peak_0;
         var tmp_5 = Math.pow(this_0, contrast);
         // Inline function 'kotlin.math.pow' call
-        var this_1 = coerceIn_0(peak_0 / $this.rq_1[r_0], 0.0, 1.0);
+        var this_1 = coerceIn_0(peak_0 / $this.sq_1[r_0], 0.0, 1.0);
         tmp_4 = tmp_5 * Math.pow(this_1, levelCurve);
       } else {
         tmp_4 = 0.0;
@@ -10446,22 +10450,22 @@ function listen_0($this, bands, dt) {
         bass = bass + v;
         bassPoints = bassPoints + 1 | 0;
       }
-      main[j_0] = coerceIn_0(v, 0.0, 1.0) * $this.cq_1[j_0];
+      main[j_0] = coerceIn_0(v, 0.0, 1.0) * $this.dq_1[j_0];
     }
      while (!(j_0 === last_1));
-  $this.wq_1 = bassPoints > 0 ? coerceIn_0(bass / bassPoints, 0.0, 1.0) : 0.0;
-  var bottomFrom = numberToInt($this.xp_1 * (1.0 - 0.4));
+  $this.xq_1 = bassPoints > 0 ? coerceIn_0(bass / bassPoints, 0.0, 1.0) : 0.0;
+  var bottomFrom = numberToInt($this.yp_1 * (1.0 - 0.4));
   var inductionVariable_2 = bottomFrom + 1 | 0;
-  var last_2 = $this.xp_1;
+  var last_2 = $this.yp_1;
   if (inductionVariable_2 <= last_2)
     do {
       var j_1 = inductionVariable_2;
       inductionVariable_2 = inductionVariable_2 + 1 | 0;
-      var t = (j_1 - bottomFrom | 0) / ($this.xp_1 - bottomFrom | 0);
+      var t = (j_1 - bottomFrom | 0) / ($this.yp_1 - bottomFrom | 0);
       var ramp = t * t * (3.0 - 2.0 * t);
       var tmp0_2 = main[j_1];
       // Inline function 'kotlin.math.max' call
-      var b_3 = main[$this.xp_1 - j_1 | 0] * 0.8 * ramp;
+      var b_3 = main[$this.yp_1 - j_1 | 0] * 0.8 * ramp;
       main[j_1] = Math.max(tmp0_2, b_3);
     }
      while (!(j_1 === last_2));
@@ -10473,7 +10477,7 @@ function listen_0($this, bands, dt) {
       var l = inductionVariable_3;
       inductionVariable_3 = inductionVariable_3 + 1 | 0;
       // Inline function 'kotlin.collections.copyInto' call
-      var destination = $this.gq_1[l];
+      var destination = $this.hq_1[l];
       var endIndex = main.length;
       // Inline function 'kotlin.js.unsafeCast' call
       // Inline function 'kotlin.js.asDynamic' call
@@ -10500,7 +10504,7 @@ function listen_0($this, bands, dt) {
       }
       var tmp$ret$17 = tmp_9;
       var extra = sharpOf($this, tmp_8, 0.0, tmp$ret$17);
-      blurBy($this, $this.gq_1[l], $this.np_1.n(l).fp_1 + extra);
+      blurBy($this, $this.hq_1[l], $this.np_1.n(l).fp_1 + extra);
     }
      while (inductionVariable_3 < last_3);
 }
@@ -10533,7 +10537,7 @@ function blurBy($this, values, passes) {
   var frac = p - whole;
   if (frac > 0.001) {
     // Inline function 'kotlin.collections.copyInto' call
-    var destination = $this.gr_1;
+    var destination = $this.hr_1;
     var endIndex = values.length;
     // Inline function 'kotlin.js.unsafeCast' call
     // Inline function 'kotlin.js.asDynamic' call
@@ -10541,15 +10545,15 @@ function blurBy($this, values, passes) {
     // Inline function 'kotlin.js.unsafeCast' call
     // Inline function 'kotlin.js.asDynamic' call
     arrayCopy(tmp, destination, 0, 0, endIndex);
-    blur($this, $this.gr_1);
+    blur($this, $this.hr_1);
     var inductionVariable_0 = 0;
-    var last = $this.xp_1;
+    var last = $this.yp_1;
     if (inductionVariable_0 <= last)
       do {
         var j = inductionVariable_0;
         inductionVariable_0 = inductionVariable_0 + 1 | 0;
         var _index_0__fvwizt = j;
-        values[_index_0__fvwizt] = values[_index_0__fvwizt] + ($this.gr_1[j] - values[j]) * frac;
+        values[_index_0__fvwizt] = values[_index_0__fvwizt] + ($this.hr_1[j] - values[j]) * frac;
       }
        while (!(j === last));
   }
@@ -10557,13 +10561,13 @@ function blurBy($this, values, passes) {
 function blur($this, values) {
   var previous = values[1];
   var inductionVariable = 0;
-  var last = $this.xp_1;
+  var last = $this.yp_1;
   if (inductionVariable <= last)
     do {
       var j = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
       var current = values[j];
-      var next = j < $this.xp_1 ? values[j + 1 | 0] : previous;
+      var next = j < $this.yp_1 ? values[j + 1 | 0] : previous;
       values[j] = 0.25 * previous + 0.5 * current + 0.25 * next;
       previous = current;
     }
@@ -10577,18 +10581,18 @@ function smoothLevels($this, steps, h) {
       var l = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
       var slow = $this.np_1.n(l).ep_1;
-      var goal = $this.gq_1[l];
-      var first = $this.hq_1[l];
-      var second = $this.iq_1[l];
+      var goal = $this.hq_1[l];
+      var first = $this.iq_1[l];
+      var second = $this.jq_1[l];
       var sum = 0.0;
       var inductionVariable_0 = 0;
-      var last_0 = $this.xp_1;
+      var last_0 = $this.yp_1;
       if (inductionVariable_0 <= last_0)
         do {
           var j = inductionVariable_0;
           inductionVariable_0 = inductionVariable_0 + 1 | 0;
-          var up = rate($this, h, $this.dq_1[j] * slow * 0.5);
-          var down = rate($this, h, $this.eq_1[j] * slow * 0.5);
+          var up = rate($this, h, $this.eq_1[j] * slow * 0.5);
+          var down = rate($this, h, $this.fq_1[j] * slow * 0.5);
           var t = goal[j];
           var a = first[j];
           var b = second[j];
@@ -10609,10 +10613,10 @@ function smoothLevels($this, steps, h) {
           }
           first[j] = a;
           second[j] = b;
-          sum = sum + (j === 0 || j === $this.xp_1 ? b * 0.5 : b);
+          sum = sum + (j === 0 || j === $this.yp_1 ? b * 0.5 : b);
         }
          while (!(j === last_0));
-      $this.vq_1[l] = coerceIn_0(sum / $this.xp_1, 0.0, 1.0);
+      $this.wq_1[l] = coerceIn_0(sum / $this.yp_1, 0.0, 1.0);
     }
      while (inductionVariable < last);
 }
@@ -10644,17 +10648,17 @@ function outline($this, halfSide, radius) {
   var arc = 3.141592653589793 / 2 * r;
   var length = 4.0 * flat + 2.0 * arc;
   var inductionVariable = 0;
-  var last = $this.xp_1;
+  var last = $this.yp_1;
   if (inductionVariable <= last)
     $l$loop_2: do {
       var j = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var s = length * j / $this.xp_1;
+      var s = length * j / $this.yp_1;
       if (j === 0 || s < flat) {
-        $this.nq_1[j] = j === 0 ? 0.0 : s;
-        $this.oq_1[j] = -halfSide;
-        $this.pq_1[j] = 0.0;
-        $this.qq_1[j] = -1.0;
+        $this.oq_1[j] = j === 0 ? 0.0 : s;
+        $this.pq_1[j] = -halfSide;
+        $this.qq_1[j] = 0.0;
+        $this.rq_1[j] = -1.0;
         continue $l$loop_2;
       }
       s = s - flat;
@@ -10662,40 +10666,40 @@ function outline($this, halfSide, radius) {
         var a = s / r;
         // Inline function 'kotlin.math.sin' call
         var tmp$ret$1 = Math.sin(a);
-        $this.pq_1[j] = tmp$ret$1;
+        $this.qq_1[j] = tmp$ret$1;
         // Inline function 'kotlin.math.cos' call
         var tmp$ret$2 = Math.cos(a);
-        $this.qq_1[j] = -tmp$ret$2;
-        $this.nq_1[j] = flat + r * $this.pq_1[j];
-        $this.oq_1[j] = -flat + r * $this.qq_1[j];
+        $this.rq_1[j] = -tmp$ret$2;
+        $this.oq_1[j] = flat + r * $this.qq_1[j];
+        $this.pq_1[j] = -flat + r * $this.rq_1[j];
         continue $l$loop_2;
       }
       s = s - arc;
       if (s < 2.0 * flat) {
-        $this.nq_1[j] = halfSide;
-        $this.oq_1[j] = -flat + s;
-        $this.pq_1[j] = 1.0;
-        $this.qq_1[j] = 0.0;
+        $this.oq_1[j] = halfSide;
+        $this.pq_1[j] = -flat + s;
+        $this.qq_1[j] = 1.0;
+        $this.rq_1[j] = 0.0;
         continue $l$loop_2;
       }
       s = s - 2.0 * flat;
-      if (s < arc && r > 0.0 && j < $this.xp_1) {
+      if (s < arc && r > 0.0 && j < $this.yp_1) {
         var a_0 = s / r;
         // Inline function 'kotlin.math.cos' call
         var tmp$ret$3 = Math.cos(a_0);
-        $this.pq_1[j] = tmp$ret$3;
+        $this.qq_1[j] = tmp$ret$3;
         // Inline function 'kotlin.math.sin' call
         var tmp$ret$4 = Math.sin(a_0);
-        $this.qq_1[j] = tmp$ret$4;
-        $this.nq_1[j] = flat + r * $this.pq_1[j];
+        $this.rq_1[j] = tmp$ret$4;
         $this.oq_1[j] = flat + r * $this.qq_1[j];
+        $this.pq_1[j] = flat + r * $this.rq_1[j];
         continue $l$loop_2;
       }
       s = s - arc;
-      $this.nq_1[j] = j === $this.xp_1 ? 0.0 : coerceIn_0(flat - s, 0.0, flat);
-      $this.oq_1[j] = halfSide;
-      $this.pq_1[j] = 0.0;
-      $this.qq_1[j] = 1.0;
+      $this.oq_1[j] = j === $this.yp_1 ? 0.0 : coerceIn_0(flat - s, 0.0, flat);
+      $this.pq_1[j] = halfSide;
+      $this.qq_1[j] = 0.0;
+      $this.rq_1[j] = 1.0;
     }
      while (!(j === last));
 }
@@ -10703,29 +10707,30 @@ function shape_0($this, coverSide, cornerRadius, coverScale, spike, volume, heav
   var side = coverSide > 0.0 && isFinite(coverSide) ? coverSide : 0.0;
   var scale = isFinite(coverScale) ? coerceIn_0(coverScale, 0.1, 10.0) : 1.0;
   outline($this, side * 0.5 * scale, cornerRadius * scale);
-  var openAmp = 0.06 + (1.0 - 0.06) * $this.tp_1;
+  var openAmp = 0.06 + (1.0 - 0.06) * $this.up_1;
   var drive = coerceIn_0(spike, 0.0, 2.0) * volumeGain(volume);
   var sizeMul = isFinite($this.rp_1) ? coerceIn_0($this.rp_1, 0.1, 3.0) : 1.0;
+  var floor = isFinite($this.sp_1) ? coerceIn_0($this.sp_1, 0.0, 0.9) : 0.0;
   var full = side * 0.23 * maxVolumeBoost(volume) * openAmp * sizeMul;
   var gap = side * 0.02;
-  var pumpPx = side * 0.01 * $this.br_1 * $this.tp_1 * (0.4 + (1.0 - 0.4) * heavy);
+  var pumpPx = side * 0.01 * $this.cr_1 * $this.up_1 * (0.4 + (1.0 - 0.4) * heavy);
   var tmp = side * 0.21;
   // Inline function 'kotlin.math.min' call
   // Inline function 'kotlin.math.max' call
   var a = tmp * Math.min(sizeMul, 1.5) - gap;
   var ceiling = Math.max(a, 0.0);
-  $this.vp_1 = gap + ceiling;
-  var resized = !(side === $this.dr_1);
-  $this.dr_1 = side;
+  $this.wp_1 = gap + ceiling;
+  var resized = !(side === $this.er_1);
+  $this.er_1 = side;
   var furthest = side * 0.7 * step;
   var inductionVariable = 0;
   if (inductionVariable < 128)
     do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var j = i <= $this.xp_1 ? i : 128 - i | 0;
-      $this.mq_1[imul_0(i, 2)] = i <= $this.xp_1 ? $this.nq_1[j] : -$this.nq_1[j];
-      $this.mq_1[imul_0(i, 2) + 1 | 0] = $this.oq_1[j];
+      var j = i <= $this.yp_1 ? i : 128 - i | 0;
+      $this.nq_1[imul_0(i, 2)] = i <= $this.yp_1 ? $this.oq_1[j] : -$this.oq_1[j];
+      $this.nq_1[imul_0(i, 2) + 1 | 0] = $this.pq_1[j];
     }
      while (inductionVariable < 128);
   var inductionVariable_0 = 0;
@@ -10735,31 +10740,31 @@ function shape_0($this, coverSide, cornerRadius, coverScale, spike, volume, heav
       var l = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
       var size = $this.np_1.n(l).gp_1;
-      var off = $this.jq_1[l];
-      var level = $this.iq_1[l];
-      var p = $this.kq_1[l];
+      var off = $this.kq_1[l];
+      var level = $this.jq_1[l];
+      var p = $this.lq_1[l];
       var inductionVariable_1 = 0;
-      var last_0 = $this.xp_1;
+      var last_0 = $this.yp_1;
       if (inductionVariable_1 <= last_0)
         do {
           var j_0 = inductionVariable_1;
           inductionVariable_1 = inductionVariable_1 + 1 | 0;
-          var v = level[j_0];
+          var v = floor > 0.0 ? coerceAtLeast_0((level[j_0] - floor) / (1.0 - floor), 0.0) : level[j_0];
           var wanted = gap + knee($this, (v * (1.0 + 0.2 * heavy * v) * drive * full + pumpPx) * size, ceiling);
           var o = resized ? wanted : coerceIn_0(off[j_0] + coerceIn_0(wanted - off[j_0], -furthest, furthest), gap, gap + ceiling);
           off[j_0] = o;
-          var x = $this.nq_1[j_0] + $this.pq_1[j_0] * o;
-          var y = $this.oq_1[j_0] + $this.qq_1[j_0] * o;
+          var x = $this.oq_1[j_0] + $this.qq_1[j_0] * o;
+          var y = $this.pq_1[j_0] + $this.rq_1[j_0] * o;
           p[imul_0(j_0, 2)] = x;
           p[imul_0(j_0, 2) + 1 | 0] = y;
-          if (1 <= j_0 ? j_0 < $this.xp_1 : false) {
+          if (1 <= j_0 ? j_0 < $this.yp_1 : false) {
             var m = 128 - j_0 | 0;
             p[imul_0(m, 2)] = -x;
             p[imul_0(m, 2) + 1 | 0] = y;
           }
         }
          while (!(j_0 === last_0));
-      var c = $this.lq_1[l];
+      var c = $this.mq_1[l];
       var tension = sharpOf($this, 0.16, 0.09, 0.06);
       var inductionVariable_2 = 0;
       if (inductionVariable_2 < 128)
@@ -10790,60 +10795,61 @@ function OrbGeometry(layers, ranges) {
   this.pp_1 = this.np_1.m();
   this.qp_1 = OrbSource_PCM_getInstance();
   this.rp_1 = 1.0;
-  this.sp_1 = 1.0;
-  this.tp_1 = 0.0;
-  this.up_1 = 0.25;
-  this.vp_1 = 0.0;
+  this.sp_1 = 0.0;
+  this.tp_1 = 1.0;
+  this.up_1 = 0.0;
+  this.vp_1 = 0.25;
   this.wp_1 = 0.0;
-  this.xp_1 = 64;
-  this.yp_1 = this.xp_1 + 1 | 0;
-  this.zp_1 = this.op_1.m();
-  this.aq_1 = new Int32Array(this.yp_1);
-  this.bq_1 = new Float32Array(this.yp_1);
-  this.cq_1 = new Float32Array(this.yp_1);
-  this.dq_1 = new Float32Array(this.yp_1);
-  this.eq_1 = new Float32Array(this.yp_1);
-  this.fq_1 = new Float32Array(this.yp_1);
+  this.xp_1 = 0.0;
+  this.yp_1 = 64;
+  this.zp_1 = this.yp_1 + 1 | 0;
+  this.aq_1 = this.op_1.m();
+  this.bq_1 = new Int32Array(this.zp_1);
+  this.cq_1 = new Float32Array(this.zp_1);
+  this.dq_1 = new Float32Array(this.zp_1);
+  this.eq_1 = new Float32Array(this.zp_1);
+  this.fq_1 = new Float32Array(this.zp_1);
+  this.gq_1 = new Float32Array(this.zp_1);
   var tmp = this;
   var tmp_0 = 0;
   var tmp_1 = this.pp_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_2 = Array(tmp_1);
   while (tmp_0 < tmp_1) {
-    tmp_2[tmp_0] = new Float32Array(this.yp_1);
+    tmp_2[tmp_0] = new Float32Array(this.zp_1);
     tmp_0 = tmp_0 + 1 | 0;
   }
-  tmp.gq_1 = tmp_2;
+  tmp.hq_1 = tmp_2;
   var tmp_3 = this;
   var tmp_4 = 0;
   var tmp_5 = this.pp_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_6 = Array(tmp_5);
   while (tmp_4 < tmp_5) {
-    tmp_6[tmp_4] = new Float32Array(this.yp_1);
+    tmp_6[tmp_4] = new Float32Array(this.zp_1);
     tmp_4 = tmp_4 + 1 | 0;
   }
-  tmp_3.hq_1 = tmp_6;
+  tmp_3.iq_1 = tmp_6;
   var tmp_7 = this;
   var tmp_8 = 0;
   var tmp_9 = this.pp_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_10 = Array(tmp_9);
   while (tmp_8 < tmp_9) {
-    tmp_10[tmp_8] = new Float32Array(this.yp_1);
+    tmp_10[tmp_8] = new Float32Array(this.zp_1);
     tmp_8 = tmp_8 + 1 | 0;
   }
-  tmp_7.iq_1 = tmp_10;
+  tmp_7.jq_1 = tmp_10;
   var tmp_11 = this;
   var tmp_12 = 0;
   var tmp_13 = this.pp_1;
   // Inline function 'kotlin.arrayOfNulls' call
   var tmp_14 = Array(tmp_13);
   while (tmp_12 < tmp_13) {
-    tmp_14[tmp_12] = new Float32Array(this.yp_1);
+    tmp_14[tmp_12] = new Float32Array(this.zp_1);
     tmp_12 = tmp_12 + 1 | 0;
   }
-  tmp_11.jq_1 = tmp_14;
+  tmp_11.kq_1 = tmp_14;
   var tmp_15 = this;
   var tmp_16 = 0;
   var tmp_17 = this.pp_1;
@@ -10853,7 +10859,7 @@ function OrbGeometry(layers, ranges) {
     tmp_18[tmp_16] = new Float32Array(256);
     tmp_16 = tmp_16 + 1 | 0;
   }
-  tmp_15.kq_1 = tmp_18;
+  tmp_15.lq_1 = tmp_18;
   var tmp_19 = this;
   var tmp_20 = 0;
   var tmp_21 = this.pp_1;
@@ -10863,23 +10869,23 @@ function OrbGeometry(layers, ranges) {
     tmp_22[tmp_20] = new Float32Array(768);
     tmp_20 = tmp_20 + 1 | 0;
   }
-  tmp_19.lq_1 = tmp_22;
-  this.mq_1 = new Float32Array(256);
-  this.nq_1 = new Float32Array(this.yp_1);
-  this.oq_1 = new Float32Array(this.yp_1);
-  this.pq_1 = new Float32Array(this.yp_1);
-  this.qq_1 = new Float32Array(this.yp_1);
+  tmp_19.mq_1 = tmp_22;
+  this.nq_1 = new Float32Array(256);
+  this.oq_1 = new Float32Array(this.zp_1);
+  this.pq_1 = new Float32Array(this.zp_1);
+  this.qq_1 = new Float32Array(this.zp_1);
+  this.rq_1 = new Float32Array(this.zp_1);
   var tmp_23 = this;
   var tmp_24 = 0;
-  var tmp_25 = this.zp_1;
+  var tmp_25 = this.aq_1;
   var tmp_26 = new Float32Array(tmp_25);
   while (tmp_24 < tmp_25) {
     tmp_26[tmp_24] = 5.0;
     tmp_24 = tmp_24 + 1 | 0;
   }
-  tmp_23.rq_1 = tmp_26;
-  this.sq_1 = new Float32Array(this.zp_1);
-  this.tq_1 = new Float32Array(this.zp_1);
+  tmp_23.sq_1 = tmp_26;
+  this.tq_1 = new Float32Array(this.aq_1);
+  this.uq_1 = new Float32Array(this.aq_1);
   var tmp_27 = this;
   var tmp_28 = 0;
   var tmp_29 = this.pp_1;
@@ -10889,18 +10895,18 @@ function OrbGeometry(layers, ranges) {
     tmp_30[tmp_31] = this.np_1.n(tmp_31).hp_1;
     tmp_28 = tmp_28 + 1 | 0;
   }
-  tmp_27.uq_1 = tmp_30;
-  this.vq_1 = new Float32Array(this.pp_1);
-  this.wq_1 = 0.0;
+  tmp_27.vq_1 = tmp_30;
+  this.wq_1 = new Float32Array(this.pp_1);
   this.xq_1 = 0.0;
   this.yq_1 = 0.0;
-  this.zq_1 = -2147483648;
-  this.ar_1 = 1.0;
-  this.br_1 = 0.0;
+  this.zq_1 = 0.0;
+  this.ar_1 = -2147483648;
+  this.br_1 = 1.0;
   this.cr_1 = 0.0;
   this.dr_1 = 0.0;
   this.er_1 = 0.0;
   this.fr_1 = 0.0;
+  this.gr_1 = 0.0;
   // Inline function 'kotlin.collections.sumOf' call
   var sum = 0;
   var _iterator__ex2g4s = this.op_1.j();
@@ -10913,35 +10919,35 @@ function OrbGeometry(layers, ranges) {
   var r = 0;
   var start = 0.0;
   var inductionVariable = 0;
-  var last = this.xp_1;
+  var last = this.yp_1;
   if (inductionVariable <= last)
     do {
       var j = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      var t = j / this.xp_1 * total;
-      while (r < (this.zp_1 - 1 | 0) && t >= start + this.op_1.n(r).ap_1) {
+      var t = j / this.yp_1 * total;
+      while (r < (this.aq_1 - 1 | 0) && t >= start + this.op_1.n(r).ap_1) {
         start = start + this.op_1.n(r).ap_1;
         r = r + 1 | 0;
       }
       var within = coerceIn_0((t - start) / this.op_1.n(r).ap_1, 0.0, 1.0);
       var from = displayBandAt(this.op_1.n(r).yo_1);
       var to = displayBandAt(this.op_1.n(r).zo_1);
-      this.aq_1[j] = r;
-      this.bq_1[j] = from + (to - from) * within;
+      this.bq_1[j] = r;
+      this.cq_1[j] = from + (to - from) * within;
       var rise = r === 0 ? coerceIn_0(within / 0.35, 0.0, 1.0) : 1.0;
-      this.cq_1[j] = this.op_1.n(r).dp_1 * (0.55 + (1.0 - 0.55) * rise * rise * (3.0 - 2.0 * rise));
-      this.dq_1[j] = this.op_1.n(r).bp_1;
-      this.eq_1[j] = this.op_1.n(r).cp_1;
+      this.dq_1[j] = this.op_1.n(r).dp_1 * (0.55 + (1.0 - 0.55) * rise * rise * (3.0 - 2.0 * rise));
+      this.eq_1[j] = this.op_1.n(r).bp_1;
+      this.fq_1[j] = this.op_1.n(r).cp_1;
     }
      while (!(j === last));
-  this.gr_1 = new Float32Array(this.yp_1);
+  this.hr_1 = new Float32Array(this.zp_1);
 }
-protoOf(OrbGeometry).hr = function () {
+protoOf(OrbGeometry).ir = function () {
   forgetSong(this);
-  this.fr_1 = this.tp_1;
-  this.er_1 = this.tp_1 > 0.0 ? 1.0 : 0.0;
+  this.gr_1 = this.up_1;
+  this.fr_1 = this.up_1 > 0.0 ? 1.0 : 0.0;
 };
-protoOf(OrbGeometry).ir = function (dt, playing, bands, bandsVersion, side, cornerRadius, coverScale, phaseLevel, spike, volume, heavy, kick, pulse) {
+protoOf(OrbGeometry).jr = function (dt, playing, bands, bandsVersion, side, cornerRadius, coverScale, phaseLevel, spike, volume, heavy, kick, pulse) {
   var tmp;
   if (dt > 0.0) {
     // Inline function 'kotlin.math.min' call
@@ -10952,16 +10958,16 @@ protoOf(OrbGeometry).ir = function (dt, playing, bands, bandsVersion, side, corn
   var elapsed = tmp;
   var tmp_0 = this;
   // Inline function 'kotlin.math.min' call
-  var a = this.ar_1 + elapsed;
-  tmp_0.ar_1 = Math.min(a, 10.0);
-  if (!(bandsVersion === this.zq_1)) {
-    this.zq_1 = bandsVersion;
+  var a = this.br_1 + elapsed;
+  tmp_0.br_1 = Math.min(a, 10.0);
+  if (!(bandsVersion === this.ar_1)) {
+    this.ar_1 = bandsVersion;
     if (playing) {
-      listen_0(this, bands, coerceIn_0(this.ar_1, 0.001, 0.2));
+      listen_0(this, bands, coerceIn_0(this.br_1, 0.001, 0.2));
     }
-    this.ar_1 = 0.0;
+    this.br_1 = 0.0;
   }
-  var live = playing && this.ar_1 < 1.0;
+  var live = playing && this.br_1 < 1.0;
   if (!live) {
     var inductionVariable = 0;
     var last = this.pp_1;
@@ -10969,11 +10975,11 @@ protoOf(OrbGeometry).ir = function (dt, playing, bands, bandsVersion, side, corn
       do {
         var l = inductionVariable;
         inductionVariable = inductionVariable + 1 | 0;
-        fill_0(this.gq_1[l], 0.0);
+        fill_0(this.hq_1[l], 0.0);
       }
        while (inductionVariable < last);
-    this.yq_1 = 0.0;
-    this.wq_1 = 0.0;
+    this.zq_1 = 0.0;
+    this.xq_1 = 0.0;
   }
   // Inline function 'kotlin.math.min' call
   var step = Math.min(elapsed, 0.05);
@@ -11006,49 +11012,49 @@ protoOf(OrbGeometry).ir = function (dt, playing, bands, bandsVersion, side, corn
     do {
       var index = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      this.br_1 = this.br_1 + (pumpGoal - this.br_1) * (pumpGoal > this.br_1 ? pumpUp : pumpDown);
+      this.cr_1 = this.cr_1 + (pumpGoal - this.cr_1) * (pumpGoal > this.cr_1 ? pumpUp : pumpDown);
     }
      while (inductionVariable_0 < steps);
-  if (pumpGoal === 0.0 && this.br_1 < 5.0E-4)
-    this.br_1 = 0.0;
+  if (pumpGoal === 0.0 && this.cr_1 < 5.0E-4)
+    this.cr_1 = 0.0;
   var phaseOpen = 0.35 + (1.0 - 0.35) * coerceIn_0((sane(this, phaseLevel) - 0.4) / 0.5, 0.0, 1.0);
-  var loudOpen = coerceIn_0((this.yq_1 - 0.12) / 0.45, 0.0, 1.0);
+  var loudOpen = coerceIn_0((this.zq_1 - 0.12) / 0.45, 0.0, 1.0);
   var openGoal = playing ? phaseOpen * loudOpen : 0.0;
-  this.tp_1 = this.tp_1 + (openGoal - this.tp_1) * rate(this, step, openGoal > this.tp_1 ? 1.5 : 3.0);
-  if (openGoal === 0.0 && this.tp_1 < 5.0E-4)
-    this.tp_1 = 0.0;
-  if (this.er_1 > 0.0) {
+  this.up_1 = this.up_1 + (openGoal - this.up_1) * rate(this, step, openGoal > this.up_1 ? 1.5 : 3.0);
+  if (openGoal === 0.0 && this.up_1 < 5.0E-4)
+    this.up_1 = 0.0;
+  if (this.fr_1 > 0.0) {
     var tmp_3 = this;
     // Inline function 'kotlin.math.max' call
-    var b_0 = this.er_1 - elapsed / 0.9;
-    tmp_3.er_1 = Math.max(0.0, b_0);
-    var cap = this.fr_1 * this.er_1 * this.er_1 * (3.0 - 2.0 * this.er_1);
-    if (this.tp_1 > cap)
-      this.tp_1 = cap;
+    var b_0 = this.fr_1 - elapsed / 0.9;
+    tmp_3.fr_1 = Math.max(0.0, b_0);
+    var cap = this.gr_1 * this.fr_1 * this.fr_1 * (3.0 - 2.0 * this.fr_1);
+    if (this.up_1 > cap)
+      this.up_1 = cap;
   }
-  var bassGoal = coerceAtMost_0(this.wq_1 * 1.5, 1.0);
-  this.cr_1 = this.cr_1 + (bassGoal - this.cr_1) * rate(this, step, bassGoal > this.cr_1 ? 0.08 : 0.35);
-  this.up_1 = coerceIn_0(0.25 + (1.0 - 0.25) * this.cr_1 * (0.3 + 0.7 * this.tp_1), 0.0, 1.0);
+  var bassGoal = coerceAtMost_0(this.xq_1 * 1.5, 1.0);
+  this.dr_1 = this.dr_1 + (bassGoal - this.dr_1) * rate(this, step, bassGoal > this.dr_1 ? 0.08 : 0.35);
+  this.vp_1 = coerceIn_0(0.25 + (1.0 - 0.25) * this.dr_1 * (0.3 + 0.7 * this.up_1), 0.0, 1.0);
   var inductionVariable_1 = 0;
   var last_0 = this.pp_1;
   if (inductionVariable_1 < last_0)
     do {
       var l_0 = inductionVariable_1;
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
-      this.uq_1[l_0] = this.np_1.n(l_0).hp_1 + (1.0 - this.np_1.n(l_0).hp_1) * this.tp_1;
+      this.vq_1[l_0] = this.np_1.n(l_0).hp_1 + (1.0 - this.np_1.n(l_0).hp_1) * this.up_1;
     }
      while (inductionVariable_1 < last_0);
-  this.wp_1 = (this.wp_1 + elapsed / 50.0) % 1.0;
+  this.xp_1 = (this.xp_1 + elapsed / 50.0) % 1.0;
   shape_0(this, side, cornerRadius, coverScale, sane(this, spike), sane(this, volume), coerceIn_0(sane(this, heavy), 0.0, 1.0), step);
-};
-protoOf(OrbGeometry).jr = function (layer) {
-  return this.kq_1[layer];
 };
 protoOf(OrbGeometry).kr = function (layer) {
   return this.lq_1[layer];
 };
 protoOf(OrbGeometry).lr = function (layer) {
-  return this.uq_1[layer];
+  return this.mq_1[layer];
+};
+protoOf(OrbGeometry).mr = function (layer) {
+  return this.vq_1[layer];
 };
 function OrbSource_PCM_getInstance() {
   static_init_6();
@@ -11094,7 +11100,7 @@ var PartyFx_AURA_SIZE_instance;
 var PartyFx_AURA_SHARP_instance;
 function Companion_12() {
 }
-protoOf(Companion_12).mr = function (key) {
+protoOf(Companion_12).nr = function (key) {
   var tmp0 = get_entries_1();
   var tmp$ret$0;
   $l$block: {
@@ -11102,7 +11108,7 @@ protoOf(Companion_12).mr = function (key) {
     var _iterator__ex2g4s = tmp0.j();
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
-      if (element.pr_1 === key) {
+      if (element.qr_1 === key) {
         tmp$ret$0 = element;
         break $l$block;
       }
@@ -11129,44 +11135,44 @@ var $ENTRIES_1;
 function PartyFx(name, ordinal, key, min, max, log, default_0) {
   default_0 = default_0 === VOID ? 1.0 : default_0;
   Enum.call(this, name, ordinal);
-  this.pr_1 = key;
-  this.qr_1 = min;
-  this.rr_1 = max;
-  this.sr_1 = log;
-  this.tr_1 = default_0;
+  this.qr_1 = key;
+  this.rr_1 = min;
+  this.sr_1 = max;
+  this.tr_1 = log;
+  this.ur_1 = default_0;
 }
-protoOf(PartyFx).ur = function (value) {
-  return isNaN_1(value) ? this.tr_1 : coerceIn_0(value, this.qr_1, this.rr_1);
+protoOf(PartyFx).vr = function (value) {
+  return isNaN_1(value) ? this.ur_1 : coerceIn_0(value, this.rr_1, this.sr_1);
 };
-protoOf(PartyFx).vr = function (position) {
+protoOf(PartyFx).wr = function (position) {
   var p = isNaN_1(position) ? 0.5 : coerceIn_0(position, 0.0, 1.0);
   // Inline function 'kotlin.math.abs' call
   var x = p - 0.5;
   if (Math.abs(x) < 0.03)
     return 1.0;
   var tmp;
-  if (this.sr_1) {
+  if (this.tr_1) {
     // Inline function 'kotlin.math.pow' call
-    var this_0 = this.rr_1 / this.qr_1;
+    var this_0 = this.sr_1 / this.rr_1;
     var tmp$ret$1 = Math.pow(this_0, p);
-    tmp = this.qr_1 * tmp$ret$1;
+    tmp = this.rr_1 * tmp$ret$1;
   } else {
-    tmp = this.qr_1 + (this.rr_1 - this.qr_1) * p;
+    tmp = this.rr_1 + (this.sr_1 - this.rr_1) * p;
   }
-  return this.ur(tmp);
+  return this.vr(tmp);
 };
-protoOf(PartyFx).wr = function (value) {
-  var v = this.ur(value);
+protoOf(PartyFx).xr = function (value) {
+  var v = this.vr(value);
   var tmp;
-  if (this.sr_1) {
+  if (this.tr_1) {
     // Inline function 'kotlin.math.ln' call
-    var x = v / this.qr_1;
+    var x = v / this.rr_1;
     var tmp_0 = Math.log(x);
     // Inline function 'kotlin.math.ln' call
-    var x_0 = this.rr_1 / this.qr_1;
+    var x_0 = this.sr_1 / this.rr_1;
     tmp = tmp_0 / Math.log(x_0);
   } else {
-    tmp = (v - this.qr_1) / (this.rr_1 - this.qr_1);
+    tmp = (v - this.rr_1) / (this.sr_1 - this.rr_1);
   }
   return coerceIn_0(tmp, 0.0, 1.0);
 };
@@ -11175,9 +11181,9 @@ function static_init_8() {
   if (static_init_called_8)
     return Unit_instance;
   static_init_called_8 = true;
-  PartyLevel_LOW_instance = new PartyLevel('LOW', 0, 'lav', 'Lav', mapOf_0([to(PartyFx_SHAKE_getInstance(), 0.1), to(PartyFx_FLASHES_getInstance(), 0.1), to(PartyFx_AURA_SIZE_getInstance(), 0.6)]));
-  PartyLevel_MEDIUM_instance = new PartyLevel('MEDIUM', 1, 'middels', 'Middels', emptyMap());
-  PartyLevel_HIGH_instance = new PartyLevel('HIGH', 2, 'hoy', 'H\xF8y', mapOf_0([to(PartyFx_WAVE_STRENGTH_getInstance(), 0.4), to(PartyFx_SHAKE_getInstance(), 0.5), to(PartyFx_STROBE_getInstance(), 0.3), to(PartyFx_FLASHES_getInstance(), 0.5), to(PartyFx_AURA_SIZE_getInstance(), 0.85)]));
+  PartyLevel_LOW_instance = new PartyLevel('LOW', 0, 'lav', 'Lav', 0.0, 0.15, 0.35, 0.35, mapOf_0([to(PartyFx_SHAKE_getInstance(), 0.1), to(PartyFx_FLASHES_getInstance(), 0.1), to(PartyFx_AURA_SIZE_getInstance(), 0.6)]));
+  PartyLevel_MEDIUM_instance = new PartyLevel('MEDIUM', 1, 'middels', 'Middels', 0.2, 0.5, 0.55, 0.15, emptyMap());
+  PartyLevel_HIGH_instance = new PartyLevel('HIGH', 2, 'hoy', 'H\xF8y', 0.4, 0.88, 1.0, 0.0, mapOf_0([to(PartyFx_WAVE_STRENGTH_getInstance(), 0.4), to(PartyFx_SHAKE_getInstance(), 0.5), to(PartyFx_STROBE_getInstance(), 0.3), to(PartyFx_FLASHES_getInstance(), 0.5), to(PartyFx_AURA_SIZE_getInstance(), 0.85)]));
   if (Companion_instance_13 == null) {
     Companion_instance;
     new Companion_13();
@@ -11188,9 +11194,9 @@ var PartyLevel_MEDIUM_instance;
 var PartyLevel_HIGH_instance;
 function Companion_13() {
   Companion_instance_13 = this;
-  this.xr_1 = mapOf_0([to(PartyLevel_LOW_getInstance(), mapOf_0([to(PartyFx_WAVE_STRENGTH_getInstance(), 0.0), to(PartyFx_SHAKE_getInstance(), 0.5), to(PartyFx_STROBE_getInstance(), 0.0), to(PartyFx_FLASHES_getInstance(), 0.5), to(PartyFx_AURA_SIZE_getInstance(), 0.8)])), to(PartyLevel_MEDIUM_getInstance(), mapOf(to(PartyFx_WAVE_STRENGTH_getInstance(), 0.0))), to(PartyLevel_HIGH_getInstance(), mapOf_0([to(PartyFx_WAVE_STRENGTH_getInstance(), 1.0), to(PartyFx_WAVE_WIDTH_getInstance(), 1.3), to(PartyFx_WAVE_OFTEN_getInstance(), 1.5), to(PartyFx_SHAKE_getInstance(), 1.5), to(PartyFx_STROBE_getInstance(), 1.6), to(PartyFx_FLASHES_getInstance(), 1.4), to(PartyFx_AURA_SIZE_getInstance(), 1.3), to(PartyFx_AURA_SHARP_getInstance(), 1.2)]))]);
+  this.yr_1 = mapOf_0([to(PartyLevel_LOW_getInstance(), mapOf_0([to(PartyFx_WAVE_STRENGTH_getInstance(), 0.0), to(PartyFx_SHAKE_getInstance(), 0.5), to(PartyFx_STROBE_getInstance(), 0.0), to(PartyFx_FLASHES_getInstance(), 0.5), to(PartyFx_AURA_SIZE_getInstance(), 0.8)])), to(PartyLevel_MEDIUM_getInstance(), mapOf(to(PartyFx_WAVE_STRENGTH_getInstance(), 0.0))), to(PartyLevel_HIGH_getInstance(), mapOf_0([to(PartyFx_WAVE_STRENGTH_getInstance(), 1.0), to(PartyFx_WAVE_WIDTH_getInstance(), 1.3), to(PartyFx_WAVE_OFTEN_getInstance(), 1.5), to(PartyFx_SHAKE_getInstance(), 1.5), to(PartyFx_STROBE_getInstance(), 1.6), to(PartyFx_FLASHES_getInstance(), 1.4), to(PartyFx_AURA_SIZE_getInstance(), 1.3), to(PartyFx_AURA_SHARP_getInstance(), 1.2)]))]);
 }
-protoOf(Companion_13).mr = function (key) {
+protoOf(Companion_13).nr = function (key) {
   var tmp0 = get_entries_2();
   var tmp$ret$0;
   $l$block: {
@@ -11198,7 +11204,7 @@ protoOf(Companion_13).mr = function (key) {
     var _iterator__ex2g4s = tmp0.j();
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
-      if (element.as_1 === key) {
+      if (element.bs_1 === key) {
         tmp$ret$0 = element;
         break $l$block;
       }
@@ -11207,8 +11213,51 @@ protoOf(Companion_13).mr = function (key) {
   }
   return tmp$ret$0;
 };
-protoOf(Companion_13).ds = function (level, fx) {
-  var tmp0_elvis_lhs = getValue(this.xr_1, level).c1(fx);
+protoOf(Companion_13).is = function (get) {
+  var tmp0 = get_entries_2();
+  var tmp$ret$0;
+  $l$block_1: {
+    // Inline function 'kotlin.collections.firstOrNull' call
+    var _iterator__ex2g4s = tmp0.j();
+    while (_iterator__ex2g4s.k()) {
+      var element = _iterator__ex2g4s.l();
+      var tmp0_0 = get_entries_1();
+      var tmp$ret$2;
+      $l$block_0: {
+        // Inline function 'kotlin.collections.all' call
+        var tmp;
+        if (isInterface(tmp0_0, Collection)) {
+          tmp = tmp0_0.o();
+        } else {
+          tmp = false;
+        }
+        if (tmp) {
+          tmp$ret$2 = true;
+          break $l$block_0;
+        }
+        var _iterator__ex2g4s_0 = tmp0_0.j();
+        while (_iterator__ex2g4s_0.k()) {
+          var element_0 = _iterator__ex2g4s_0.l();
+          // Inline function 'kotlin.math.abs' call
+          var x = get(element_0) - element.js(element_0);
+          if (!(Math.abs(x) < 0.001)) {
+            tmp$ret$2 = false;
+            break $l$block_0;
+          }
+        }
+        tmp$ret$2 = true;
+      }
+      if (tmp$ret$2) {
+        tmp$ret$0 = element;
+        break $l$block_1;
+      }
+    }
+    tmp$ret$0 = null;
+  }
+  return tmp$ret$0;
+};
+protoOf(Companion_13).ks = function (level, fx) {
+  var tmp0_elvis_lhs = getValue(this.yr_1, level).c1(fx);
   return tmp0_elvis_lhs == null ? 1.0 : tmp0_elvis_lhs;
 };
 var Companion_instance_13;
@@ -11227,15 +11276,19 @@ function get_entries_2() {
   return $ENTRIES_2;
 }
 var $ENTRIES_2;
-function PartyLevel(name, ordinal, key, label, values) {
+function PartyLevel(name, ordinal, key, label, strength, motion, reach, floor, values) {
   Enum.call(this, name, ordinal);
-  this.as_1 = key;
-  this.bs_1 = label;
-  this.cs_1 = values;
+  this.bs_1 = key;
+  this.cs_1 = label;
+  this.ds_1 = strength;
+  this.es_1 = motion;
+  this.fs_1 = reach;
+  this.gs_1 = floor;
+  this.hs_1 = values;
 }
-protoOf(PartyLevel).es = function (fx) {
-  var tmp0_elvis_lhs = this.cs_1.c1(fx);
-  return fx.ur(tmp0_elvis_lhs == null ? fx.tr_1 : tmp0_elvis_lhs);
+protoOf(PartyLevel).js = function (fx) {
+  var tmp0_elvis_lhs = this.hs_1.c1(fx);
+  return fx.vr(tmp0_elvis_lhs == null ? fx.ur_1 : tmp0_elvis_lhs);
 };
 function partyFxText(value, fx) {
   fx = fx === VOID ? null : fx;
@@ -11247,6 +11300,16 @@ function partyFxText(value, fx) {
   var tenths = numberToInt(tmp$ret$0);
   return (tenths % 10 | 0) === 0 ? '' + (tenths / 10 | 0) + '\xD7' : '' + (tenths / 10 | 0) + ',' + (tenths % 10 | 0) + '\xD7';
 }
+function _get_level__es6iib($this) {
+  var tmp = Companion_getInstance_13();
+  var tmp0_elvis_lhs = tmp.is(PartySettings$_get_level_$lambda_zf5kop($this));
+  return tmp0_elvis_lhs == null ? PartyLevel_MEDIUM_getInstance() : tmp0_elvis_lhs;
+}
+function PartySettings$_get_level_$lambda_zf5kop(this$0) {
+  return function (it) {
+    return this$0.ms(it);
+  };
+}
 function PartySettings() {
   var tmp = this;
   var tmp_0 = 0;
@@ -11254,56 +11317,65 @@ function PartySettings() {
   var tmp_2 = new Float32Array(tmp_1);
   while (tmp_0 < tmp_1) {
     var tmp_3 = tmp_0;
-    tmp_2[tmp_3] = get_entries_1().n(tmp_3).tr_1;
+    tmp_2[tmp_3] = get_entries_1().n(tmp_3).ur_1;
     tmp_0 = tmp_0 + 1 | 0;
   }
-  tmp.fs_1 = tmp_2;
+  tmp.ls_1 = tmp_2;
 }
-protoOf(PartySettings).gs = function (fx) {
-  return this.fs_1[fx.g1_1];
+protoOf(PartySettings).ms = function (fx) {
+  return this.ls_1[fx.g1_1];
 };
-protoOf(PartySettings).hs = function (fx, value) {
-  this.fs_1[fx.g1_1] = fx.ur(value);
+protoOf(PartySettings).ns = function (fx, value) {
+  this.ls_1[fx.g1_1] = fx.vr(value);
 };
 protoOf(PartySettings).nb = function () {
   // Inline function 'kotlin.collections.forEach' call
   var _iterator__ex2g4s = get_entries_1().j();
   while (_iterator__ex2g4s.k()) {
     var element = _iterator__ex2g4s.l();
-    this.fs_1[element.g1_1] = element.tr_1;
+    this.ls_1[element.g1_1] = element.ur_1;
   }
 };
-protoOf(PartySettings).is = function () {
-  return 0.5 * this.gs(PartyFx_WAVE_STRENGTH_getInstance());
+protoOf(PartySettings).os = function () {
+  return 0.5 * this.ms(PartyFx_WAVE_STRENGTH_getInstance());
 };
-protoOf(PartySettings).js = function () {
-  return 0.04 * this.gs(PartyFx_WAVE_WIDTH_getInstance());
+protoOf(PartySettings).ps = function () {
+  return 0.04 * this.ms(PartyFx_WAVE_WIDTH_getInstance());
 };
-protoOf(PartySettings).ks = function () {
-  return 0.15 * this.gs(PartyFx_WAVE_WIDTH_getInstance());
+protoOf(PartySettings).qs = function () {
+  return 0.15 * this.ms(PartyFx_WAVE_WIDTH_getInstance());
 };
-protoOf(PartySettings).ls = function () {
+protoOf(PartySettings).rs = function () {
   var tmp0 = new Long(400, 0);
   // Inline function 'kotlin.Long.div' call
-  var other = this.gs(PartyFx_WAVE_OFTEN_getInstance());
+  var other = this.ms(PartyFx_WAVE_OFTEN_getInstance());
   // Inline function 'kotlin.math.roundToLong' call
   var this_0 = toNumber(tmp0) / other;
   return roundToLong(this_0);
 };
-protoOf(PartySettings).ms = function () {
-  return this.gs(PartyFx_SHAKE_getInstance());
+protoOf(PartySettings).ss = function () {
+  return this.ms(PartyFx_SHAKE_getInstance());
 };
-protoOf(PartySettings).ns = function () {
-  return this.gs(PartyFx_STROBE_getInstance());
+protoOf(PartySettings).ts = function () {
+  return this.ms(PartyFx_STROBE_getInstance());
 };
-protoOf(PartySettings).os = function () {
-  return this.gs(PartyFx_FLASHES_getInstance());
+protoOf(PartySettings).us = function () {
+  return this.ms(PartyFx_FLASHES_getInstance());
 };
-protoOf(PartySettings).ps = function () {
-  return this.gs(PartyFx_AURA_SIZE_getInstance());
+protoOf(PartySettings).vs = function () {
+  return this.ms(PartyFx_AURA_SIZE_getInstance()) * _get_level__es6iib(this).fs_1;
 };
-protoOf(PartySettings).qs = function () {
-  return this.gs(PartyFx_AURA_SHARP_getInstance());
+protoOf(PartySettings).ws = function () {
+  return _get_level__es6iib(this).gs_1;
+};
+protoOf(PartySettings).xs = function () {
+  return this.ms(PartyFx_AURA_SHARP_getInstance());
+};
+protoOf(PartySettings).ys = function () {
+  return _get_level__es6iib(this).ds_1;
+};
+protoOf(PartySettings).zs = function () {
+  return _get_level__es6iib(this).es_1;
 };
 function PartyFx_WAVE_STRENGTH_getInstance() {
   static_init_7();
@@ -11415,32 +11487,32 @@ function push$b(scale, v) {
   return toByte(coerceIn_1(tmp$ret$0, -128, 127));
 }
 function PcmFft(size) {
-  this.rs_1 = size;
-  this.ss_1 = this.rs_1 / 2 | 0;
+  this.at_1 = size;
+  this.bt_1 = this.at_1 / 2 | 0;
   var tmp = this;
   var tmp_0 = 0;
-  var tmp_1 = this.rs_1;
+  var tmp_1 = this.at_1;
   var tmp_2 = new Float32Array(tmp_1);
   while (tmp_0 < tmp_1) {
     var tmp_3 = tmp_0;
     // Inline function 'kotlin.math.cos' call
-    var x = 2.0 * 3.141592653589793 * tmp_3 / (this.rs_1 - 1 | 0);
+    var x = 2.0 * 3.141592653589793 * tmp_3 / (this.at_1 - 1 | 0);
     tmp_2[tmp_3] = 0.5 - 0.5 * Math.cos(x);
     tmp_0 = tmp_0 + 1 | 0;
   }
-  tmp.ts_1 = tmp_2;
-  this.us_1 = new Float32Array(this.rs_1);
-  this.vs_1 = new Float32Array(this.rs_1);
-  this.ws_1 = new Float32Array(this.rs_1);
-  this.xs_1 = new Int8Array(this.rs_1);
-  this.ys_1 = 1.0;
+  tmp.ct_1 = tmp_2;
+  this.dt_1 = new Float32Array(this.at_1);
+  this.et_1 = new Float32Array(this.at_1);
+  this.ft_1 = new Float32Array(this.at_1);
+  this.gt_1 = new Int8Array(this.at_1);
+  this.ht_1 = 1.0;
 }
-protoOf(PcmFft).zs = function (samples, rateHz) {
-  var tmp0 = this.us_1;
-  var tmp2 = this.us_1;
-  var tmp6 = this.ss_1;
+protoOf(PcmFft).it = function (samples, rateHz) {
+  var tmp0 = this.dt_1;
+  var tmp2 = this.dt_1;
+  var tmp6 = this.bt_1;
   // Inline function 'kotlin.collections.copyInto' call
-  var endIndex = this.rs_1;
+  var endIndex = this.at_1;
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   var tmp = tmp0;
@@ -11448,36 +11520,36 @@ protoOf(PcmFft).zs = function (samples, rateHz) {
   // Inline function 'kotlin.js.asDynamic' call
   arrayCopy(tmp, tmp2, 0, tmp6, endIndex);
   var inductionVariable = 0;
-  var last = this.ss_1;
+  var last = this.bt_1;
   if (inductionVariable < last)
     do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      this.us_1[(this.rs_1 - this.ss_1 | 0) + i | 0] = samples[i];
+      this.dt_1[(this.at_1 - this.bt_1 | 0) + i | 0] = samples[i];
     }
      while (inductionVariable < last);
   var inductionVariable_0 = 0;
-  var last_0 = this.rs_1;
+  var last_0 = this.at_1;
   if (inductionVariable_0 < last_0)
     do {
       var i_0 = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      this.vs_1[i_0] = this.us_1[i_0] * this.ts_1[i_0];
-      this.ws_1[i_0] = 0.0;
+      this.et_1[i_0] = this.dt_1[i_0] * this.ct_1[i_0];
+      this.ft_1[i_0] = 0.0;
     }
      while (inductionVariable_0 < last_0);
-  fft(this, this.vs_1, this.ws_1);
+  fft(this, this.et_1, this.ft_1);
   var frameMax = 0.0;
   var inductionVariable_1 = 1;
-  var last_1 = this.rs_1 / 2 | 0;
+  var last_1 = this.at_1 / 2 | 0;
   if (inductionVariable_1 < last_1)
     do {
       var k = inductionVariable_1;
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
       var tmp0_0 = frameMax;
-      var tmp0_1 = this.vs_1[k];
+      var tmp0_1 = this.et_1[k];
       // Inline function 'kotlin.math.hypot' call
-      var y = this.ws_1[k];
+      var y = this.ft_1[k];
       // Inline function 'kotlin.math.max' call
       var b = hypot(tmp0_1, y);
       frameMax = Math.max(tmp0_0, b);
@@ -11485,30 +11557,30 @@ protoOf(PcmFft).zs = function (samples, rateHz) {
      while (inductionVariable_1 < last_1);
   var tmp_0 = this;
   var tmp0_2 = frameMax;
-  var tmp_1 = this.ys_1;
+  var tmp_1 = this.ht_1;
   // Inline function 'kotlin.math.exp' call
-  var x = -(this.ss_1 / rateHz) / 30.0;
+  var x = -(this.bt_1 / rateHz) / 30.0;
   // Inline function 'kotlin.math.max' call
   var b_0 = tmp_1 * Math.exp(x);
   // Inline function 'kotlin.math.max' call
   var b_1 = Math.max(0.001, b_0);
-  tmp_0.ys_1 = Math.max(tmp0_2, b_1);
-  var scale = 100.0 / this.ys_1;
-  this.xs_1[0] = push$b(scale, this.vs_1[0]);
-  this.xs_1[1] = push$b(scale, this.vs_1[this.rs_1 / 2 | 0]);
+  tmp_0.ht_1 = Math.max(tmp0_2, b_1);
+  var scale = 100.0 / this.ht_1;
+  this.gt_1[0] = push$b(scale, this.et_1[0]);
+  this.gt_1[1] = push$b(scale, this.et_1[this.at_1 / 2 | 0]);
   var inductionVariable_2 = 1;
-  var last_2 = this.rs_1 / 2 | 0;
+  var last_2 = this.at_1 / 2 | 0;
   if (inductionVariable_2 < last_2)
     do {
       var k_0 = inductionVariable_2;
       inductionVariable_2 = inductionVariable_2 + 1 | 0;
-      this.xs_1[imul_0(2, k_0)] = push$b(scale, this.vs_1[k_0]);
-      this.xs_1[imul_0(2, k_0) + 1 | 0] = push$b(scale, this.ws_1[k_0]);
+      this.gt_1[imul_0(2, k_0)] = push$b(scale, this.et_1[k_0]);
+      this.gt_1[imul_0(2, k_0) + 1 | 0] = push$b(scale, this.ft_1[k_0]);
     }
      while (inductionVariable_2 < last_2);
   // Inline function 'kotlin.collections.copyOf' call
   // Inline function 'kotlin.js.asDynamic' call
-  return this.xs_1.slice();
+  return this.gt_1.slice();
 };
 function RaveLog$sink$lambda(_unused_var__etf5q3, _unused_var__etf5q3_0) {
   return Unit_instance;
@@ -11529,18 +11601,18 @@ function RaveLog_getInstance() {
 }
 function SongKey() {
   SongKey_instance = this;
-  this.at_1 = Regex_init_$Create$('(\\s*[\u2022\xB7]\\s*(hi-?res\\s+)?(lossless|dolby atmos|atmos|spatial audio|hi-?res|explicit))+\\s*$', RegexOption_IGNORE_CASE_getInstance());
-  this.bt_1 = Regex_init_$Create$('\\s*[\\(\\[].*?(feat|with|remaster|version|edit|live).*?[\\)\\]]', RegexOption_IGNORE_CASE_getInstance());
-  this.ct_1 = Regex_init_$Create$('\\s+-\\s+.*(remaster|version|edit|live).*$', RegexOption_IGNORE_CASE_getInstance());
-  this.dt_1 = Regex_init_$Create$_0('[^\\p{L}\\p{N}]+');
+  this.jt_1 = Regex_init_$Create$('(\\s*[\u2022\xB7]\\s*(hi-?res\\s+)?(lossless|dolby atmos|atmos|spatial audio|hi-?res|explicit))+\\s*$', RegexOption_IGNORE_CASE_getInstance());
+  this.kt_1 = Regex_init_$Create$('\\s*[\\(\\[].*?(feat|with|remaster|version|edit|live).*?[\\)\\]]', RegexOption_IGNORE_CASE_getInstance());
+  this.lt_1 = Regex_init_$Create$('\\s+-\\s+.*(remaster|version|edit|live).*$', RegexOption_IGNORE_CASE_getInstance());
+  this.mt_1 = Regex_init_$Create$_0('[^\\p{L}\\p{N}]+');
 }
-protoOf(SongKey).et = function (a) {
+protoOf(SongKey).nt = function (a) {
   var tmp;
   if (a == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.text.replace' call
-    tmp = this.at_1.n6(a, '');
+    tmp = this.jt_1.n6(a, '');
   }
   var tmp1_safe_receiver = tmp;
   var tmp_0;
@@ -11567,41 +11639,41 @@ protoOf(SongKey).et = function (a) {
   }
   return tmp_1;
 };
-protoOf(SongKey).ft = function (t) {
+protoOf(SongKey).ot = function (t) {
   // Inline function 'kotlin.text.replace' call
-  var tmp0 = this.bt_1.n6(t, '');
+  var tmp0 = this.kt_1.n6(t, '');
   // Inline function 'kotlin.text.replace' call
   // Inline function 'kotlin.text.trim' call
-  var this_0 = this.ct_1.n6(tmp0, '');
+  var this_0 = this.lt_1.n6(tmp0, '');
   return toString_1(trim(isCharSequence(this_0) ? this_0 : THROW_CCE()));
 };
-protoOf(SongKey).gt = function (s) {
+protoOf(SongKey).pt = function (s) {
   // Inline function 'kotlin.text.lowercase' call
   // Inline function 'kotlin.js.asDynamic' call
   var tmp0 = s.toLowerCase();
   // Inline function 'kotlin.text.replace' call
   // Inline function 'kotlin.text.trim' call
-  var this_0 = this.dt_1.n6(tmp0, ' ');
+  var this_0 = this.mt_1.n6(tmp0, ' ');
   return toString_1(trim(isCharSequence(this_0) ? this_0 : THROW_CCE()));
 };
-protoOf(SongKey).ht = function (title, artist) {
-  var tmp0_elvis_lhs = this.et(artist);
-  return this.gt(tmp0_elvis_lhs == null ? artist : tmp0_elvis_lhs) + '|' + this.gt(this.ft(title));
+protoOf(SongKey).qt = function (title, artist) {
+  var tmp0_elvis_lhs = this.nt(artist);
+  return this.pt(tmp0_elvis_lhs == null ? artist : tmp0_elvis_lhs) + '|' + this.pt(this.ot(title));
 };
-protoOf(SongKey).it = function (title, artist, durationMs) {
-  var b = this.ht(title, artist);
-  return compare(durationMs, new Long(0, 0)) <= 0 || b.length < 3 ? '' : b + '|' + this.jt(durationMs).toString();
+protoOf(SongKey).rt = function (title, artist, durationMs) {
+  var b = this.qt(title, artist);
+  return compare(durationMs, new Long(0, 0)) <= 0 || b.length < 3 ? '' : b + '|' + this.st(durationMs).toString();
 };
-protoOf(SongKey).jt = function (durationMs) {
+protoOf(SongKey).st = function (durationMs) {
   return divide(add(durationMs, new Long(500, 0)), new Long(1000, 0));
 };
-protoOf(SongKey).kt = function (title, artist, durationMs) {
+protoOf(SongKey).tt = function (title, artist, durationMs) {
   // Inline function 'kotlin.text.isEmpty' call
-  var this_0 = this.it(title, artist, durationMs);
+  var this_0 = this.rt(title, artist, durationMs);
   if (charSequenceLength(this_0) === 0)
     return emptyList();
-  var b = this.ht(title, artist);
-  var s = this.jt(durationMs);
+  var b = this.qt(title, artist);
+  var s = this.st(durationMs);
   var tmp = b + '|' + s.toString();
   // Inline function 'kotlin.Long.minus' call
   var tmp_0 = b + '|' + subtract(s, fromInt(1)).toString();
@@ -11631,14 +11703,14 @@ function get_MODEL_LAGS() {
 }
 var MODEL_LAGS;
 function resetSlot($this) {
-  $this.iu_1 = 0.0;
-  $this.ju_1 = 0.0;
-  $this.ku_1 = 0.0;
-  $this.lu_1 = 0.0;
-  $this.mu_1 = 0.0;
-  $this.nu_1 = 0;
-  $this.ou_1 = 0;
-  $this.pu_1 = 0;
+  $this.ru_1 = 0.0;
+  $this.su_1 = 0.0;
+  $this.tu_1 = 0.0;
+  $this.uu_1 = 0.0;
+  $this.vu_1 = 0.0;
+  $this.wu_1 = 0;
+  $this.xu_1 = 0;
+  $this.yu_1 = 0;
 }
 function fold($this, b) {
   var x = b;
@@ -11649,24 +11721,24 @@ function fold($this, b) {
   return x;
 }
 function nextSlotMs($this) {
-  var tmp0 = $this.vu_1;
+  var tmp0 = $this.ev_1;
   // Inline function 'kotlin.comparisons.minOf' call
-  var b = $this.uu_1.length;
+  var b = $this.dv_1.length;
   var n = Math.min(tmp0, b);
   if (n < 8)
-    return $this.tu_1;
+    return $this.cv_1;
   // Inline function 'kotlin.also' call
-  var this_0 = copyOf_1($this.uu_1, n);
+  var this_0 = copyOf_1($this.dv_1, n);
   sort(this_0);
   var med = this_0[n / 2 | 0];
   var want = 60000.0 / med;
   var tmp;
   // Inline function 'kotlin.math.abs' call
-  var x = want - $this.tu_1;
-  if (Math.abs(x) > $this.tu_1 * 0.03) {
+  var x = want - $this.cv_1;
+  if (Math.abs(x) > $this.cv_1 * 0.03) {
     tmp = want;
   } else {
-    tmp = $this.tu_1;
+    tmp = $this.cv_1;
   }
   return tmp;
 }
@@ -11678,74 +11750,74 @@ function db_0($this, x) {
 }
 function closeSlot($this, pos, dur, now) {
   // Inline function 'kotlin.math.max' call
-  var a = $this.nu_1;
+  var a = $this.wu_1;
   var n = Math.max(a, 1);
-  $this.bu_1.i(db_0($this, $this.ku_1 / n));
-  $this.cu_1.i(db_0($this, $this.lu_1 / n));
-  $this.du_1.i(db_0($this, $this.mu_1 / n));
-  $this.eu_1.i($this.iu_1 / n);
-  $this.fu_1.i($this.ju_1 / n);
-  $this.gu_1.i($this.ou_1);
-  $this.hu_1.i($this.pu_1);
-  var c = $this.bu_1.m();
-  $this.au_1[0] = $this.bu_1.n(c - 1 | 0);
-  $this.au_1[1] = $this.cu_1.n(c - 1 | 0);
-  $this.au_1[2] = $this.du_1.n(c - 1 | 0);
-  $this.au_1[3] = $this.ou_1;
-  $this.au_1[4] = $this.pu_1;
-  $this.dv_1 = $this.dv_1 + 1 | 0;
+  $this.ku_1.i(db_0($this, $this.tu_1 / n));
+  $this.lu_1.i(db_0($this, $this.uu_1 / n));
+  $this.mu_1.i(db_0($this, $this.vu_1 / n));
+  $this.nu_1.i($this.ru_1 / n);
+  $this.ou_1.i($this.su_1 / n);
+  $this.pu_1.i($this.xu_1);
+  $this.qu_1.i($this.yu_1);
+  var c = $this.ku_1.m();
+  $this.ju_1[0] = $this.ku_1.n(c - 1 | 0);
+  $this.ju_1[1] = $this.lu_1.n(c - 1 | 0);
+  $this.ju_1[2] = $this.mu_1.n(c - 1 | 0);
+  $this.ju_1[3] = $this.xu_1;
+  $this.ju_1[4] = $this.yu_1;
+  $this.mv_1 = $this.mv_1 + 1 | 0;
   if (c < 16) {
     setPart($this, SongPart_INTRO_getInstance(), pos, now, dur);
     return Unit_instance;
   }
-  if ((c - $this.yu_1 | 0) < 10)
+  if ((c - $this.hv_1 | 0) < 10)
     return Unit_instance;
-  var ss = sorted_0($this.bu_1);
+  var ss = sorted_0($this.ku_1);
   var p10 = ss.n(numberToInt(c * 0.1));
   var p90 = ss.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0));
   var range = p90 - p10;
   var sRange = p90 - p10;
-  var aS = sorted_0($this.cu_1);
+  var aS = sorted_0($this.lu_1);
   var aRange = aS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - aS.n(numberToInt(c * 0.1));
-  var pS = sorted_0($this.du_1);
+  var pS = sorted_0($this.mu_1);
   var pRange = pS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - pS.n(numberToInt(c * 0.1));
-  var curSub = closeSlot$mean($this.bu_1, c - 2 | 0, c);
+  var curSub = closeSlot$mean($this.ku_1, c - 2 | 0, c);
   var posSub = closeSlot$posS(p10, sRange, curSub);
   var posNow = closeSlot$full($this, p10, sRange, aS, c, aRange, pS, pRange, c - 2 | 0, c);
   var posPre = closeSlot$full($this, p10, sRange, aS, c, aRange, pS, pRange, (c - 2 | 0) - 4 | 0, c - 2 | 0);
   var barPos = closeSlot$full($this, p10, sRange, aS, c, aRange, pS, pRange, c - 4 | 0, c);
-  var kickNow = sum_0(takeLast($this.gu_1, 2));
-  var kickBar = sum_0(takeLast($this.gu_1, 4));
-  var curAir = closeSlot$mean($this.cu_1, c - 2 | 0, c);
-  var curPres = closeSlot$mean($this.du_1, c - 2 | 0, c);
-  $this.pt_1 = (closeSlot$rank(c, $this.bu_1, curSub) + closeSlot$rank(c, $this.cu_1, curAir) + closeSlot$rank(c, $this.du_1, curPres)) / 3.0;
-  var airRise = (curAir - closeSlot$mean($this.cu_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(aRange, 1.0);
-  var presRise = (curPres - closeSlot$mean($this.du_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(pRange, 1.0);
-  var snareNow = sum_0(takeLast($this.hu_1, 4));
-  var snareBefore = sum_0($this.hu_1.y(c - 8 | 0, c - 4 | 0));
+  var kickNow = sum_0(takeLast($this.pu_1, 2));
+  var kickBar = sum_0(takeLast($this.pu_1, 4));
+  var curAir = closeSlot$mean($this.lu_1, c - 2 | 0, c);
+  var curPres = closeSlot$mean($this.mu_1, c - 2 | 0, c);
+  $this.yt_1 = (closeSlot$rank(c, $this.ku_1, curSub) + closeSlot$rank(c, $this.lu_1, curAir) + closeSlot$rank(c, $this.mu_1, curPres)) / 3.0;
+  var airRise = (curAir - closeSlot$mean($this.lu_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_0(aRange, 1.0);
+  var presRise = (curPres - closeSlot$mean($this.mu_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_0(pRange, 1.0);
+  var snareNow = sum_0(takeLast($this.qu_1, 4));
+  var snareBefore = sum_0($this.qu_1.y(c - 8 | 0, c - 4 | 0));
   var snareRise = snareNow >= 3 && snareNow >= snareBefore * 1.5;
-  var nS = sorted_0($this.eu_1);
-  var cS = sorted_0($this.fu_1);
-  var noiseRise = (closeSlot$mean($this.eu_1, c - 2 | 0, c) - closeSlot$mean($this.eu_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(nS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - nS.n(numberToInt(c * 0.1)), 0.02);
-  var centRise = (closeSlot$mean($this.fu_1, c - 2 | 0, c) - closeSlot$mean($this.fu_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_1(cS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - cS.n(numberToInt(c * 0.1)), 0.05);
+  var nS = sorted_0($this.nu_1);
+  var cS = sorted_0($this.ou_1);
+  var noiseRise = (closeSlot$mean($this.nu_1, c - 2 | 0, c) - closeSlot$mean($this.nu_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_0(nS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - nS.n(numberToInt(c * 0.1)), 0.02);
+  var centRise = (closeSlot$mean($this.ou_1, c - 2 | 0, c) - closeSlot$mean($this.ou_1, (c - 2 | 0) - 4 | 0, c - 2 | 0)) / coerceAtLeast_0(cS.n(coerceAtMost(numberToInt(c * 0.9), c - 1 | 0)) - cS.n(numberToInt(c * 0.1)), 0.05);
   var signs = ((airRise > 0.15 || presRise > 0.15 ? 1 : 0) + (snareRise ? 1 : 0) | 0) + (noiseRise > 0.15 || centRise > 0.15 ? 1 : 0) | 0;
   var rising = signs >= 2;
-  $this.tt_1[0] = posSub;
-  $this.tt_1[1] = posNow;
-  $this.tt_1[2] = posPre;
-  $this.tt_1[3] = posNow - posPre;
-  $this.tt_1[4] = airRise;
-  $this.tt_1[5] = presRise;
-  $this.tt_1[6] = noiseRise;
-  $this.tt_1[7] = centRise;
-  $this.tt_1[8] = snareNow;
-  $this.tt_1[9] = snareNow / (snareBefore + 1.0);
-  $this.tt_1[10] = kickNow;
-  $this.tt_1[11] = $this.pt_1;
-  $this.tt_1[12] = range;
-  $this.tt_1[13] = posSub - closeSlot$posS(p10, sRange, closeSlot$mean($this.bu_1, (c - 2 | 0) - 4 | 0, c - 2 | 0));
-  $this.tt_1[14] = closeSlot$posA(aS, c, aRange, curAir);
-  $this.tt_1[15] = closeSlot$posP(pS, c, pRange, curPres);
+  $this.cu_1[0] = posSub;
+  $this.cu_1[1] = posNow;
+  $this.cu_1[2] = posPre;
+  $this.cu_1[3] = posNow - posPre;
+  $this.cu_1[4] = airRise;
+  $this.cu_1[5] = presRise;
+  $this.cu_1[6] = noiseRise;
+  $this.cu_1[7] = centRise;
+  $this.cu_1[8] = snareNow;
+  $this.cu_1[9] = snareNow / (snareBefore + 1.0);
+  $this.cu_1[10] = kickNow;
+  $this.cu_1[11] = $this.yt_1;
+  $this.cu_1[12] = range;
+  $this.cu_1[13] = posSub - closeSlot$posS(p10, sRange, closeSlot$mean($this.ku_1, (c - 2 | 0) - 4 | 0, c - 2 | 0));
+  $this.cu_1[14] = closeSlot$posA(aS, c, aRange, curAir);
+  $this.cu_1[15] = closeSlot$posP(pS, c, pRange, curPres);
   runModel($this);
   var buildEvidence = range >= 3.0 && posSub < 0.55 && rising;
   var tmp = $this;
@@ -11758,33 +11830,33 @@ function closeSlot($this, pos, dur, now) {
     var tmp$ret$1 = Math.max(airRise, presRise);
     tmp_0 = tmp_1 + coerceIn_0(tmp$ret$1 / (2 * 0.15), 0.0, 1.0) * 0.5;
   }
-  tmp.qt_1 = tmp_0;
-  var buildSlots = $this.dv_1;
-  var expectDrop = $this.lt_1.equals(SongPart_BUILDUP_getInstance()) && $this.fv_1 > 0 && buildSlots >= ($this.fv_1 - 2 | 0);
+  tmp.zt_1 = tmp_0;
+  var buildSlots = $this.mv_1;
+  var expectDrop = $this.ut_1.equals(SongPart_BUILDUP_getInstance()) && $this.ov_1 > 0 && buildSlots >= ($this.ov_1 - 2 | 0);
   var jumpNeeded = expectDrop ? 0.18 : 0.25;
-  $this.wt_1 = jumpNeeded;
+  $this.fu_1 = jumpNeeded;
   var jump = posNow - posPre;
-  $this.rt_1 = range < 3.0 ? 0.0 : coerceIn_0(jump / jumpNeeded, 0.0, 1.0) * (kickNow > 0 ? 1.0 : 0.3);
-  var fromBuild = $this.lt_1.equals(SongPart_BUILDUP_getInstance());
-  var hit = range >= 3.0 && posNow >= 0.6 && jump >= jumpNeeded && kickNow >= 1 && !$this.lt_1.equals(SongPart_DROP_getInstance()) && (fromBuild || $this.dv_1 >= 8 || $this.st_1 === 0);
-  $this.wu_1 = hit ? $this.wu_1 + 1 | 0 : 0;
-  var dropHit = $this.wu_1 >= 2 || (hit && jump >= jumpNeeded * 2.0);
-  $this.bv_1 = buildEvidence ? $this.bv_1 + 1 | 0 : 0;
-  $this.cv_1 = buildEvidence ? 0 : $this.cv_1 + 1 | 0;
-  if ($this.lt_1.equals(SongPart_DROP_getInstance())) {
-    $this.zu_1 = $this.zu_1 + (barPos - $this.zu_1) * 0.05;
-    var fell = $this.dv_1 >= 8 && (barPos < $this.zu_1 - 0.35 || kickBar === 0);
-    $this.av_1 = fell ? $this.av_1 + 1 | 0 : 0;
-    if ($this.av_1 >= 4) {
+  $this.au_1 = range < 3.0 ? 0.0 : coerceIn_0(jump / jumpNeeded, 0.0, 1.0) * (kickNow > 0 ? 1.0 : 0.3);
+  var fromBuild = $this.ut_1.equals(SongPart_BUILDUP_getInstance());
+  var hit = range >= 3.0 && posNow >= 0.6 && jump >= jumpNeeded && kickNow >= 1 && !$this.ut_1.equals(SongPart_DROP_getInstance()) && (fromBuild || $this.mv_1 >= 8 || $this.bu_1 === 0);
+  $this.fv_1 = hit ? $this.fv_1 + 1 | 0 : 0;
+  var dropHit = $this.fv_1 >= 2 || (hit && jump >= jumpNeeded * 2.0);
+  $this.kv_1 = buildEvidence ? $this.kv_1 + 1 | 0 : 0;
+  $this.lv_1 = buildEvidence ? 0 : $this.lv_1 + 1 | 0;
+  if ($this.ut_1.equals(SongPart_DROP_getInstance())) {
+    $this.iv_1 = $this.iv_1 + (barPos - $this.iv_1) * 0.05;
+    var fell = $this.mv_1 >= 8 && (barPos < $this.iv_1 - 0.35 || kickBar === 0);
+    $this.jv_1 = fell ? $this.jv_1 + 1 | 0 : 0;
+    if ($this.jv_1 >= 4) {
       setPart($this, buildEvidence ? SongPart_BUILDUP_getInstance() : SongPart_BREAKDOWN_getInstance(), pos, now, dur);
-      $this.av_1 = 0;
+      $this.jv_1 = 0;
     }
   } else if (dropHit) {
-    $this.st_1 = $this.st_1 + 1 | 0;
+    $this.bu_1 = $this.bu_1 + 1 | 0;
     setPart($this, SongPart_DROP_getInstance(), pos, now, dur);
     var tmp_2 = $this;
     var tmp_3;
-    if ($this.st_1 === 1) {
+    if ($this.bu_1 === 1) {
       tmp_3 = DropKind_FIRST_getInstance();
     } else {
       var tmp_4;
@@ -11801,22 +11873,22 @@ function closeSlot($this, pos, dur, now) {
         tmp_3 = DropKind_MIDDLE_getInstance();
       }
     }
-    tmp_2.mt_1 = tmp_3;
-    $this.zu_1 = posNow;
-    $this.av_1 = 0;
+    tmp_2.vt_1 = tmp_3;
+    $this.iv_1 = posNow;
+    $this.jv_1 = 0;
   } else {
-    switch ($this.lt_1.g1_1) {
+    switch ($this.ut_1.g1_1) {
       case 0:
       case 5:
       case 2:
-        if ($this.bv_1 >= 2) {
+        if ($this.kv_1 >= 2) {
           setPart($this, SongPart_BUILDUP_getInstance(), pos, now, dur);
         }
 
         break;
       case 3:
-        if ($this.cv_1 >= 8) {
-          setPart($this, $this.st_1 === 0 ? SongPart_INTRO_getInstance() : SongPart_BREAKDOWN_getInstance(), pos, now, dur);
+        if ($this.lv_1 >= 8) {
+          setPart($this, $this.bu_1 === 0 ? SongPart_INTRO_getInstance() : SongPart_BREAKDOWN_getInstance(), pos, now, dur);
         }
 
         break;
@@ -11824,10 +11896,10 @@ function closeSlot($this, pos, dur, now) {
         break;
     }
   }
-  if (compare(dur, new Long(0, 0)) > 0 && compare(pos, subtract(dur, new Long(20000, 0))) > 0 && $this.st_1 > 0 && !$this.lt_1.equals(SongPart_DROP_getInstance())) {
+  if (compare(dur, new Long(0, 0)) > 0 && compare(pos, subtract(dur, new Long(20000, 0))) > 0 && $this.bu_1 > 0 && !$this.ut_1.equals(SongPart_DROP_getInstance())) {
     setPart($this, SongPart_OUTRO_getInstance(), pos, now, dur);
   }
-  $this.ev_1 = $this.ev_1 + (0.35 + 0.95 * $this.pt_1 - $this.ev_1) * 0.25;
+  $this.nv_1 = $this.nv_1 + (0.35 + 0.95 * $this.yt_1 - $this.nv_1) * 0.25;
 }
 function runModel($this) {
   var tmp = 0;
@@ -11835,11 +11907,11 @@ function runModel($this) {
   var tmp_1 = new Float32Array(tmp_0);
   while (tmp < tmp_0) {
     var tmp_2 = tmp;
-    tmp_1[tmp_2] = $this.tt_1[get_MODEL_BASE()[tmp_2]];
+    tmp_1[tmp_2] = $this.cu_1[get_MODEL_BASE()[tmp_2]];
     tmp = tmp + 1 | 0;
   }
   var base = tmp_1;
-  $this.yt_1.i(base);
+  $this.hu_1.i(base);
   var x = new Float32Array(imul_0(base.length, 1 + get_MODEL_LAGS().length | 0));
   var inductionVariable = 0;
   var last = base.length - 1 | 0;
@@ -11858,9 +11930,9 @@ function runModel($this) {
     var lag = indexedObject[inductionVariable_0];
     inductionVariable_0 = inductionVariable_0 + 1 | 0;
     // Inline function 'kotlin.math.max' call
-    var a = ($this.yt_1.m() - 1 | 0) - lag | 0;
+    var a = ($this.hu_1.m() - 1 | 0) - lag | 0;
     var tmp$ret$1 = Math.max(a, 0);
-    var past = $this.yt_1.n(tmp$ret$1);
+    var past = $this.hu_1.n(tmp$ret$1);
     var inductionVariable_1 = 0;
     var last_1 = base.length - 1 | 0;
     if (inductionVariable_1 <= last_1)
@@ -11872,7 +11944,7 @@ function runModel($this) {
        while (inductionVariable_1 <= last_1);
   }
   // Inline function 'kotlin.collections.copyInto' call
-  var destination = $this.vt_1;
+  var destination = $this.eu_1;
   var endIndex = x.length;
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
@@ -11880,37 +11952,37 @@ function runModel($this) {
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
   arrayCopy(tmp_3, destination, 0, 0, endIndex);
-  $this.xt_1 = BuildUpModel_getInstance().ua(x);
-  $this.zt_1.i($this.xt_1);
+  $this.gu_1 = BuildUpModel_getInstance().ua(x);
+  $this.iu_1.i($this.gu_1);
   // Inline function 'kotlin.math.max' call
-  var b = $this.zt_1.m() - 4 | 0;
+  var b = $this.iu_1.m() - 4 | 0;
   var from = Math.max(0, b);
   var sum = 0.0;
   var inductionVariable_2 = from;
-  var last_2 = $this.zt_1.m();
+  var last_2 = $this.iu_1.m();
   if (inductionVariable_2 < last_2)
     do {
       var i_1 = inductionVariable_2;
       inductionVariable_2 = inductionVariable_2 + 1 | 0;
-      sum = sum + $this.zt_1.n(i_1);
+      sum = sum + $this.iu_1.n(i_1);
     }
      while (inductionVariable_2 < last_2);
-  $this.ut_1 = sum / ($this.zt_1.m() - from | 0);
+  $this.du_1 = sum / ($this.iu_1.m() - from | 0);
 }
 function setPart($this, p, pos, now, dur) {
-  if (p.equals($this.lt_1))
+  if (p.equals($this.ut_1))
     return Unit_instance;
-  if ($this.lt_1.equals(SongPart_BUILDUP_getInstance()))
-    $this.fv_1 = $this.dv_1;
-  $this.lt_1 = p;
-  $this.dv_1 = 0;
+  if ($this.ut_1.equals(SongPart_BUILDUP_getInstance()))
+    $this.ov_1 = $this.mv_1;
+  $this.ut_1 = p;
+  $this.mv_1 = 0;
   if (!p.equals(SongPart_DROP_getInstance()))
-    $this.mt_1 = DropKind_NONE_getInstance();
-  $this.nt_1 = p.f1_1;
-  $this.ot_1 = now;
+    $this.vt_1 = DropKind_NONE_getInstance();
+  $this.wt_1 = p.f1_1;
+  $this.xt_1 = now;
 }
 function closeSlot$posS(p10, sRange, x) {
-  return coerceIn_0((x - p10) / coerceAtLeast_1(sRange, 0.1), -0.5, 1.5);
+  return coerceIn_0((x - p10) / coerceAtLeast_0(sRange, 0.1), -0.5, 1.5);
 }
 function closeSlot$mean(l, from, to) {
   var s = 0.0;
@@ -11925,15 +11997,15 @@ function closeSlot$mean(l, from, to) {
   return s / (to - from | 0);
 }
 function closeSlot$posA(aS, c, aRange, x) {
-  return coerceIn_0((x - aS.n(numberToInt(c * 0.1))) / coerceAtLeast_1(aRange, 1.0), -0.5, 1.5);
+  return coerceIn_0((x - aS.n(numberToInt(c * 0.1))) / coerceAtLeast_0(aRange, 1.0), -0.5, 1.5);
 }
 function closeSlot$posP(pS, c, pRange, x) {
-  return coerceIn_0((x - pS.n(numberToInt(c * 0.1))) / coerceAtLeast_1(pRange, 1.0), -0.5, 1.5);
+  return coerceIn_0((x - pS.n(numberToInt(c * 0.1))) / coerceAtLeast_0(pRange, 1.0), -0.5, 1.5);
 }
 function closeSlot$full(this$0, p10, sRange, aS, c, aRange, pS, pRange, from, to) {
-  var tmp0 = closeSlot$posS(p10, sRange, closeSlot$mean(this$0.bu_1, from, to));
+  var tmp0 = closeSlot$posS(p10, sRange, closeSlot$mean(this$0.ku_1, from, to));
   // Inline function 'kotlin.comparisons.minOf' call
-  var b = (closeSlot$posA(aS, c, aRange, closeSlot$mean(this$0.cu_1, from, to)) + closeSlot$posP(pS, c, pRange, closeSlot$mean(this$0.du_1, from, to))) / 2.0;
+  var b = (closeSlot$posA(aS, c, aRange, closeSlot$mean(this$0.lu_1, from, to)) + closeSlot$posP(pS, c, pRange, closeSlot$mean(this$0.mu_1, from, to))) / 2.0;
   return Math.min(tmp0, b);
 }
 function closeSlot$rank(c, l, x) {
@@ -11948,156 +12020,156 @@ function closeSlot$rank(c, l, x) {
   return k / c;
 }
 function SongListener() {
-  this.lt_1 = SongPart_INTRO_getInstance();
-  this.mt_1 = DropKind_NONE_getInstance();
-  this.nt_1 = '';
-  this.ot_1 = new Long(0, 0);
-  this.pt_1 = 0.0;
-  this.qt_1 = 0.0;
-  this.rt_1 = 0.0;
-  this.st_1 = 0;
-  this.tt_1 = new Float32Array(get_LISTENER_FEATURES().m());
-  this.ut_1 = 0.0;
-  this.vt_1 = new Float32Array(imul_0(get_MODEL_BASE().length, 1 + get_MODEL_LAGS().length | 0));
-  this.wt_1 = 0.25;
-  this.xt_1 = 0.0;
-  this.yt_1 = ArrayList_init_$Create$();
-  this.zt_1 = ArrayList_init_$Create$();
-  this.au_1 = new Float32Array(5);
-  this.bu_1 = ArrayList_init_$Create$();
-  this.cu_1 = ArrayList_init_$Create$();
-  this.du_1 = ArrayList_init_$Create$();
-  this.eu_1 = ArrayList_init_$Create$();
-  this.fu_1 = ArrayList_init_$Create$();
-  this.gu_1 = ArrayList_init_$Create$();
+  this.ut_1 = SongPart_INTRO_getInstance();
+  this.vt_1 = DropKind_NONE_getInstance();
+  this.wt_1 = '';
+  this.xt_1 = new Long(0, 0);
+  this.yt_1 = 0.0;
+  this.zt_1 = 0.0;
+  this.au_1 = 0.0;
+  this.bu_1 = 0;
+  this.cu_1 = new Float32Array(get_LISTENER_FEATURES().m());
+  this.du_1 = 0.0;
+  this.eu_1 = new Float32Array(imul_0(get_MODEL_BASE().length, 1 + get_MODEL_LAGS().length | 0));
+  this.fu_1 = 0.25;
+  this.gu_1 = 0.0;
   this.hu_1 = ArrayList_init_$Create$();
-  this.iu_1 = 0.0;
-  this.ju_1 = 0.0;
-  this.ku_1 = 0.0;
-  this.lu_1 = 0.0;
-  this.mu_1 = 0.0;
-  this.nu_1 = 0;
-  this.ou_1 = 0;
-  this.pu_1 = 0;
-  this.qu_1 = 0.0;
+  this.iu_1 = ArrayList_init_$Create$();
+  this.ju_1 = new Float32Array(5);
+  this.ku_1 = ArrayList_init_$Create$();
+  this.lu_1 = ArrayList_init_$Create$();
+  this.mu_1 = ArrayList_init_$Create$();
+  this.nu_1 = ArrayList_init_$Create$();
+  this.ou_1 = ArrayList_init_$Create$();
+  this.pu_1 = ArrayList_init_$Create$();
+  this.qu_1 = ArrayList_init_$Create$();
   this.ru_1 = 0.0;
-  this.su_1 = new Long(-1, -1);
-  this.tu_1 = 400.0;
-  this.uu_1 = new Float32Array(32);
-  this.vu_1 = 0;
+  this.su_1 = 0.0;
+  this.tu_1 = 0.0;
+  this.uu_1 = 0.0;
+  this.vu_1 = 0.0;
   this.wu_1 = 0;
-  this.xu_1 = null;
+  this.xu_1 = 0;
   this.yu_1 = 0;
   this.zu_1 = 0.0;
-  this.av_1 = 0;
-  this.bv_1 = 0;
-  this.cv_1 = 0;
-  this.dv_1 = 0;
-  this.ev_1 = 0.4;
+  this.av_1 = 0.0;
+  this.bv_1 = new Long(-1, -1);
+  this.cv_1 = 400.0;
+  this.dv_1 = new Float32Array(32);
+  this.ev_1 = 0;
   this.fv_1 = 0;
-  this.gv_1 = 0;
+  this.gv_1 = null;
+  this.hv_1 = 0;
+  this.iv_1 = 0.0;
+  this.jv_1 = 0;
+  this.kv_1 = 0;
+  this.lv_1 = 0;
+  this.mv_1 = 0;
+  this.nv_1 = 0.4;
+  this.ov_1 = 0;
+  this.pv_1 = 0;
 }
-protoOf(SongListener).hv = function () {
-  return this.tu_1;
+protoOf(SongListener).qv = function () {
+  return this.cv_1;
 };
-protoOf(SongListener).iv = function () {
-  return this.bu_1.m();
+protoOf(SongListener).rv = function () {
+  return this.ku_1.m();
 };
 protoOf(SongListener).ve = function (now) {
-  this.eu_1.z2();
-  this.fu_1.z2();
-  this.bu_1.z2();
-  this.cu_1.z2();
-  this.du_1.z2();
-  this.gu_1.z2();
-  this.hu_1.z2();
-  this.iu_1 = 0.0;
-  this.ju_1 = 0.0;
-  this.ku_1 = 0.0;
-  this.lu_1 = 0.0;
-  this.mu_1 = 0.0;
-  this.nu_1 = 0;
-  this.ou_1 = 0;
-  this.pu_1 = 0;
-  this.qu_1 = 0.0;
+  this.nu_1.z2();
+  this.ou_1.z2();
+  this.ku_1.z2();
+  this.lu_1.z2();
+  this.mu_1.z2();
+  this.pu_1.z2();
+  this.qu_1.z2();
   this.ru_1 = 0.0;
-  this.su_1 = now;
-  this.tu_1 = 400.0;
-  this.vu_1 = 0;
-  this.lt_1 = SongPart_INTRO_getInstance();
-  this.mt_1 = DropKind_NONE_getInstance();
-  this.nt_1 = '';
-  this.ot_1 = now;
-  this.pt_1 = 0.0;
-  this.qt_1 = 0.0;
-  this.rt_1 = 0.0;
-  this.st_1 = 0;
-  this.yt_1.z2();
-  this.zt_1.z2();
-  this.ut_1 = 0.0;
-  this.xt_1 = 0.0;
-  this.xu_1 = null;
-  this.yu_1 = 0;
+  this.su_1 = 0.0;
+  this.tu_1 = 0.0;
+  this.uu_1 = 0.0;
+  this.vu_1 = 0.0;
   this.wu_1 = 0;
+  this.xu_1 = 0;
+  this.yu_1 = 0;
   this.zu_1 = 0.0;
-  this.av_1 = 0;
-  this.bv_1 = 0;
-  this.cv_1 = 0;
-  this.dv_1 = 0;
-  this.ev_1 = 0.4;
+  this.av_1 = 0.0;
+  this.bv_1 = now;
+  this.cv_1 = 400.0;
+  this.ev_1 = 0;
+  this.ut_1 = SongPart_INTRO_getInstance();
+  this.vt_1 = DropKind_NONE_getInstance();
+  this.wt_1 = '';
+  this.xt_1 = now;
+  this.yt_1 = 0.0;
+  this.zt_1 = 0.0;
+  this.au_1 = 0.0;
+  this.bu_1 = 0;
+  this.hu_1.z2();
+  this.iu_1.z2();
+  this.du_1 = 0.0;
+  this.gu_1 = 0.0;
+  this.gv_1 = null;
+  this.hv_1 = 0;
   this.fv_1 = 0;
-  this.gv_1 = 0;
+  this.iv_1 = 0.0;
+  this.jv_1 = 0;
+  this.kv_1 = 0;
+  this.lv_1 = 0;
+  this.mv_1 = 0;
+  this.nv_1 = 0.4;
+  this.ov_1 = 0;
+  this.pv_1 = 0;
 };
 protoOf(SongListener).zj = function (f, now, positionMs, durationMs) {
-  if (compare(this.su_1, new Long(0, 0)) < 0) {
+  if (compare(this.bv_1, new Long(0, 0)) < 0) {
     this.ve(now);
   }
-  if (!(f === this.xu_1)) {
-    this.xu_1 = f;
+  if (!(f === this.gv_1)) {
+    this.gv_1 = f;
     var containsArg = f.dc_1;
     if (100.0 <= containsArg ? containsArg <= 260.0 : false) {
-      this.uu_1[this.vu_1 % this.uu_1.length | 0] = fold(this, f.dc_1);
-      this.vu_1 = this.vu_1 + 1 | 0;
+      this.dv_1[this.ev_1 % this.dv_1.length | 0] = fold(this, f.dc_1);
+      this.ev_1 = this.ev_1 + 1 | 0;
     }
-    if (f.ub_1 > 0.7 && this.qu_1 <= 0.7) {
-      this.ou_1 = this.ou_1 + 1 | 0;
+    if (f.ub_1 > 0.7 && this.zu_1 <= 0.7) {
+      this.xu_1 = this.xu_1 + 1 | 0;
     }
-    if (f.ec_1 > 0.5 && this.ru_1 <= 0.5) {
-      this.pu_1 = this.pu_1 + 1 | 0;
+    if (f.ec_1 > 0.5 && this.av_1 <= 0.5) {
+      this.yu_1 = this.yu_1 + 1 | 0;
     }
-    this.qu_1 = f.ub_1;
-    this.ru_1 = f.ec_1;
-    this.iu_1 = this.iu_1 + f.rc_1;
+    this.zu_1 = f.ub_1;
+    this.av_1 = f.ec_1;
+    this.ru_1 = this.ru_1 + f.rc_1;
     var tmp = this;
-    var tmp_0 = this.ju_1;
+    var tmp_0 = this.su_1;
     // Inline function 'kotlin.math.max' call
     var a = f.sc_1;
     // Inline function 'kotlin.math.ln' call
     var x = Math.max(a, 250.0);
-    tmp.ju_1 = tmp_0 + Math.log(x);
-    this.ku_1 = this.ku_1 + f.lc_1;
-    this.lu_1 = this.lu_1 + f.kc_1;
-    this.mu_1 = this.mu_1 + f.mc_1;
-    this.nu_1 = this.nu_1 + 1 | 0;
+    tmp.su_1 = tmp_0 + Math.log(x);
+    this.tu_1 = this.tu_1 + f.lc_1;
+    this.uu_1 = this.uu_1 + f.kc_1;
+    this.vu_1 = this.vu_1 + f.mc_1;
+    this.wu_1 = this.wu_1 + 1 | 0;
   }
-  var gap = subtract(now, this.su_1);
+  var gap = subtract(now, this.bv_1);
   if (compare(gap, new Long(4000, 0)) > 0) {
-    this.su_1 = now;
+    this.bv_1 = now;
     resetSlot(this);
-    this.yu_1 = this.bu_1.m();
-    this.wu_1 = 0;
-    this.av_1 = 0;
-    this.bv_1 = 0;
-    this.cv_1 = 0;
-    return this.ev_1;
+    this.hv_1 = this.ku_1.m();
+    this.fv_1 = 0;
+    this.jv_1 = 0;
+    this.kv_1 = 0;
+    this.lv_1 = 0;
+    return this.nv_1;
   }
-  if (toNumber(gap) >= this.tu_1) {
+  if (toNumber(gap) >= this.cv_1) {
     closeSlot(this, positionMs, durationMs, now);
-    this.su_1 = add(this.su_1, coerceAtLeast_0(numberToLong(this.tu_1), new Long(1, 0)));
+    this.bv_1 = add(this.bv_1, coerceAtLeast_1(numberToLong(this.cv_1), new Long(1, 0)));
     resetSlot(this);
-    this.tu_1 = nextSlotMs(this);
+    this.cv_1 = nextSlotMs(this);
   }
-  return this.ev_1;
+  return this.nv_1;
 };
 var properties_initialized_SongListener_kt_arg4hh;
 function _init_properties_SongListener_kt__8i8fex() {
@@ -12140,35 +12212,35 @@ function MapPart(startMs, endMs, part, fake, conf, source) {
   fake = fake === VOID ? false : fake;
   conf = conf === VOID ? 1.0 : conf;
   source = source === VOID ? MapSource_REVIEW_getInstance() : source;
-  this.jv_1 = startMs;
-  this.kv_1 = endMs;
-  this.lv_1 = part;
-  this.mv_1 = fake;
-  this.nv_1 = conf;
-  this.ov_1 = source;
+  this.sv_1 = startMs;
+  this.tv_1 = endMs;
+  this.uv_1 = part;
+  this.vv_1 = fake;
+  this.wv_1 = conf;
+  this.xv_1 = source;
 }
-protoOf(MapPart).pv = function (startMs, endMs, part, fake, conf, source) {
+protoOf(MapPart).yv = function (startMs, endMs, part, fake, conf, source) {
   return new MapPart(startMs, endMs, part, fake, conf, source);
 };
-protoOf(MapPart).qv = function (startMs, endMs, part, fake, conf, source, $super) {
-  startMs = startMs === VOID ? this.jv_1 : startMs;
-  endMs = endMs === VOID ? this.kv_1 : endMs;
-  part = part === VOID ? this.lv_1 : part;
-  fake = fake === VOID ? this.mv_1 : fake;
-  conf = conf === VOID ? this.nv_1 : conf;
-  source = source === VOID ? this.ov_1 : source;
-  return $super === VOID ? this.pv(startMs, endMs, part, fake, conf, source) : $super.pv.call(this, startMs, endMs, part, fake, conf, source);
+protoOf(MapPart).zv = function (startMs, endMs, part, fake, conf, source, $super) {
+  startMs = startMs === VOID ? this.sv_1 : startMs;
+  endMs = endMs === VOID ? this.tv_1 : endMs;
+  part = part === VOID ? this.uv_1 : part;
+  fake = fake === VOID ? this.vv_1 : fake;
+  conf = conf === VOID ? this.wv_1 : conf;
+  source = source === VOID ? this.xv_1 : source;
+  return $super === VOID ? this.yv(startMs, endMs, part, fake, conf, source) : $super.yv.call(this, startMs, endMs, part, fake, conf, source);
 };
 protoOf(MapPart).toString = function () {
-  return 'MapPart(startMs=' + this.jv_1.toString() + ', endMs=' + this.kv_1.toString() + ', part=' + this.lv_1.toString() + ', fake=' + this.mv_1 + ', conf=' + this.nv_1 + ', source=' + this.ov_1.toString() + ')';
+  return 'MapPart(startMs=' + this.sv_1.toString() + ', endMs=' + this.tv_1.toString() + ', part=' + this.uv_1.toString() + ', fake=' + this.vv_1 + ', conf=' + this.wv_1 + ', source=' + this.xv_1.toString() + ')';
 };
 protoOf(MapPart).hashCode = function () {
-  var result = this.jv_1.hashCode();
-  result = imul_0(result, 31) + this.kv_1.hashCode() | 0;
-  result = imul_0(result, 31) + this.lv_1.hashCode() | 0;
-  result = imul_0(result, 31) + getBooleanHashCode(this.mv_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.nv_1) | 0;
-  result = imul_0(result, 31) + this.ov_1.hashCode() | 0;
+  var result = this.sv_1.hashCode();
+  result = imul_0(result, 31) + this.tv_1.hashCode() | 0;
+  result = imul_0(result, 31) + this.uv_1.hashCode() | 0;
+  result = imul_0(result, 31) + getBooleanHashCode(this.vv_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.wv_1) | 0;
+  result = imul_0(result, 31) + this.xv_1.hashCode() | 0;
   return result;
 };
 protoOf(MapPart).equals = function (other) {
@@ -12176,17 +12248,17 @@ protoOf(MapPart).equals = function (other) {
     return true;
   if (!(other instanceof MapPart))
     return false;
-  if (!equalsLong(this.jv_1, other.jv_1))
+  if (!equalsLong(this.sv_1, other.sv_1))
     return false;
-  if (!equalsLong(this.kv_1, other.kv_1))
+  if (!equalsLong(this.tv_1, other.tv_1))
     return false;
-  if (!this.lv_1.equals(other.lv_1))
+  if (!this.uv_1.equals(other.uv_1))
     return false;
-  if (!(this.mv_1 === other.mv_1))
+  if (!(this.vv_1 === other.vv_1))
     return false;
-  if (!equals(this.nv_1, other.nv_1))
+  if (!equals(this.wv_1, other.wv_1))
     return false;
-  if (!this.ov_1.equals(other.ov_1))
+  if (!this.xv_1.equals(other.xv_1))
     return false;
   return true;
 };
@@ -12252,19 +12324,19 @@ protoOf(SongAhead).equals = function (other) {
 function MapTap(posMs, part, exact, endMs) {
   exact = exact === VOID ? false : exact;
   endMs = endMs === VOID ? new Long(0, 0) : endMs;
-  this.rv_1 = posMs;
-  this.sv_1 = part;
-  this.tv_1 = exact;
-  this.uv_1 = endMs;
+  this.aw_1 = posMs;
+  this.bw_1 = part;
+  this.cw_1 = exact;
+  this.dw_1 = endMs;
 }
 protoOf(MapTap).toString = function () {
-  return 'MapTap(posMs=' + this.rv_1.toString() + ', part=' + this.sv_1.toString() + ', exact=' + this.tv_1 + ', endMs=' + this.uv_1.toString() + ')';
+  return 'MapTap(posMs=' + this.aw_1.toString() + ', part=' + this.bw_1.toString() + ', exact=' + this.cw_1 + ', endMs=' + this.dw_1.toString() + ')';
 };
 protoOf(MapTap).hashCode = function () {
-  var result = this.rv_1.hashCode();
-  result = imul_0(result, 31) + this.sv_1.hashCode() | 0;
-  result = imul_0(result, 31) + getBooleanHashCode(this.tv_1) | 0;
-  result = imul_0(result, 31) + this.uv_1.hashCode() | 0;
+  var result = this.aw_1.hashCode();
+  result = imul_0(result, 31) + this.bw_1.hashCode() | 0;
+  result = imul_0(result, 31) + getBooleanHashCode(this.cw_1) | 0;
+  result = imul_0(result, 31) + this.dw_1.hashCode() | 0;
   return result;
 };
 protoOf(MapTap).equals = function (other) {
@@ -12272,27 +12344,27 @@ protoOf(MapTap).equals = function (other) {
     return true;
   if (!(other instanceof MapTap))
     return false;
-  if (!equalsLong(this.rv_1, other.rv_1))
+  if (!equalsLong(this.aw_1, other.aw_1))
     return false;
-  if (!this.sv_1.equals(other.sv_1))
+  if (!this.bw_1.equals(other.bw_1))
     return false;
-  if (!(this.tv_1 === other.tv_1))
+  if (!(this.cw_1 === other.cw_1))
     return false;
-  if (!equalsLong(this.uv_1, other.uv_1))
+  if (!equalsLong(this.dw_1, other.dw_1))
     return false;
   return true;
 };
 function sam$kotlin_Comparator$0_0(function_0) {
-  this.vv_1 = function_0;
+  this.ew_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_0).n7 = function (a, b) {
-  return this.vv_1(a, b);
+  return this.ew_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_0).compare = function (a, b) {
   return this.n7(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_0).p1 = function () {
-  return this.vv_1;
+  return this.ew_1;
 };
 protoOf(sam$kotlin_Comparator$0_0).equals = function (other) {
   var tmp;
@@ -12319,19 +12391,19 @@ function SongMap$Companion$fromTaps$lambda(a, b) {
   return compareValues(tmp, tmp$ret$2);
 }
 function isDropStart($this, i, p) {
-  if (!p.lv_1.equals(SongPart_DROP_getInstance()) || p.mv_1)
+  if (!p.uv_1.equals(SongPart_DROP_getInstance()) || p.vv_1)
     return false;
   var before = getOrNull_0($this.oj_1, i - 1 | 0);
-  return before == null || !before.lv_1.equals(SongPart_DROP_getInstance()) || before.mv_1 || compare(before.kv_1, p.jv_1) < 0;
+  return before == null || !before.uv_1.equals(SongPart_DROP_getInstance()) || before.vv_1 || compare(before.tv_1, p.sv_1) < 0;
 }
 function Companion_14() {
   Companion_instance_14 = this;
-  this.wv_1 = new Long(500, 0);
-  this.xv_1 = new Long(600, 0);
-  this.yv_1 = new Long(13000, 0);
-  this.zv_1 = new Long(26000, 0);
+  this.fw_1 = new Long(500, 0);
+  this.gw_1 = new Long(600, 0);
+  this.hw_1 = new Long(13000, 0);
+  this.iw_1 = new Long(26000, 0);
 }
-protoOf(Companion_14).aw = function (text) {
+protoOf(Companion_14).jw = function (text) {
   // Inline function 'kotlin.text.trim' call
   var tmp$ret$0 = toString_1(trim(isCharSequence(text) ? text : THROW_CCE()));
   var f = split(tmp$ret$0, charArrayOf([_Char___init__impl__6a9atx(59)]));
@@ -12438,7 +12510,7 @@ protoOf(Companion_14).aw = function (text) {
   }
   return tmp_5;
 };
-protoOf(Companion_14).bw = function (taps, durationMs) {
+protoOf(Companion_14).kw = function (taps, durationMs) {
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(taps, 10));
@@ -12446,15 +12518,15 @@ protoOf(Companion_14).bw = function (taps, durationMs) {
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
     var tmp;
-    if (item.tv_1) {
-      tmp = item.rv_1;
+    if (item.cw_1) {
+      tmp = item.aw_1;
     } else {
       var tmp0 = new Long(0, 0);
       // Inline function 'kotlin.comparisons.maxOf' call
-      var b = subtract(item.rv_1, new Long(600, 0));
+      var b = subtract(item.aw_1, new Long(600, 0));
       tmp = compare(tmp0, b) >= 0 ? tmp0 : b;
     }
-    var tmp$ret$2 = new Triple(tmp, item.sv_1, item.uv_1);
+    var tmp$ret$2 = new Triple(tmp, item.bw_1, item.dw_1);
     destination.i(tmp$ret$2);
   }
   // Inline function 'kotlin.collections.sortedBy' call
@@ -12505,16 +12577,16 @@ function Companion_getInstance_14() {
   return Companion_instance_14;
 }
 function sam$kotlin_Comparator$0_1(function_0) {
-  this.cw_1 = function_0;
+  this.lw_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_1).n7 = function (a, b) {
-  return this.cw_1(a, b);
+  return this.lw_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_1).compare = function (a, b) {
   return this.n7(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_1).p1 = function () {
-  return this.cw_1;
+  return this.lw_1;
 };
 protoOf(sam$kotlin_Comparator$0_1).equals = function (other) {
   var tmp;
@@ -12536,8 +12608,8 @@ protoOf(sam$kotlin_Comparator$0_1).hashCode = function () {
 };
 function SongMap$parts$lambda(a, b) {
   // Inline function 'kotlin.comparisons.compareValuesBy' call
-  var tmp = a.jv_1;
-  var tmp$ret$2 = b.jv_1;
+  var tmp = a.sv_1;
+  var tmp$ret$2 = b.sv_1;
   return compareValues(tmp, tmp$ret$2);
 }
 function SongMap(durationMs, complete, parts) {
@@ -12551,7 +12623,7 @@ function SongMap(durationMs, complete, parts) {
   var _iterator__ex2g4s = parts.j();
   while (_iterator__ex2g4s.k()) {
     var element = _iterator__ex2g4s.l();
-    if (compare(element.kv_1, element.jv_1) > 0 && compare(element.jv_1, new Long(0, 0)) >= 0) {
+    if (compare(element.tv_1, element.sv_1) > 0 && compare(element.sv_1, new Long(0, 0)) >= 0) {
       destination.i(element);
     }
   }
@@ -12572,7 +12644,7 @@ function SongMap(durationMs, complete, parts) {
     index = _unary__edvuaz + 1 | 0;
     var i = checkIndexOverflow(_unary__edvuaz);
     var next = getOrNull_0(s, i + 1 | 0);
-    var tmp$ret$9 = !(next == null) && compare(next.jv_1, item.kv_1) < 0 ? item.qv(VOID, next.jv_1) : item;
+    var tmp$ret$9 = !(next == null) && compare(next.sv_1, item.tv_1) < 0 ? item.zv(VOID, next.sv_1) : item;
     destination_0.i(tmp$ret$9);
   }
   // Inline function 'kotlin.collections.filter' call
@@ -12581,7 +12653,7 @@ function SongMap(durationMs, complete, parts) {
   var _iterator__ex2g4s_1 = destination_0.j();
   while (_iterator__ex2g4s_1.k()) {
     var element_0 = _iterator__ex2g4s_1.l();
-    if (compare(element_0.kv_1, element_0.jv_1) > 0) {
+    if (compare(element_0.tv_1, element_0.sv_1) > 0) {
       destination_1.i(element_0);
     }
   }
@@ -12624,28 +12696,28 @@ function SongMap(durationMs, complete, parts) {
   var _iterator__ex2g4s_3 = this_1.j();
   while (_iterator__ex2g4s_3.k()) {
     var item_1 = _iterator__ex2g4s_3.l();
-    var tmp$ret$21 = item_1.jv_1;
+    var tmp$ret$21 = item_1.sv_1;
     destination_4.i(tmp$ret$21);
   }
   tmp_3.rj_1 = destination_4;
 }
-protoOf(SongMap).dw = function (posMs) {
+protoOf(SongMap).mw = function (posMs) {
   var lo = 0;
   var hi = this.oj_1.m() - 1 | 0;
   while (lo <= hi) {
     var mid = (lo + hi | 0) / 2 | 0;
     var p = this.oj_1.n(mid);
-    if (compare(posMs, p.jv_1) < 0)
+    if (compare(posMs, p.sv_1) < 0)
       hi = mid - 1 | 0;
-    else if (compare(posMs, p.kv_1) >= 0)
+    else if (compare(posMs, p.tv_1) >= 0)
       lo = mid + 1 | 0;
     else
       return mid;
   }
   return -1;
 };
-protoOf(SongMap).ew = function (posMs) {
-  var i = this.dw(posMs);
+protoOf(SongMap).nw = function (posMs) {
+  var i = this.mw(posMs);
   if (i < 0)
     return null;
   var p = this.oj_1.n(i);
@@ -12656,7 +12728,7 @@ protoOf(SongMap).ew = function (posMs) {
   } else {
     // Inline function 'kotlin.takeIf' call
     var tmp_0;
-    if (compare(subtract(tmp0_safe_receiver.jv_1, p.kv_1), new Long(500, 0)) <= 0) {
+    if (compare(subtract(tmp0_safe_receiver.sv_1, p.tv_1), new Long(500, 0)) <= 0) {
       tmp_0 = tmp0_safe_receiver;
     } else {
       tmp_0 = null;
@@ -12682,7 +12754,7 @@ protoOf(SongMap).ew = function (posMs) {
     var _iterator__ex2g4s = tmp0.j();
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
-      if (compare(element.jv_1, posMs) <= 0) {
+      if (compare(element.sv_1, posMs) <= 0) {
         count = count + 1 | 0;
         checkCountOverflow(count);
       }
@@ -12697,7 +12769,7 @@ protoOf(SongMap).ew = function (posMs) {
     var _iterator__ex2g4s_0 = tmp0_0.j();
     while (_iterator__ex2g4s_0.k()) {
       var element_0 = _iterator__ex2g4s_0.l();
-      if (compare(element_0.jv_1, posMs) > 0) {
+      if (compare(element_0.sv_1, posMs) > 0) {
         tmp$ret$4 = element_0;
         break $l$block_0;
       }
@@ -12705,27 +12777,27 @@ protoOf(SongMap).ew = function (posMs) {
     tmp$ret$4 = null;
   }
   var upcoming = tmp$ret$4;
-  var tmp_2 = coerceIn_0(toNumber(subtract(posMs, p.jv_1)) / toNumber(subtract(p.kv_1, p.jv_1)), 0.0, 1.0);
-  var tmp_3 = subtract(p.kv_1, posMs);
-  var tmp_4 = next == null ? null : next.lv_1;
-  var tmp_5 = (next == null ? null : next.mv_1) === true;
+  var tmp_2 = coerceIn_0(toNumber(subtract(posMs, p.sv_1)) / toNumber(subtract(p.tv_1, p.sv_1)), 0.0, 1.0);
+  var tmp_3 = subtract(p.tv_1, posMs);
+  var tmp_4 = next == null ? null : next.uv_1;
+  var tmp_5 = (next == null ? null : next.vv_1) === true;
   var tmp_6;
   if (upcoming == null) {
     tmp_6 = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp_6 = subtract(upcoming.jv_1, posMs);
+    tmp_6 = subtract(upcoming.sv_1, posMs);
   }
   var tmp4_elvis_lhs = tmp_6;
-  return new SongAhead(p.lv_1, p.mv_1, tmp_2, tmp_3, tmp_4, tmp_5, tmp4_elvis_lhs == null ? new Long(-1, -1) : tmp4_elvis_lhs, number, this.qj_1.m(), p.nv_1, p.ov_1);
+  return new SongAhead(p.uv_1, p.vv_1, tmp_2, tmp_3, tmp_4, tmp_5, tmp4_elvis_lhs == null ? new Long(-1, -1) : tmp4_elvis_lhs, number, this.qj_1.m(), p.wv_1, p.xv_1);
 };
-protoOf(SongMap).fw = function (posMs, withinMs) {
+protoOf(SongMap).ow = function (posMs, withinMs) {
   var best = -1;
   var bestD = withinMs;
   var _iterator__ex2g4s = this.pj_1.j();
   while (_iterator__ex2g4s.k()) {
     var i = _iterator__ex2g4s.l();
-    var d = abs_0(subtract(this.oj_1.n(i).jv_1, posMs));
+    var d = abs_0(subtract(this.oj_1.n(i).sv_1, posMs));
     if (compare(d, bestD) < 0) {
       bestD = d;
       best = i;
@@ -12733,37 +12805,37 @@ protoOf(SongMap).fw = function (posMs, withinMs) {
   }
   return best;
 };
-protoOf(SongMap).gw = function (index) {
+protoOf(SongMap).pw = function (index) {
   return this.pj_1.p(index);
 };
-protoOf(SongMap).hw = function (top) {
+protoOf(SongMap).qw = function (top) {
   if (top == null)
     return this;
   var out = ArrayList_init_$Create$_1(top.oj_1);
   var _iterator__ex2g4s = this.oj_1.j();
   while (_iterator__ex2g4s.k()) {
     var p = _iterator__ex2g4s.l();
-    var from = p.jv_1;
+    var from = p.sv_1;
     var _iterator__ex2g4s_0 = top.oj_1.j();
     $l$loop: while (_iterator__ex2g4s_0.k()) {
       var t = _iterator__ex2g4s_0.l();
-      if (compare(t.kv_1, from) <= 0 || compare(t.jv_1, p.kv_1) >= 0)
+      if (compare(t.tv_1, from) <= 0 || compare(t.sv_1, p.tv_1) >= 0)
         continue $l$loop;
-      if (compare(t.jv_1, from) > 0) {
-        out.i(p.qv(from, t.jv_1));
+      if (compare(t.sv_1, from) > 0) {
+        out.i(p.zv(from, t.sv_1));
       }
       var tmp0 = from;
       // Inline function 'kotlin.comparisons.maxOf' call
-      var b = t.kv_1;
+      var b = t.tv_1;
       from = compare(tmp0, b) >= 0 ? tmp0 : b;
     }
-    if (compare(from, p.kv_1) < 0) {
-      out.i(p.qv(from));
+    if (compare(from, p.tv_1) < 0) {
+      out.i(p.zv(from));
     }
   }
   return new SongMap(this.mj_1, this.nj_1, out);
 };
-protoOf(SongMap).iw = function () {
+protoOf(SongMap).rw = function () {
   var tmp;
   if (compare(this.mj_1, new Long(0, 0)) <= 0) {
     tmp = 0.0;
@@ -12775,7 +12847,7 @@ protoOf(SongMap).iw = function () {
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
       var tmp_0 = sum;
-      var tmp$ret$1 = subtract(element.kv_1, element.jv_1);
+      var tmp$ret$1 = subtract(element.tv_1, element.sv_1);
       sum = add(tmp_0, tmp$ret$1);
     }
     var tmp$ret$0 = sum;
@@ -12783,7 +12855,7 @@ protoOf(SongMap).iw = function () {
   }
   return tmp;
 };
-protoOf(SongMap).jw = function () {
+protoOf(SongMap).sw = function () {
   var tmp0 = this.oj_1;
   var tmp$ret$0;
   $l$block_0: {
@@ -12801,7 +12873,7 @@ protoOf(SongMap).jw = function () {
     var _iterator__ex2g4s = tmp0.j();
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
-      if (element.ov_1.equals(MapSource_AUTO_getInstance())) {
+      if (element.xv_1.equals(MapSource_AUTO_getInstance())) {
         tmp$ret$0 = true;
         break $l$block_0;
       }
@@ -12810,9 +12882,9 @@ protoOf(SongMap).jw = function () {
   }
   return tmp$ret$0;
 };
-protoOf(SongMap).kw = function () {
+protoOf(SongMap).tw = function () {
   var tmp;
-  if (!this.jw()) {
+  if (!this.sw()) {
     tmp = this;
   } else {
     // Inline function 'kotlin.collections.filter' call
@@ -12822,7 +12894,7 @@ protoOf(SongMap).kw = function () {
     var _iterator__ex2g4s = tmp0.j();
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
-      if (!element.ov_1.equals(MapSource_AUTO_getInstance())) {
+      if (!element.xv_1.equals(MapSource_AUTO_getInstance())) {
         destination.i(element);
       }
     }
@@ -12846,7 +12918,7 @@ protoOf(SongMap).kw = function () {
   }
   return tmp;
 };
-protoOf(SongMap).lw = function () {
+protoOf(SongMap).uw = function () {
   // Inline function 'kotlin.text.buildString' call
   // Inline function 'kotlin.apply' call
   var this_0 = StringBuilder_init_$Create$_0();
@@ -12854,12 +12926,12 @@ protoOf(SongMap).lw = function () {
   var _iterator__ex2g4s = this.oj_1.j();
   while (_iterator__ex2g4s.k()) {
     var p = _iterator__ex2g4s.l();
-    this_0.i5(_Char___init__impl__6a9atx(59)).b6(p.jv_1).i5(_Char___init__impl__6a9atx(44)).b6(p.kv_1).i5(_Char___init__impl__6a9atx(44)).h5(p.lv_1.f1_1).i5(_Char___init__impl__6a9atx(44)).a6(p.mv_1 ? 1 : 0).i5(_Char___init__impl__6a9atx(44)).a6(numberToInt(coerceIn_0(p.nv_1, 0.0, 1.0) * 100.0 + 0.5)).i5(_Char___init__impl__6a9atx(44)).h5(p.ov_1.f1_1);
+    this_0.i5(_Char___init__impl__6a9atx(59)).b6(p.sv_1).i5(_Char___init__impl__6a9atx(44)).b6(p.tv_1).i5(_Char___init__impl__6a9atx(44)).h5(p.uv_1.f1_1).i5(_Char___init__impl__6a9atx(44)).a6(p.vv_1 ? 1 : 0).i5(_Char___init__impl__6a9atx(44)).a6(numberToInt(coerceIn_0(p.wv_1, 0.0, 1.0) * 100.0 + 0.5)).i5(_Char___init__impl__6a9atx(44)).h5(p.xv_1.f1_1);
   }
   return this_0.toString();
 };
 function shown($this, p) {
-  return p.mv_1 ? SongPart_BUILDUP_getInstance() : p.lv_1;
+  return p.vv_1 ? SongPart_BUILDUP_getInstance() : p.uv_1;
 }
 function learn($this, sample) {
   if (compare(abs_0(sample), new Long(1500, 0)) > 0)
@@ -12873,14 +12945,14 @@ function learn($this, sample) {
 }
 function Companion_15() {
   Companion_instance_15 = this;
-  this.mw_1 = false;
-  this.nw_1 = 0.6;
-  this.ow_1 = 2;
-  this.pw_1 = new Long(250, 0);
-  this.qw_1 = new Long(4000, 0);
-  this.rw_1 = new Long(1000, 0);
-  this.sw_1 = new Long(3000, 0);
-  this.tw_1 = new Long(1500, 0);
+  this.vw_1 = false;
+  this.ww_1 = 0.6;
+  this.xw_1 = 2;
+  this.yw_1 = new Long(250, 0);
+  this.zw_1 = new Long(4000, 0);
+  this.ax_1 = new Long(1000, 0);
+  this.bx_1 = new Long(3000, 0);
+  this.cx_1 = new Long(1500, 0);
 }
 var Companion_instance_15;
 function Companion_getInstance_15() {
@@ -12910,7 +12982,7 @@ protoOf(SongMapFollower).wj = function (m) {
   if (this.aj_1) {
     tmp_0 = m;
   } else {
-    tmp_0 = m == null ? null : m.kw();
+    tmp_0 = m == null ? null : m.tw();
   }
   tmp.qi_1 = tmp_0;
   this.ri_1 = null;
@@ -12950,8 +13022,8 @@ protoOf(SongMapFollower).eb = function (positionMs, hit, barMs) {
     tmp_0 = compare(a, raw) >= 0 ? a : raw;
   }
   tmp.vi_1 = tmp_0;
-  var i = m.dw(this.vi_1);
-  var here = m.ew(this.vi_1);
+  var i = m.mw(this.vi_1);
+  var here = m.nw(this.vi_1);
   // Inline function 'kotlin.takeIf' call
   var tmp_1;
   if (i >= 0) {
@@ -12968,22 +13040,22 @@ protoOf(SongMapFollower).eb = function (positionMs, hit, barMs) {
     tmp_2 = m.oj_1.n(tmp0_safe_receiver);
   }
   var mine = tmp_2;
-  var controls = !(mine == null) && (!mine.ov_1.equals(MapSource_AUTO_getInstance()) || (this.aj_1 && mine.nv_1 >= 0.6));
+  var controls = !(mine == null) && (!mine.xv_1.equals(MapSource_AUTO_getInstance()) || (this.aj_1 && mine.wv_1 >= 0.6));
   this.ri_1 = controls ? here : null;
-  var d = m.fw(raw, new Long(4000, 0));
-  if (d >= 0 && (!m.oj_1.n(d).ov_1.equals(MapSource_AUTO_getInstance()) || this.aj_1)) {
+  var d = m.ow(raw, new Long(4000, 0));
+  if (d >= 0 && (!m.oj_1.n(d).xv_1.equals(MapSource_AUTO_getInstance()) || this.aj_1)) {
     var p = m.oj_1.n(d);
-    var window_0 = numberToLong(p.ov_1.equals(MapSource_TAP_getInstance()) ? barMs : barMs * 0.5);
-    var off = subtract(raw, p.jv_1);
-    if (hit && !(this.yi_1 === d) && compare(off, window_0) > 0 && this.ui_1.m() < 2 && !p.ov_1.equals(MapSource_TAP_getInstance()) && p.nv_1 >= 0.6 && compare(subtract(positionMs, p.jv_1), new Long(1500, 0)) <= 0) {
+    var window_0 = numberToLong(p.xv_1.equals(MapSource_TAP_getInstance()) ? barMs : barMs * 0.5);
+    var off = subtract(raw, p.sv_1);
+    if (hit && !(this.yi_1 === d) && compare(off, window_0) > 0 && this.ui_1.m() < 2 && !p.xv_1.equals(MapSource_TAP_getInstance()) && p.wv_1 >= 0.6 && compare(subtract(positionMs, p.sv_1), new Long(1500, 0)) <= 0) {
       this.yi_1 = d;
       this.zi_1 = 0;
-      learn(this, subtract(positionMs, p.jv_1));
-    } else if (hit && !(this.yi_1 === d) && compare(abs_0(off), window_0) <= 0 && p.nv_1 >= 0.6) {
+      learn(this, subtract(positionMs, p.sv_1));
+    } else if (hit && !(this.yi_1 === d) && compare(abs_0(off), window_0) <= 0 && p.wv_1 >= 0.6) {
       this.yi_1 = d;
       this.zi_1 = 0;
-      if (!p.ov_1.equals(MapSource_TAP_getInstance())) {
-        learn(this, subtract(positionMs, p.jv_1));
+      if (!p.xv_1.equals(MapSource_TAP_getInstance())) {
+        learn(this, subtract(positionMs, p.sv_1));
       }
       if (compare(off, new Long(0, 0)) < 0 && !(d === i)) {
         this.wi_1 = d;
@@ -12995,7 +13067,7 @@ protoOf(SongMapFollower).eb = function (positionMs, hit, barMs) {
     if (compare(off, new Long(1500, 0)) > 0 && !(this.xi_1 === d)) {
       this.xi_1 = d;
       var tmp_3;
-      if (!(this.yi_1 === d) && p.ov_1.equals(MapSource_AUTO_getInstance())) {
+      if (!(this.yi_1 === d) && p.xv_1.equals(MapSource_AUTO_getInstance())) {
         this.zi_1 = this.zi_1 + 1 | 0;
         tmp_3 = this.zi_1 >= 2;
       } else {
@@ -13008,15 +13080,15 @@ protoOf(SongMapFollower).eb = function (positionMs, hit, barMs) {
       }
     }
   }
-  if (this.wi_1 >= 0 && this.wi_1 < m.oj_1.m() && compare(raw, m.oj_1.n(this.wi_1).jv_1) < 0 && toNumber(subtract(m.oj_1.n(this.wi_1).jv_1, raw)) <= barMs)
+  if (this.wi_1 >= 0 && this.wi_1 < m.oj_1.m() && compare(raw, m.oj_1.n(this.wi_1).sv_1) < 0 && toNumber(subtract(m.oj_1.n(this.wi_1).sv_1, raw)) <= barMs)
     return SongPart_DROP_getInstance();
   if (!controls || here == null || mine == null)
     return null;
   if (here.bj_1.equals(SongPart_DROP_getInstance()) && !here.cj_1) {
-    var since = subtract(this.vi_1, mine.jv_1);
-    if (m.gw(i) && !jumped && !(this.wi_1 === i) && !(this.yi_1 === i) && compare(since, new Long(250, 0)) < 0) {
+    var since = subtract(this.vi_1, mine.sv_1);
+    if (m.pw(i) && !jumped && !(this.wi_1 === i) && !(this.yi_1 === i) && compare(since, new Long(250, 0)) < 0) {
       var before = getOrNull_0(m.oj_1, i - 1 | 0);
-      return !(before == null) && compare(subtract(mine.jv_1, before.kv_1), new Long(500, 0)) <= 0 ? shown(this, before) : null;
+      return !(before == null) && compare(subtract(mine.sv_1, before.tv_1), new Long(500, 0)) <= 0 ? shown(this, before) : null;
     }
     this.wi_1 = i;
   } else if (this.wi_1 >= 0 && !(i === this.wi_1))
@@ -13036,38 +13108,38 @@ function MapSource_AUTO_getInstance() {
   return MapSource_AUTO_instance;
 }
 function MapSlot(posMs, lengthMs, sub, air, presence, kicks, snares, bands, livePart) {
-  this.uw_1 = posMs;
-  this.vw_1 = lengthMs;
-  this.ww_1 = sub;
-  this.xw_1 = air;
-  this.yw_1 = presence;
-  this.zw_1 = kicks;
-  this.ax_1 = snares;
-  this.bx_1 = bands;
-  this.cx_1 = livePart;
+  this.dx_1 = posMs;
+  this.ex_1 = lengthMs;
+  this.fx_1 = sub;
+  this.gx_1 = air;
+  this.hx_1 = presence;
+  this.ix_1 = kicks;
+  this.jx_1 = snares;
+  this.kx_1 = bands;
+  this.lx_1 = livePart;
 }
-protoOf(MapSlot).dx = function (pos) {
-  return new MapSlot(pos, this.vw_1, this.ww_1, this.xw_1, this.yw_1, this.zw_1, this.ax_1, this.bx_1, this.cx_1);
+protoOf(MapSlot).mx = function (pos) {
+  return new MapSlot(pos, this.ex_1, this.fx_1, this.gx_1, this.hx_1, this.ix_1, this.jx_1, this.kx_1, this.lx_1);
 };
 function Companion_16() {
-  this.ex_1 = 12;
-  this.fx_1 = 4000;
+  this.nx_1 = 12;
+  this.ox_1 = 4000;
 }
 var Companion_instance_16;
 function Companion_getInstance_16() {
   return Companion_instance_16;
 }
 function sam$kotlin_Comparator$0_2(function_0) {
-  this.gx_1 = function_0;
+  this.px_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_2).n7 = function (a, b) {
-  return this.gx_1(a, b);
+  return this.px_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_2).compare = function (a, b) {
   return this.n7(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_2).p1 = function () {
-  return this.gx_1;
+  return this.px_1;
 };
 protoOf(sam$kotlin_Comparator$0_2).equals = function (other) {
   var tmp;
@@ -13090,28 +13162,28 @@ protoOf(sam$kotlin_Comparator$0_2).hashCode = function () {
 function SongMapRecorder$ordered$lambda(this$0) {
   return function (a, b) {
     // Inline function 'kotlin.comparisons.compareValuesBy' call
-    var tmp = this$0.hx_1.n(a).uw_1;
-    var tmp$ret$2 = this$0.hx_1.n(b).uw_1;
+    var tmp = this$0.qx_1.n(a).dx_1;
+    var tmp$ret$2 = this$0.qx_1.n(b).dx_1;
     return compareValues(tmp, tmp$ret$2);
   };
 }
 function SongMapRecorder() {
-  this.hx_1 = ArrayList_init_$Create$();
-  this.ix_1 = 0;
-  this.jx_1 = new Float32Array(12);
-  this.kx_1 = 0;
-  this.lx_1 = null;
+  this.qx_1 = ArrayList_init_$Create$();
+  this.rx_1 = 0;
+  this.sx_1 = new Float32Array(12);
+  this.tx_1 = 0;
+  this.ux_1 = null;
 }
 protoOf(SongMapRecorder).wk = function () {
-  this.hx_1.z2();
-  this.ix_1 = 0;
-  fill_0(this.jx_1, 0.0);
-  this.kx_1 = 0;
-  this.lx_1 = null;
+  this.qx_1.z2();
+  this.rx_1 = 0;
+  fill_0(this.sx_1, 0.0);
+  this.tx_1 = 0;
+  this.ux_1 = null;
 };
-protoOf(SongMapRecorder).mx = function (f, listener, livePart, positionMs) {
-  if (!(f === this.lx_1)) {
-    this.lx_1 = f;
+protoOf(SongMapRecorder).vx = function (f, listener, livePart, positionMs) {
+  if (!(f === this.ux_1)) {
+    this.ux_1 = f;
     var per = f.zb_1.m() / 12 | 0;
     if (per > 0) {
       var inductionVariable = 0;
@@ -13128,21 +13200,21 @@ protoOf(SongMapRecorder).mx = function (f, listener, livePart, positionMs) {
               s = s + f.zb_1.n(imul_0(b, per) + k | 0);
             }
              while (inductionVariable_0 < per);
-          var _array__4zh2yp = this.jx_1;
+          var _array__4zh2yp = this.sx_1;
           _array__4zh2yp[b] = _array__4zh2yp[b] + s / per;
         }
          while (inductionVariable < 12);
-      this.kx_1 = this.kx_1 + 1 | 0;
+      this.tx_1 = this.tx_1 + 1 | 0;
     }
   }
-  if (listener.iv() < this.ix_1)
-    this.ix_1 = listener.iv();
-  if (listener.iv() === this.ix_1)
+  if (listener.rv() < this.rx_1)
+    this.rx_1 = listener.rv();
+  if (listener.rv() === this.rx_1)
     return Unit_instance;
-  this.ix_1 = listener.iv();
-  var l = listener.au_1;
-  if (compare(positionMs, new Long(0, 0)) >= 0 && this.hx_1.m() < 4000) {
-    var tmp = listener.hv();
+  this.rx_1 = listener.rv();
+  var l = listener.ju_1;
+  if (compare(positionMs, new Long(0, 0)) >= 0 && this.qx_1.m() < 4000) {
+    var tmp = listener.qv();
     var tmp_0 = l[0];
     var tmp_1 = l[1];
     var tmp_2 = l[2];
@@ -13152,21 +13224,21 @@ protoOf(SongMapRecorder).mx = function (f, listener, livePart, positionMs) {
     var tmp_6 = new Float32Array(12);
     while (tmp_5 < 12) {
       var tmp_7 = tmp_5;
-      var tmp_8 = this.jx_1[tmp_7];
+      var tmp_8 = this.sx_1[tmp_7];
       // Inline function 'kotlin.math.max' call
-      var a = this.kx_1;
+      var a = this.tx_1;
       tmp_6[tmp_7] = tmp_8 / Math.max(a, 1);
       tmp_5 = tmp_5 + 1 | 0;
     }
-    this.hx_1.i(new MapSlot(positionMs, tmp, tmp_0, tmp_1, tmp_2, tmp_3, tmp_4, tmp_6, livePart));
+    this.qx_1.i(new MapSlot(positionMs, tmp, tmp_0, tmp_1, tmp_2, tmp_3, tmp_4, tmp_6, livePart));
   }
-  fill_0(this.jx_1, 0.0);
-  this.kx_1 = 0;
+  fill_0(this.sx_1, 0.0);
+  this.tx_1 = 0;
 };
-protoOf(SongMapRecorder).nx = function (offsetMs) {
+protoOf(SongMapRecorder).wx = function (offsetMs) {
   var out = ArrayList_init_$Create$();
   // Inline function 'kotlin.collections.sortedBy' call
-  var this_0 = get_indices_2(this.hx_1);
+  var this_0 = get_indices_2(this.qx_1);
   // Inline function 'kotlin.comparisons.compareBy' call
   var tmp = SongMapRecorder$ordered$lambda(this);
   var tmp$ret$1 = new sam$kotlin_Comparator$0_2(tmp);
@@ -13174,7 +13246,7 @@ protoOf(SongMapRecorder).nx = function (offsetMs) {
   while (_iterator__ex2g4s.k()) {
     var i = _iterator__ex2g4s.l();
     var p = lastOrNull(out);
-    if (p == null || toNumber(subtract(this.hx_1.n(i).uw_1, this.hx_1.n(p).uw_1)) >= this.hx_1.n(i).vw_1 * 0.6) {
+    if (p == null || toNumber(subtract(this.qx_1.n(i).dx_1, this.qx_1.n(p).dx_1)) >= this.qx_1.n(i).ex_1 * 0.6) {
       out.i(i);
     } else if (i > p) {
       out.s1(out.m() - 1 | 0, i);
@@ -13187,15 +13259,15 @@ protoOf(SongMapRecorder).nx = function (offsetMs) {
   while (_iterator__ex2g4s_0.k()) {
     var item = _iterator__ex2g4s_0.l();
     // Inline function 'kotlin.let' call
-    var it = this.hx_1.n(item);
-    var tmp$ret$4 = equalsLong(offsetMs, new Long(0, 0)) ? it : it.dx(coerceAtLeast_0(subtract(it.uw_1, offsetMs), new Long(0, 0)));
+    var it = this.qx_1.n(item);
+    var tmp$ret$4 = equalsLong(offsetMs, new Long(0, 0)) ? it : it.mx(coerceAtLeast_1(subtract(it.dx_1, offsetMs), new Long(0, 0)));
     destination.i(tmp$ret$4);
   }
   return destination;
 };
 function segments($this, cuts, full, raw, spread, hits) {
   var n = full.length;
-  var thr = $this.fy(full);
+  var thr = $this.oy(full);
   var acc = new Float32Array(n + 1 | 0);
   var inductionVariable = 0;
   if (inductionVariable < n)
@@ -13384,7 +13456,7 @@ function toMap_0($this, slots, drops, durationMs, complete) {
     var _iterator__ex2g4s_0 = slots.j();
     while (_iterator__ex2g4s_0.k()) {
       var item_0 = _iterator__ex2g4s_0.l();
-      if (!item_0.cx_1.equals(SongPart_INTRO_getInstance())) {
+      if (!item_0.lx_1.equals(SongPart_INTRO_getInstance())) {
         tmp$ret$11 = index_0;
         break $l$block_0;
       }
@@ -13455,21 +13527,21 @@ function toMap_0($this, slots, drops, durationMs, complete) {
   var a = 0;
   while (a < n) {
     var b_2 = a;
-    while (b_2 < n && part[b_2].equals(part[a]) && isFake[b_2] === isFake[a] && (b_2 === a || compare(subtract(slots.n(b_2).uw_1, slots.n(b_2 - 1 | 0).uw_1), new Long(4000, 0)) < 0)) {
+    while (b_2 < n && part[b_2].equals(part[a]) && isFake[b_2] === isFake[a] && (b_2 === a || compare(subtract(slots.n(b_2).dx_1, slots.n(b_2 - 1 | 0).dx_1), new Long(4000, 0)) < 0)) {
       b_2 = b_2 + 1 | 0;
     }
     var tmp_4;
-    if (b_2 < n && compare(subtract(slots.n(b_2).uw_1, slots.n(b_2 - 1 | 0).uw_1), new Long(4000, 0)) < 0) {
-      tmp_4 = slots.n(b_2).uw_1;
+    if (b_2 < n && compare(subtract(slots.n(b_2).dx_1, slots.n(b_2 - 1 | 0).dx_1), new Long(4000, 0)) < 0) {
+      tmp_4 = slots.n(b_2).dx_1;
     } else if (b_2 >= n && complete) {
       // Inline function 'kotlin.math.max' call
-      var b_3 = slots.n(n - 1 | 0).uw_1;
+      var b_3 = slots.n(n - 1 | 0).dx_1;
       tmp_4 = compare(durationMs, b_3) >= 0 ? durationMs : b_3;
     } else {
-      tmp_4 = add(slots.n(b_2 - 1 | 0).uw_1, numberToLong(slots.n(b_2 - 1 | 0).vw_1));
+      tmp_4 = add(slots.n(b_2 - 1 | 0).dx_1, numberToLong(slots.n(b_2 - 1 | 0).ex_1));
     }
     var end = tmp_4;
-    parts.i(new MapPart(start_1($this, slots, a), b_2 < n && equalsLong(end, slots.n(b_2).uw_1) ? start_1($this, slots, b_2) : end, part[a], isFake[a], 0.65, MapSource_AUTO_getInstance()));
+    parts.i(new MapPart(start_1($this, slots, a), b_2 < n && equalsLong(end, slots.n(b_2).dx_1) ? start_1($this, slots, b_2) : end, part[a], isFake[a], 0.65, MapSource_AUTO_getInstance()));
     a = b_2;
   }
   // Inline function 'kotlin.takeIf' call
@@ -13486,18 +13558,18 @@ function toMap_0($this, slots, drops, durationMs, complete) {
 function start_1($this, slots, i) {
   var tmp;
   if (i === 0) {
-    tmp = coerceAtLeast_0(new Long(0, 0), subtract(slots.n(0).uw_1, numberToLong(slots.n(0).vw_1)));
+    tmp = coerceAtLeast_1(new Long(0, 0), subtract(slots.n(0).dx_1, numberToLong(slots.n(0).ex_1)));
   } else {
     var tmp0 = new Long(0, 0);
     // Inline function 'kotlin.math.max' call
-    var b = subtract(slots.n(i).uw_1, numberToLong(slots.n(i).vw_1));
+    var b = subtract(slots.n(i).dx_1, numberToLong(slots.n(i).ex_1));
     tmp = compare(tmp0, b) >= 0 ? tmp0 : b;
   }
   return tmp;
 }
 function rel($this, x) {
-  var a = $this.gy(x, 0.1);
-  var b = $this.gy(x, 0.9);
+  var a = $this.py(x, 0.1);
+  var b = $this.py(x, 0.9);
   var tmp = 0;
   var tmp_0 = x.length;
   var tmp_1 = new Float32Array(tmp_0);
@@ -13731,16 +13803,16 @@ function peaks($this, x, minDist, z) {
   return keep;
 }
 function sam$kotlin_Comparator$0_3(function_0) {
-  this.hy_1 = function_0;
+  this.qy_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_3).n7 = function (a, b) {
-  return this.hy_1(a, b);
+  return this.qy_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_3).compare = function (a, b) {
   return this.n7(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_3).p1 = function () {
-  return this.hy_1;
+  return this.qy_1;
 };
 protoOf(sam$kotlin_Comparator$0_3).equals = function (other) {
   var tmp;
@@ -13761,7 +13833,7 @@ protoOf(sam$kotlin_Comparator$0_3).hashCode = function () {
   return hashCode_0(this.p1());
 };
 function build$length(r) {
-  return subtract(last(r).uw_1, first(r).uw_1);
+  return subtract(last(r).dx_1, first(r).dx_1);
 }
 function SongMapper$peaks$lambda($x) {
   return function (a, b) {
@@ -13773,28 +13845,28 @@ function SongMapper$peaks$lambda($x) {
 }
 function SongMapper() {
   SongMapper_instance = this;
-  this.ox_1 = 0.8;
-  this.px_1 = 64;
-  this.qx_1 = 4.0;
-  this.rx_1 = 6.0;
-  this.sx_1 = 4.0;
-  this.tx_1 = 8;
-  this.ux_1 = 6.0;
-  this.vx_1 = 16;
-  this.wx_1 = 16;
-  this.xx_1 = 32;
-  this.yx_1 = 0.65;
-  this.zx_1 = 0.4;
-  this.ay_1 = 0.5;
-  this.by_1 = new Long(4000, 0);
-  this.cy_1 = new Long(12000, 0);
-  this.dy_1 = new Long(1500, 0);
-  this.ey_1 = 0.1;
+  this.xx_1 = 0.8;
+  this.yx_1 = 64;
+  this.zx_1 = 4.0;
+  this.ay_1 = 6.0;
+  this.by_1 = 4.0;
+  this.cy_1 = 8;
+  this.dy_1 = 6.0;
+  this.ey_1 = 16;
+  this.fy_1 = 16;
+  this.gy_1 = 32;
+  this.hy_1 = 0.65;
+  this.iy_1 = 0.4;
+  this.jy_1 = 0.5;
+  this.ky_1 = new Long(4000, 0);
+  this.ly_1 = new Long(12000, 0);
+  this.my_1 = new Long(1500, 0);
+  this.ny_1 = 0.1;
 }
-protoOf(SongMapper).iy = function (recorder, durationMs, offsetMs) {
+protoOf(SongMapper).ry = function (recorder, durationMs, offsetMs) {
   if (compare(durationMs, new Long(0, 0)) <= 0)
     return null;
-  var s = recorder.nx(offsetMs);
+  var s = recorder.wx(offsetMs);
   if (s.o())
     return null;
   var runs = ArrayList_init_$Create$();
@@ -13805,7 +13877,7 @@ protoOf(SongMapper).iy = function (recorder, durationMs, offsetMs) {
     do {
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
-      if (i === s.m() || compare(subtract(s.n(i).uw_1, s.n(i - 1 | 0).uw_1), new Long(4000, 0)) >= 0) {
+      if (i === s.m() || compare(subtract(s.n(i).dx_1, s.n(i - 1 | 0).dx_1), new Long(4000, 0)) >= 0) {
         runs.i(s.y(from, i));
         from = i;
       }
@@ -13843,7 +13915,7 @@ protoOf(SongMapper).iy = function (recorder, durationMs, offsetMs) {
   var tmp_0;
   var tmp_1;
   if (runs.m() === 1) {
-    var tmp_2 = first(r).uw_1;
+    var tmp_2 = first(r).dx_1;
     // Inline function 'kotlin.Long.times' call
     var this_0 = new Long(4000, 0);
     var tmp$ret$4 = multiply(this_0, fromInt(2));
@@ -13852,12 +13924,12 @@ protoOf(SongMapper).iy = function (recorder, durationMs, offsetMs) {
     tmp_1 = false;
   }
   if (tmp_1) {
-    tmp_0 = compare(subtract(durationMs, last(r).uw_1), new Long(12000, 0)) <= 0;
+    tmp_0 = compare(subtract(durationMs, last(r).dx_1), new Long(12000, 0)) <= 0;
   } else {
     tmp_0 = false;
   }
   var whole = tmp_0;
-  var tmp0_elvis_lhs = this.jy(r, durationMs, whole);
+  var tmp0_elvis_lhs = this.sy(r, durationMs, whole);
   var tmp_3;
   if (tmp0_elvis_lhs == null) {
     return null;
@@ -13884,14 +13956,14 @@ protoOf(SongMapper).iy = function (recorder, durationMs, offsetMs) {
     var _iterator__ex2g4s = this_1.j();
     while (_iterator__ex2g4s.k()) {
       var item = _iterator__ex2g4s.l();
-      var tmp$ret$8 = item.qv(VOID, VOID, VOID, VOID, 0.5);
+      var tmp$ret$8 = item.zv(VOID, VOID, VOID, VOID, 0.5);
       destination.i(tmp$ret$8);
     }
     tmp_4 = new SongMap(durationMs, false, destination);
   }
   return tmp_4;
 };
-protoOf(SongMapper).jy = function (slots, durationMs, complete) {
+protoOf(SongMapper).sy = function (slots, durationMs, complete) {
   var n = slots.m();
   if (n < 64)
     return null;
@@ -13899,7 +13971,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
   var tmp_0 = new Float32Array(n);
   while (tmp < n) {
     var tmp_1 = tmp;
-    tmp_0[tmp_1] = slots.n(tmp_1).ww_1;
+    tmp_0[tmp_1] = slots.n(tmp_1).fx_1;
     tmp = tmp + 1 | 0;
   }
   var sub = rel(this, smooth(this, tmp_0, 3));
@@ -13907,7 +13979,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
   var tmp_3 = new Float32Array(n);
   while (tmp_2 < n) {
     var tmp_4 = tmp_2;
-    tmp_3[tmp_4] = slots.n(tmp_4).xw_1;
+    tmp_3[tmp_4] = slots.n(tmp_4).gx_1;
     tmp_2 = tmp_2 + 1 | 0;
   }
   var air = rel(this, smooth(this, tmp_3, 3));
@@ -13915,7 +13987,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
   var tmp_6 = new Float32Array(n);
   while (tmp_5 < n) {
     var tmp_7 = tmp_5;
-    tmp_6[tmp_7] = slots.n(tmp_7).yw_1;
+    tmp_6[tmp_7] = slots.n(tmp_7).hx_1;
     tmp_5 = tmp_5 + 1 | 0;
   }
   var pres = rel(this, smooth(this, tmp_6, 3));
@@ -13931,7 +14003,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
   }
   var raw = tmp_9;
   var full = smooth(this, raw, 5);
-  var spread = this.gy(full, 0.9) - this.gy(full, 0.1);
+  var spread = this.py(full, 0.9) - this.py(full, 0.1);
   if (spread < 0.15)
     return null;
   var tmp_11 = 0;
@@ -13952,7 +14024,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
       var tmp_15 = new Float32Array(n);
       while (tmp_14 < n) {
         var tmp_16 = tmp_14;
-        tmp_15[tmp_16] = slots.n(tmp_16).bx_1[b_0];
+        tmp_15[tmp_16] = slots.n(tmp_16).kx_1[b_0];
         tmp_14 = tmp_14 + 1 | 0;
       }
       features.i(rel(this, smooth(this, tmp_15, 3)));
@@ -13965,7 +14037,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
   var tmp_18 = new Float32Array(n);
   while (tmp_17 < n) {
     var tmp_19 = tmp_17;
-    tmp_18[tmp_19] = slots.n(tmp_19).zw_1;
+    tmp_18[tmp_19] = slots.n(tmp_19).ix_1;
     tmp_17 = tmp_17 + 1 | 0;
   }
   features.i(smooth(this, tmp_18, 4));
@@ -13973,7 +14045,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
   var tmp_21 = new Float32Array(n);
   while (tmp_20 < n) {
     var tmp_22 = tmp_20;
-    tmp_21[tmp_22] = slots.n(tmp_22).ax_1;
+    tmp_21[tmp_22] = slots.n(tmp_22).jx_1;
     tmp_20 = tmp_20 + 1 | 0;
   }
   features.i(smooth(this, tmp_21, 4));
@@ -13994,7 +14066,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
       var element_0 = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
       var it = element_0;
-      if (slots.n(it).cx_1.equals(SongPart_DROP_getInstance()) && !slots.n(it - 1 | 0).cx_1.equals(SongPart_DROP_getInstance())) {
+      if (slots.n(it).lx_1.equals(SongPart_DROP_getInstance()) && !slots.n(it - 1 | 0).lx_1.equals(SongPart_DROP_getInstance())) {
         destination.i(element_0);
       }
     }
@@ -14011,7 +14083,7 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
       var element_1 = inductionVariable_1;
       inductionVariable_1 = inductionVariable_1 + 1 | 0;
       var it_0 = element_1;
-      if (!slots.n(it_0).cx_1.equals(SongPart_DROP_getInstance()) && slots.n(it_0 - 1 | 0).cx_1.equals(SongPart_DROP_getInstance())) {
+      if (!slots.n(it_0).lx_1.equals(SongPart_DROP_getInstance()) && slots.n(it_0 - 1 | 0).lx_1.equals(SongPart_DROP_getInstance())) {
         destination_0.i(element_1);
       }
     }
@@ -14031,12 +14103,12 @@ protoOf(SongMapper).jy = function (slots, durationMs, complete) {
   var drops = segments(this, cuts, full, raw, spread, toSet_0(hits));
   return toMap_0(this, slots, drops, durationMs, complete);
 };
-protoOf(SongMapper).ky = function (old, fresh) {
+protoOf(SongMapper).ty = function (old, fresh) {
   if (old == null)
     return fresh;
-  var mine = old.kw();
+  var mine = old.tw();
   if (!(mine == null))
-    return old.nj_1 && !old.jw() ? old : new SongMap(fresh.mj_1, fresh.nj_1, fresh.hw(mine).oj_1);
+    return old.nj_1 && !old.sw() ? old : new SongMap(fresh.mj_1, fresh.nj_1, fresh.qw(mine).oj_1);
   // Inline function 'kotlin.collections.sumOf' call
   var this_0 = old.oj_1;
   var sum = new Long(0, 0);
@@ -14051,27 +14123,27 @@ protoOf(SongMapper).ky = function (old, fresh) {
     while (_iterator__ex2g4s_0.k()) {
       var element_0 = _iterator__ex2g4s_0.l();
       var tmp_0 = sum_0;
-      var tmp0 = element.kv_1;
+      var tmp0 = element.tv_1;
       // Inline function 'kotlin.math.min' call
-      var b = element_0.kv_1;
+      var b = element_0.tv_1;
       var tmp_1 = compare(tmp0, b) <= 0 ? tmp0 : b;
-      var tmp0_0 = element.jv_1;
+      var tmp0_0 = element.sv_1;
       // Inline function 'kotlin.math.max' call
-      var b_0 = element_0.jv_1;
+      var b_0 = element_0.sv_1;
       var tmp$ret$5 = compare(tmp0_0, b_0) >= 0 ? tmp0_0 : b_0;
-      var tmp$ret$3 = coerceAtLeast_0(subtract(tmp_1, tmp$ret$5), new Long(0, 0));
+      var tmp$ret$3 = coerceAtLeast_1(subtract(tmp_1, tmp$ret$5), new Long(0, 0));
       sum_0 = add(tmp_0, tmp$ret$3);
     }
     var tmp$ret$1 = sum_0;
     sum = add(tmp, tmp$ret$1);
   }
   var tmp$ret$0 = sum;
-  var shared = toNumber(tmp$ret$0) / toNumber(coerceAtLeast_0(fresh.mj_1, new Long(1, 0)));
-  var tmp0_1 = old.iw();
+  var shared = toNumber(tmp$ret$0) / toNumber(coerceAtLeast_1(fresh.mj_1, new Long(1, 0)));
+  var tmp0_1 = old.rw();
   // Inline function 'kotlin.math.max' call
-  var b_1 = fresh.iw();
+  var b_1 = fresh.rw();
   if (shared < Math.max(tmp0_1, b_1) - 0.1)
-    return old.iw() > fresh.iw() ? old : fresh;
+    return old.rw() > fresh.rw() ? old : fresh;
   var a = old.rj_1;
   var b_2 = fresh.rj_1;
   var tmp$ret$7;
@@ -14132,9 +14204,9 @@ protoOf(SongMapper).ky = function (old, fresh) {
     var iterator = old.oj_1.j();
     if (!iterator.k())
       throw NoSuchElementException_init_$Create$();
-    var maxValue = iterator.l().nv_1;
+    var maxValue = iterator.l().wv_1;
     while (iterator.k()) {
-      var v = iterator.l().nv_1;
+      var v = iterator.l().wv_1;
       // Inline function 'kotlin.comparisons.maxOf' call
       var a_0 = maxValue;
       maxValue = Math.max(a_0, v);
@@ -14145,7 +14217,7 @@ protoOf(SongMapper).ky = function (old, fresh) {
     tmp_4 = 0.5;
   }
   var conf = tmp_4;
-  var longest = old.nj_1 && !fresh.nj_1 || old.iw() > fresh.iw() ? old : fresh;
+  var longest = old.nj_1 && !fresh.nj_1 || old.rw() > fresh.rw() ? old : fresh;
   // Inline function 'kotlin.collections.map' call
   var this_2 = longest.oj_1;
   // Inline function 'kotlin.collections.mapTo' call
@@ -14153,12 +14225,12 @@ protoOf(SongMapper).ky = function (old, fresh) {
   var _iterator__ex2g4s_3 = this_2.j();
   while (_iterator__ex2g4s_3.k()) {
     var item = _iterator__ex2g4s_3.l();
-    var tmp$ret$18 = item.qv(VOID, VOID, VOID, VOID, conf);
+    var tmp$ret$18 = item.zv(VOID, VOID, VOID, VOID, conf);
     destination.i(tmp$ret$18);
   }
   return new SongMap(longest.mj_1, longest.nj_1, destination);
 };
-protoOf(SongMapper).gy = function (x, p) {
+protoOf(SongMapper).py = function (x, p) {
   // Inline function 'kotlin.collections.copyOf' call
   // Inline function 'kotlin.js.asDynamic' call
   // Inline function 'kotlin.also' call
@@ -14173,7 +14245,7 @@ protoOf(SongMapper).gy = function (x, p) {
   var hi = Math.min(tmp0, b);
   return s[lo] + (s[hi] - s[lo]) * (at - lo);
 };
-protoOf(SongMapper).fy = function (x) {
+protoOf(SongMapper).oy = function (x) {
   // Inline function 'kotlin.collections.copyOf' call
   // Inline function 'kotlin.js.asDynamic' call
   // Inline function 'kotlin.also' call
@@ -14210,35 +14282,35 @@ function SongMapper_getInstance() {
 }
 function SongNote(id, posMs, part, exact, at, endMs) {
   endMs = endMs === VOID ? new Long(0, 0) : endMs;
-  this.ly_1 = id;
-  this.my_1 = posMs;
-  this.ny_1 = part;
-  this.oy_1 = exact;
-  this.py_1 = at;
-  this.qy_1 = endMs;
+  this.uy_1 = id;
+  this.vy_1 = posMs;
+  this.wy_1 = part;
+  this.xy_1 = exact;
+  this.yy_1 = at;
+  this.zy_1 = endMs;
 }
-protoOf(SongNote).ry = function (id, posMs, part, exact, at, endMs) {
+protoOf(SongNote).az = function (id, posMs, part, exact, at, endMs) {
   return new SongNote(id, posMs, part, exact, at, endMs);
 };
-protoOf(SongNote).sy = function (id, posMs, part, exact, at, endMs, $super) {
-  id = id === VOID ? this.ly_1 : id;
-  posMs = posMs === VOID ? this.my_1 : posMs;
-  part = part === VOID ? this.ny_1 : part;
-  exact = exact === VOID ? this.oy_1 : exact;
-  at = at === VOID ? this.py_1 : at;
-  endMs = endMs === VOID ? this.qy_1 : endMs;
-  return $super === VOID ? this.ry(id, posMs, part, exact, at, endMs) : $super.ry.call(this, id, posMs, part, exact, at, endMs);
+protoOf(SongNote).bz = function (id, posMs, part, exact, at, endMs, $super) {
+  id = id === VOID ? this.uy_1 : id;
+  posMs = posMs === VOID ? this.vy_1 : posMs;
+  part = part === VOID ? this.wy_1 : part;
+  exact = exact === VOID ? this.xy_1 : exact;
+  at = at === VOID ? this.yy_1 : at;
+  endMs = endMs === VOID ? this.zy_1 : endMs;
+  return $super === VOID ? this.az(id, posMs, part, exact, at, endMs) : $super.az.call(this, id, posMs, part, exact, at, endMs);
 };
 protoOf(SongNote).toString = function () {
-  return 'SongNote(id=' + this.ly_1 + ', posMs=' + this.my_1.toString() + ', part=' + this.ny_1.toString() + ', exact=' + this.oy_1 + ', at=' + this.py_1.toString() + ', endMs=' + this.qy_1.toString() + ')';
+  return 'SongNote(id=' + this.uy_1 + ', posMs=' + this.vy_1.toString() + ', part=' + this.wy_1.toString() + ', exact=' + this.xy_1 + ', at=' + this.yy_1.toString() + ', endMs=' + this.zy_1.toString() + ')';
 };
 protoOf(SongNote).hashCode = function () {
-  var result = getStringHashCode(this.ly_1);
-  result = imul_0(result, 31) + this.my_1.hashCode() | 0;
-  result = imul_0(result, 31) + this.ny_1.hashCode() | 0;
-  result = imul_0(result, 31) + getBooleanHashCode(this.oy_1) | 0;
-  result = imul_0(result, 31) + this.py_1.hashCode() | 0;
-  result = imul_0(result, 31) + this.qy_1.hashCode() | 0;
+  var result = getStringHashCode(this.uy_1);
+  result = imul_0(result, 31) + this.vy_1.hashCode() | 0;
+  result = imul_0(result, 31) + this.wy_1.hashCode() | 0;
+  result = imul_0(result, 31) + getBooleanHashCode(this.xy_1) | 0;
+  result = imul_0(result, 31) + this.yy_1.hashCode() | 0;
+  result = imul_0(result, 31) + this.zy_1.hashCode() | 0;
   return result;
 };
 protoOf(SongNote).equals = function (other) {
@@ -14246,34 +14318,34 @@ protoOf(SongNote).equals = function (other) {
     return true;
   if (!(other instanceof SongNote))
     return false;
-  if (!(this.ly_1 === other.ly_1))
+  if (!(this.uy_1 === other.uy_1))
     return false;
-  if (!equalsLong(this.my_1, other.my_1))
+  if (!equalsLong(this.vy_1, other.vy_1))
     return false;
-  if (!this.ny_1.equals(other.ny_1))
+  if (!this.wy_1.equals(other.wy_1))
     return false;
-  if (!(this.oy_1 === other.oy_1))
+  if (!(this.xy_1 === other.xy_1))
     return false;
-  if (!equalsLong(this.py_1, other.py_1))
+  if (!equalsLong(this.yy_1, other.yy_1))
     return false;
-  if (!equalsLong(this.qy_1, other.qy_1))
+  if (!equalsLong(this.zy_1, other.zy_1))
     return false;
   return true;
 };
 function _get_start__b8zdqp($this, $receiver) {
   var tmp;
-  if ($receiver.oy_1) {
-    tmp = $receiver.my_1;
+  if ($receiver.xy_1) {
+    tmp = $receiver.vy_1;
   } else {
     var tmp0 = new Long(0, 0);
     // Inline function 'kotlin.comparisons.maxOf' call
-    var b = subtract($receiver.my_1, new Long(600, 0));
+    var b = subtract($receiver.vy_1, new Long(600, 0));
     tmp = compare(tmp0, b) >= 0 ? tmp0 : b;
   }
   return tmp;
 }
 function newest($this, a, at, b, bt) {
-  return b == null ? to(a, a == null ? new Long(0, 0) : at) : a == null || compare(bt, at) > 0 || (equalsLong(bt, at) && compareTo(b.lw(), a.lw()) > 0) ? to(b, bt) : to(a, at);
+  return b == null ? to(a, a == null ? new Long(0, 0) : at) : a == null || compare(bt, at) > 0 || (equalsLong(bt, at) && compareTo(b.uw(), a.uw()) > 0) ? to(b, bt) : to(a, at);
 }
 function union($this, a, b) {
   // Inline function 'kotlin.collections.groupBy' call
@@ -14283,7 +14355,7 @@ function union($this, a, b) {
   var _iterator__ex2g4s = tmp0.j();
   while (_iterator__ex2g4s.k()) {
     var element = _iterator__ex2g4s.l();
-    var key = element.ly_1;
+    var key = element.uy_1;
     // Inline function 'kotlin.collections.getOrPut' call
     var value = destination.c1(key);
     var tmp;
@@ -14315,7 +14387,7 @@ function union($this, a, b) {
     var tmp$ret$8 = maxWith(same, tmp$ret$11);
     destination_0.i(tmp$ret$8);
   }
-  var tmp_2 = take(sortedWith(destination_0, $this.xy_1), 200);
+  var tmp_2 = take(sortedWith(destination_0, $this.gz_1), 200);
   // Inline function 'kotlin.comparisons.compareBy' call
   var tmp_3 = SongRecord$Companion$union$lambda_1;
   // Inline function 'kotlin.comparisons.thenBy' call
@@ -14329,7 +14401,7 @@ function batch($this, id) {
 }
 function live($this, notes) {
   var out = ArrayList_init_$Create$();
-  var _iterator__ex2g4s = sortedWith(notes, $this.xy_1).j();
+  var _iterator__ex2g4s = sortedWith(notes, $this.gz_1).j();
   while (_iterator__ex2g4s.k()) {
     var n = _iterator__ex2g4s.l();
     var tmp$ret$0;
@@ -14349,17 +14421,17 @@ function live($this, notes) {
       while (_iterator__ex2g4s_0.k()) {
         var element = _iterator__ex2g4s_0.l();
         var tmp_0;
-        if (!equalsLong(element.py_1, n.py_1)) {
+        if (!equalsLong(element.yy_1, n.yy_1)) {
           var tmp_1;
           var tmp_2;
-          if (compare(abs_0(subtract(element.my_1, n.my_1)), new Long(4000, 0)) < 0) {
+          if (compare(abs_0(subtract(element.vy_1, n.vy_1)), new Long(4000, 0)) < 0) {
             var tmp_3;
             // Inline function 'kotlin.text.isEmpty' call
-            var this_0 = batch(Companion_getInstance_17(), n.ly_1);
+            var this_0 = batch(Companion_getInstance_17(), n.uy_1);
             if (charSequenceLength(this_0) === 0) {
               tmp_3 = true;
             } else {
-              tmp_3 = !(batch(Companion_getInstance_17(), element.ly_1) === batch(Companion_getInstance_17(), n.ly_1));
+              tmp_3 = !(batch(Companion_getInstance_17(), element.uy_1) === batch(Companion_getInstance_17(), n.uy_1));
             }
             tmp_2 = tmp_3;
           } else {
@@ -14368,7 +14440,7 @@ function live($this, notes) {
           if (tmp_2) {
             tmp_1 = true;
           } else {
-            tmp_1 = (compare(element.qy_1, new Long(0, 0)) > 0 && compare(n.my_1, element.my_1) >= 0 && compare(n.my_1, element.qy_1) < 0);
+            tmp_1 = (compare(element.zy_1, new Long(0, 0)) > 0 && compare(n.vy_1, element.vy_1) >= 0 && compare(n.vy_1, element.zy_1) < 0);
           }
           tmp_0 = tmp_1;
         } else {
@@ -14395,22 +14467,22 @@ function notesMap($this, notes, durationMs) {
   var _iterator__ex2g4s = notes.j();
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
-    var tmp$ret$2 = new MapTap(item.my_1, item.ny_1, item.oy_1, item.qy_1);
+    var tmp$ret$2 = new MapTap(item.vy_1, item.wy_1, item.xy_1, item.zy_1);
     destination.i(tmp$ret$2);
   }
-  return tmp.bw(destination, durationMs);
+  return tmp.kw(destination, durationMs);
 }
 function sam$kotlin_Comparator$0_4(function_0) {
-  this.yy_1 = function_0;
+  this.hz_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_4).n7 = function (a, b) {
-  return this.yy_1(a, b);
+  return this.hz_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_4).compare = function (a, b) {
   return this.n7(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_4).p1 = function () {
-  return this.yy_1;
+  return this.hz_1;
 };
 protoOf(sam$kotlin_Comparator$0_4).equals = function (other) {
   var tmp;
@@ -14431,16 +14503,16 @@ protoOf(sam$kotlin_Comparator$0_4).hashCode = function () {
   return hashCode_0(this.p1());
 };
 function sam$kotlin_Comparator$0_5(function_0) {
-  this.zy_1 = function_0;
+  this.iz_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_5).n7 = function (a, b) {
-  return this.zy_1(a, b);
+  return this.iz_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_5).compare = function (a, b) {
   return this.n7(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_5).p1 = function () {
-  return this.zy_1;
+  return this.iz_1;
 };
 protoOf(sam$kotlin_Comparator$0_5).equals = function (other) {
   var tmp;
@@ -14462,8 +14534,8 @@ protoOf(sam$kotlin_Comparator$0_5).hashCode = function () {
 };
 function SongRecord$Companion$NEWEST$lambda(a, b) {
   // Inline function 'kotlin.comparisons.compareValuesBy' call
-  var tmp = b.py_1;
-  var tmp$ret$2 = a.py_1;
+  var tmp = b.yy_1;
+  var tmp$ret$2 = a.yy_1;
   return compareValues(tmp, tmp$ret$2);
 }
 function SongRecord$Companion$NEWEST$lambda_0($this) {
@@ -14474,8 +14546,8 @@ function SongRecord$Companion$NEWEST$lambda_0($this) {
       tmp = previousCompare;
     } else {
       // Inline function 'kotlin.comparisons.compareValuesBy' call
-      var tmp_0 = b.ly_1;
-      var tmp$ret$2 = a.ly_1;
+      var tmp_0 = b.uy_1;
+      var tmp$ret$2 = a.uy_1;
       tmp = compareValues(tmp_0, tmp$ret$2);
     }
     return tmp;
@@ -14483,8 +14555,8 @@ function SongRecord$Companion$NEWEST$lambda_0($this) {
 }
 function SongRecord$Companion$union$lambda(a, b) {
   // Inline function 'kotlin.comparisons.compareValuesBy' call
-  var tmp = a.py_1;
-  var tmp$ret$2 = b.py_1;
+  var tmp = a.yy_1;
+  var tmp$ret$2 = b.yy_1;
   return compareValues(tmp, tmp$ret$2);
 }
 function SongRecord$Companion$union$lambda_0($this) {
@@ -14504,8 +14576,8 @@ function SongRecord$Companion$union$lambda_0($this) {
 }
 function SongRecord$Companion$union$lambda_1(a, b) {
   // Inline function 'kotlin.comparisons.compareValuesBy' call
-  var tmp = a.my_1;
-  var tmp$ret$2 = b.my_1;
+  var tmp = a.vy_1;
+  var tmp$ret$2 = b.vy_1;
   return compareValues(tmp, tmp$ret$2);
 }
 function SongRecord$Companion$union$lambda_2($this) {
@@ -14516,8 +14588,8 @@ function SongRecord$Companion$union$lambda_2($this) {
       tmp = previousCompare;
     } else {
       // Inline function 'kotlin.comparisons.compareValuesBy' call
-      var tmp_0 = a.ly_1;
-      var tmp$ret$2 = b.ly_1;
+      var tmp_0 = a.uy_1;
+      var tmp$ret$2 = b.uy_1;
       tmp = compareValues(tmp_0, tmp$ret$2);
     }
     return tmp;
@@ -14540,7 +14612,7 @@ function decode$map(s) {
   if (charSequenceLength(s) === 0) {
     tmp = null;
   } else {
-    tmp = Companion_getInstance_14().aw(s);
+    tmp = Companion_getInstance_14().jw(s);
   }
   return tmp;
 }
@@ -14552,7 +14624,7 @@ function fromMap$of($m, s) {
   var _iterator__ex2g4s = tmp0.j();
   while (_iterator__ex2g4s.k()) {
     var element = _iterator__ex2g4s.l();
-    if (element.ov_1.equals(s)) {
+    if (element.xv_1.equals(s)) {
       destination.i(element);
     }
   }
@@ -14560,19 +14632,19 @@ function fromMap$of($m, s) {
 }
 function Companion_17() {
   Companion_instance_17 = this;
-  this.ty_1 = new Long(4000, 0);
-  this.uy_1 = 200;
-  this.vy_1 = new Long(86400000, 0);
-  this.wy_1 = new Long(-936591360, 409);
+  this.cz_1 = new Long(4000, 0);
+  this.dz_1 = 200;
+  this.ez_1 = new Long(86400000, 0);
+  this.fz_1 = new Long(-936591360, 409);
   var tmp = this;
   // Inline function 'kotlin.comparisons.compareByDescending' call
   var tmp_0 = SongRecord$Companion$NEWEST$lambda;
   // Inline function 'kotlin.comparisons.thenByDescending' call
   var this_0 = new sam$kotlin_Comparator$0_4(tmp_0);
   var tmp_1 = SongRecord$Companion$NEWEST$lambda_0(this_0);
-  tmp.xy_1 = new sam$kotlin_Comparator$0_4(tmp_1);
+  tmp.gz_1 = new sam$kotlin_Comparator$0_4(tmp_1);
 }
-protoOf(Companion_17).az = function (text, now) {
+protoOf(Companion_17).jz = function (text, now) {
   // Inline function 'kotlin.text.trim' call
   var tmp$ret$0 = toString_1(trim(isCharSequence(text) ? text : THROW_CCE()));
   var f = split(tmp$ret$0, charArrayOf([_Char___init__impl__6a9atx(124)]));
@@ -14710,11 +14782,11 @@ protoOf(Companion_17).az = function (text, now) {
   }
   return new SongRecord(review, tmp_15, auto, tmp_17, tmp_18, union(this, notes, emptyList()));
 };
-protoOf(Companion_17).bz = function (text, now, $super) {
+protoOf(Companion_17).kz = function (text, now, $super) {
   now = now === VOID ? new Long(0, 0) : now;
-  return $super === VOID ? this.az(text, now) : $super.az.call(this, text, now);
+  return $super === VOID ? this.jz(text, now) : $super.jz.call(this, text, now);
 };
-protoOf(Companion_17).cz = function (m, at) {
+protoOf(Companion_17).lz = function (m, at) {
   // Inline function 'kotlin.takeIf' call
   var this_0 = fromMap$of(m, MapSource_REVIEW_getInstance());
   var tmp;
@@ -14730,7 +14802,7 @@ protoOf(Companion_17).cz = function (m, at) {
     tmp_0 = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp_0 = new SongMap(m.mj_1, m.nj_1 && !m.jw(), tmp0_safe_receiver);
+    tmp_0 = new SongMap(m.mj_1, m.nj_1 && !m.sw(), tmp0_safe_receiver);
   }
   var review = tmp_0;
   // Inline function 'kotlin.takeIf' call
@@ -14758,7 +14830,7 @@ protoOf(Companion_17).cz = function (m, at) {
   var _iterator__ex2g4s = this_2.j();
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
-    var tmp$ret$12 = new SongNote('m' + item.jv_1.toString() + item.lv_1.f1_1, item.jv_1, item.lv_1, true, add(at, new Long(1, 0)), item.kv_1);
+    var tmp$ret$12 = new SongNote('m' + item.sv_1.toString() + item.uv_1.f1_1, item.sv_1, item.uv_1, true, add(at, new Long(1, 0)), item.tv_1);
     destination.i(tmp$ret$12);
   }
   var notes = destination;
@@ -14771,7 +14843,7 @@ function Companion_getInstance_17() {
   return Companion_instance_17;
 }
 function SongRecord$encode$lambda(it) {
-  return it.ly_1 + ',' + it.my_1.toString() + ',' + it.ny_1.f1_1 + ',' + (it.oy_1 ? 1 : 0) + ',' + it.py_1.toString() + ',' + it.qy_1.toString();
+  return it.uy_1 + ',' + it.vy_1.toString() + ',' + it.wy_1.f1_1 + ',' + (it.xy_1 ? 1 : 0) + ',' + it.yy_1.toString() + ',' + it.zy_1.toString();
 }
 function SongRecord(review, reviewAt, auto, autoAt, deniedAt, notes) {
   Companion_getInstance_17();
@@ -14781,22 +14853,22 @@ function SongRecord(review, reviewAt, auto, autoAt, deniedAt, notes) {
   autoAt = autoAt === VOID ? new Long(0, 0) : autoAt;
   deniedAt = deniedAt === VOID ? new Long(0, 0) : deniedAt;
   notes = notes === VOID ? emptyList() : notes;
-  this.dz_1 = review;
-  this.ez_1 = reviewAt;
-  this.fz_1 = auto;
-  this.gz_1 = autoAt;
-  this.hz_1 = deniedAt;
-  this.iz_1 = notes;
+  this.mz_1 = review;
+  this.nz_1 = reviewAt;
+  this.oz_1 = auto;
+  this.pz_1 = autoAt;
+  this.qz_1 = deniedAt;
+  this.rz_1 = notes;
 }
-protoOf(SongRecord).jz = function () {
-  var tmp0_safe_receiver = this.fz_1;
+protoOf(SongRecord).sz = function () {
+  var tmp0_safe_receiver = this.oz_1;
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.takeIf' call
     var tmp_0;
-    if (compare(this.gz_1, this.hz_1) > 0) {
+    if (compare(this.pz_1, this.qz_1) > 0) {
       tmp_0 = tmp0_safe_receiver;
     } else {
       tmp_0 = null;
@@ -14805,18 +14877,18 @@ protoOf(SongRecord).jz = function () {
   }
   return tmp;
 };
-protoOf(SongRecord).kz = function () {
+protoOf(SongRecord).tz = function () {
   var tmp;
-  if (!(this.dz_1 == null)) {
+  if (!(this.mz_1 == null)) {
     tmp = true;
   } else {
     // Inline function 'kotlin.collections.isNotEmpty' call
-    tmp = !this.iz_1.o();
+    tmp = !this.rz_1.o();
   }
   return tmp;
 };
-protoOf(SongRecord).lz = function (durationMs, mac) {
-  var tmp0_elvis_lhs = this.dz_1;
+protoOf(SongRecord).uz = function (durationMs, mac) {
+  var tmp0_elvis_lhs = this.mz_1;
   var tmp;
   if (tmp0_elvis_lhs == null) {
     var tmp_0;
@@ -14842,7 +14914,7 @@ protoOf(SongRecord).lz = function (durationMs, mac) {
         var _iterator__ex2g4s = tmp0.j();
         while (_iterator__ex2g4s.k()) {
           var element = _iterator__ex2g4s.l();
-          if (element.ov_1.equals(MapSource_REVIEW_getInstance())) {
+          if (element.xv_1.equals(MapSource_REVIEW_getInstance())) {
             tmp$ret$2 = true;
             break $l$block_0;
           }
@@ -14864,13 +14936,13 @@ protoOf(SongRecord).lz = function (durationMs, mac) {
   if (!(approved == null)) {
     var tmp_3 = Companion_getInstance_17();
     // Inline function 'kotlin.collections.filter' call
-    var tmp0_0 = this.iz_1;
+    var tmp0_0 = this.rz_1;
     // Inline function 'kotlin.collections.filterTo' call
     var destination = ArrayList_init_$Create$();
     var _iterator__ex2g4s_0 = tmp0_0.j();
     while (_iterator__ex2g4s_0.k()) {
       var element_0 = _iterator__ex2g4s_0.l();
-      if (compare(element_0.py_1, !(this.dz_1 == null) ? this.ez_1 : new Long(0, 0)) > 0) {
+      if (compare(element_0.yy_1, !(this.mz_1 == null) ? this.nz_1 : new Long(0, 0)) > 0) {
         destination.i(element_0);
       }
     }
@@ -14882,7 +14954,7 @@ protoOf(SongRecord).lz = function (durationMs, mac) {
     while (_iterator__ex2g4s_1.k()) {
       var item = _iterator__ex2g4s_1.l();
       // Inline function 'kotlin.takeIf' call
-      var this_0 = approved.dw(_get_start__b8zdqp(Companion_getInstance_17(), item));
+      var this_0 = approved.mw(_get_start__b8zdqp(Companion_getInstance_17(), item));
       var tmp_4;
       if (this_0 >= 0) {
         tmp_4 = this_0;
@@ -14898,57 +14970,57 @@ protoOf(SongRecord).lz = function (durationMs, mac) {
         tmp_5 = approved.oj_1.n(tmp0_safe_receiver);
       }
       var here = tmp_5;
-      var tmp$ret$9 = compare(item.qy_1, new Long(0, 0)) > 0 || here == null ? item : item.sy(VOID, VOID, VOID, VOID, VOID, here.kv_1);
+      var tmp$ret$9 = compare(item.zy_1, new Long(0, 0)) > 0 || here == null ? item : item.bz(VOID, VOID, VOID, VOID, VOID, here.tv_1);
       destination_0.i(tmp$ret$9);
     }
     var top = destination_0;
-    var said = approved.hw(notesMap(Companion_getInstance_17(), top, durationMs));
+    var said = approved.qw(notesMap(Companion_getInstance_17(), top, durationMs));
     var tmp_6;
     if (said.nj_1) {
       tmp_6 = said;
     } else {
-      var tmp2_safe_receiver = this.jz();
-      var tmp3_safe_receiver = tmp2_safe_receiver == null ? null : tmp2_safe_receiver.hw(said);
+      var tmp2_safe_receiver = this.sz();
+      var tmp3_safe_receiver = tmp2_safe_receiver == null ? null : tmp2_safe_receiver.qw(said);
       var tmp4_elvis_lhs = tmp3_safe_receiver == null ? null : tmp3_safe_receiver.oj_1;
       tmp_6 = new SongMap(said.mj_1, false, tmp4_elvis_lhs == null ? said.oj_1 : tmp4_elvis_lhs);
     }
     return tmp_6;
   }
-  var base = mac == null ? this.jz() : mac;
-  var top_0 = notesMap(Companion_getInstance_17(), live(Companion_getInstance_17(), this.iz_1), durationMs);
-  var tmp7_elvis_lhs = base == null ? null : base.hw(top_0);
+  var base = mac == null ? this.sz() : mac;
+  var top_0 = notesMap(Companion_getInstance_17(), live(Companion_getInstance_17(), this.rz_1), durationMs);
+  var tmp7_elvis_lhs = base == null ? null : base.qw(top_0);
   return tmp7_elvis_lhs == null ? top_0 : tmp7_elvis_lhs;
 };
-protoOf(SongRecord).mz = function (durationMs, mac, $super) {
+protoOf(SongRecord).vz = function (durationMs, mac, $super) {
   mac = mac === VOID ? null : mac;
-  return $super === VOID ? this.lz(durationMs, mac) : $super.lz.call(this, durationMs, mac);
+  return $super === VOID ? this.uz(durationMs, mac) : $super.uz.call(this, durationMs, mac);
 };
-protoOf(SongRecord).nz = function (new_0) {
+protoOf(SongRecord).wz = function (new_0) {
   // Inline function 'kotlin.collections.map' call
   // Inline function 'kotlin.collections.mapTo' call
   var destination = ArrayList_init_$Create$_0(collectionSizeOrDefault(new_0, 10));
   var _iterator__ex2g4s = new_0.j();
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
-    var tmp$ret$2 = item.ly_1;
+    var tmp$ret$2 = item.uy_1;
     destination.i(tmp$ret$2);
   }
   var ids = toSet_0(destination);
   var tmp = Companion_getInstance_17();
   // Inline function 'kotlin.collections.filter' call
-  var tmp0 = this.iz_1;
+  var tmp0 = this.rz_1;
   // Inline function 'kotlin.collections.filterTo' call
   var destination_0 = ArrayList_init_$Create$();
   var _iterator__ex2g4s_0 = tmp0.j();
   while (_iterator__ex2g4s_0.k()) {
     var element = _iterator__ex2g4s_0.l();
-    if (!ids.p(element.ly_1)) {
+    if (!ids.p(element.uy_1)) {
       destination_0.i(element);
     }
   }
-  return this.oz(VOID, VOID, VOID, VOID, VOID, union(tmp, destination_0, new_0));
+  return this.xz(VOID, VOID, VOID, VOID, VOID, union(tmp, destination_0, new_0));
 };
-protoOf(SongRecord).pz = function (map, now) {
+protoOf(SongRecord).yz = function (map, now) {
   // Inline function 'kotlin.collections.map' call
   var this_0 = map.oj_1;
   // Inline function 'kotlin.collections.mapTo' call
@@ -14956,62 +15028,62 @@ protoOf(SongRecord).pz = function (map, now) {
   var _iterator__ex2g4s = this_0.j();
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
-    var tmp$ret$2 = item.qv(VOID, VOID, VOID, VOID, 1.0, MapSource_REVIEW_getInstance());
+    var tmp$ret$2 = item.zv(VOID, VOID, VOID, VOID, 1.0, MapSource_REVIEW_getInstance());
     destination.i(tmp$ret$2);
   }
-  return this.oz(new SongMap(map.mj_1, map.nj_1, destination), now);
+  return this.xz(new SongMap(map.mj_1, map.nj_1, destination), now);
 };
-protoOf(SongRecord).qz = function (map, now) {
-  return this.oz(VOID, VOID, map, now);
+protoOf(SongRecord).zz = function (map, now) {
+  return this.xz(VOID, VOID, map, now);
 };
-protoOf(SongRecord).rz = function (now) {
+protoOf(SongRecord).a10 = function (now) {
   // Inline function 'kotlin.comparisons.maxOf' call
-  var a = this.hz_1;
+  var a = this.qz_1;
   var tmp$ret$0 = compare(a, now) >= 0 ? a : now;
-  return this.oz(VOID, VOID, VOID, VOID, tmp$ret$0);
+  return this.xz(VOID, VOID, VOID, VOID, tmp$ret$0);
 };
-protoOf(SongRecord).sz = function (o) {
-  var r = newest(Companion_getInstance_17(), this.dz_1, this.ez_1, o.dz_1, o.ez_1);
-  var a = newest(Companion_getInstance_17(), this.fz_1, this.gz_1, o.fz_1, o.gz_1);
-  var tmp0 = this.hz_1;
+protoOf(SongRecord).b10 = function (o) {
+  var r = newest(Companion_getInstance_17(), this.mz_1, this.nz_1, o.mz_1, o.nz_1);
+  var a = newest(Companion_getInstance_17(), this.oz_1, this.pz_1, o.oz_1, o.pz_1);
+  var tmp0 = this.qz_1;
   // Inline function 'kotlin.comparisons.maxOf' call
-  var b = o.hz_1;
+  var b = o.qz_1;
   var tmp$ret$0 = compare(tmp0, b) >= 0 ? tmp0 : b;
-  return new SongRecord(r.f8_1, r.g8_1, a.f8_1, a.g8_1, tmp$ret$0, union(Companion_getInstance_17(), this.iz_1, o.iz_1));
+  return new SongRecord(r.f8_1, r.g8_1, a.f8_1, a.g8_1, tmp$ret$0, union(Companion_getInstance_17(), this.rz_1, o.rz_1));
 };
-protoOf(SongRecord).lw = function () {
-  var tmp0_safe_receiver = this.dz_1;
+protoOf(SongRecord).uw = function () {
+  var tmp0_safe_receiver = this.mz_1;
   // Inline function 'kotlin.text.orEmpty' call
-  var tmp0_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.lw();
+  var tmp0_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.uw();
   var tmp = tmp0_elvis_lhs == null ? '' : tmp0_elvis_lhs;
-  var tmp1_safe_receiver = this.fz_1;
+  var tmp1_safe_receiver = this.oz_1;
   // Inline function 'kotlin.text.orEmpty' call
-  var tmp0_elvis_lhs_0 = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.lw();
+  var tmp0_elvis_lhs_0 = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.uw();
   var tmp_0 = tmp0_elvis_lhs_0 == null ? '' : tmp0_elvis_lhs_0;
-  return joinToString_0(listOf_0(['R1', this.ez_1, tmp, this.gz_1, tmp_0, this.hz_1, joinToString_0(this.iz_1, ';', VOID, VOID, VOID, VOID, SongRecord$encode$lambda)]), '|');
+  return joinToString_0(listOf_0(['R1', this.nz_1, tmp, this.pz_1, tmp_0, this.qz_1, joinToString_0(this.rz_1, ';', VOID, VOID, VOID, VOID, SongRecord$encode$lambda)]), '|');
 };
-protoOf(SongRecord).tz = function (review, reviewAt, auto, autoAt, deniedAt, notes) {
+protoOf(SongRecord).c10 = function (review, reviewAt, auto, autoAt, deniedAt, notes) {
   return new SongRecord(review, reviewAt, auto, autoAt, deniedAt, notes);
 };
-protoOf(SongRecord).oz = function (review, reviewAt, auto, autoAt, deniedAt, notes, $super) {
-  review = review === VOID ? this.dz_1 : review;
-  reviewAt = reviewAt === VOID ? this.ez_1 : reviewAt;
-  auto = auto === VOID ? this.fz_1 : auto;
-  autoAt = autoAt === VOID ? this.gz_1 : autoAt;
-  deniedAt = deniedAt === VOID ? this.hz_1 : deniedAt;
-  notes = notes === VOID ? this.iz_1 : notes;
-  return $super === VOID ? this.tz(review, reviewAt, auto, autoAt, deniedAt, notes) : $super.tz.call(this, review, reviewAt, auto, autoAt, deniedAt, notes);
+protoOf(SongRecord).xz = function (review, reviewAt, auto, autoAt, deniedAt, notes, $super) {
+  review = review === VOID ? this.mz_1 : review;
+  reviewAt = reviewAt === VOID ? this.nz_1 : reviewAt;
+  auto = auto === VOID ? this.oz_1 : auto;
+  autoAt = autoAt === VOID ? this.pz_1 : autoAt;
+  deniedAt = deniedAt === VOID ? this.qz_1 : deniedAt;
+  notes = notes === VOID ? this.rz_1 : notes;
+  return $super === VOID ? this.c10(review, reviewAt, auto, autoAt, deniedAt, notes) : $super.c10.call(this, review, reviewAt, auto, autoAt, deniedAt, notes);
 };
 protoOf(SongRecord).toString = function () {
-  return 'SongRecord(review=' + toString_0(this.dz_1) + ', reviewAt=' + this.ez_1.toString() + ', auto=' + toString_0(this.fz_1) + ', autoAt=' + this.gz_1.toString() + ', deniedAt=' + this.hz_1.toString() + ', notes=' + toString_1(this.iz_1) + ')';
+  return 'SongRecord(review=' + toString_0(this.mz_1) + ', reviewAt=' + this.nz_1.toString() + ', auto=' + toString_0(this.oz_1) + ', autoAt=' + this.pz_1.toString() + ', deniedAt=' + this.qz_1.toString() + ', notes=' + toString_1(this.rz_1) + ')';
 };
 protoOf(SongRecord).hashCode = function () {
-  var result = this.dz_1 == null ? 0 : hashCode_0(this.dz_1);
-  result = imul_0(result, 31) + this.ez_1.hashCode() | 0;
-  result = imul_0(result, 31) + (this.fz_1 == null ? 0 : hashCode_0(this.fz_1)) | 0;
-  result = imul_0(result, 31) + this.gz_1.hashCode() | 0;
-  result = imul_0(result, 31) + this.hz_1.hashCode() | 0;
-  result = imul_0(result, 31) + hashCode_0(this.iz_1) | 0;
+  var result = this.mz_1 == null ? 0 : hashCode_0(this.mz_1);
+  result = imul_0(result, 31) + this.nz_1.hashCode() | 0;
+  result = imul_0(result, 31) + (this.oz_1 == null ? 0 : hashCode_0(this.oz_1)) | 0;
+  result = imul_0(result, 31) + this.pz_1.hashCode() | 0;
+  result = imul_0(result, 31) + this.qz_1.hashCode() | 0;
+  result = imul_0(result, 31) + hashCode_0(this.rz_1) | 0;
   return result;
 };
 protoOf(SongRecord).equals = function (other) {
@@ -15019,43 +15091,43 @@ protoOf(SongRecord).equals = function (other) {
     return true;
   if (!(other instanceof SongRecord))
     return false;
-  if (!equals(this.dz_1, other.dz_1))
+  if (!equals(this.mz_1, other.mz_1))
     return false;
-  if (!equalsLong(this.ez_1, other.ez_1))
+  if (!equalsLong(this.nz_1, other.nz_1))
     return false;
-  if (!equals(this.fz_1, other.fz_1))
+  if (!equals(this.oz_1, other.oz_1))
     return false;
-  if (!equalsLong(this.gz_1, other.gz_1))
+  if (!equalsLong(this.pz_1, other.pz_1))
     return false;
-  if (!equalsLong(this.hz_1, other.hz_1))
+  if (!equalsLong(this.qz_1, other.qz_1))
     return false;
-  if (!equals(this.iz_1, other.iz_1))
+  if (!equals(this.rz_1, other.rz_1))
     return false;
   return true;
 };
 function Companion_18() {
-  this.uz_1 = 'nyere';
+  this.d10_1 = 'nyere';
 }
 var Companion_instance_18;
 function Companion_getInstance_18() {
   return Companion_instance_18;
 }
 function SyncResult(text, send, problem) {
-  this.vz_1 = text;
-  this.wz_1 = send;
-  this.xz_1 = problem;
+  this.e10_1 = text;
+  this.f10_1 = send;
+  this.g10_1 = problem;
 }
 function sam$kotlin_Comparator$0_6(function_0) {
-  this.yz_1 = function_0;
+  this.h10_1 = function_0;
 }
 protoOf(sam$kotlin_Comparator$0_6).n7 = function (a, b) {
-  return this.yz_1(a, b);
+  return this.h10_1(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_6).compare = function (a, b) {
   return this.n7(a, b);
 };
 protoOf(sam$kotlin_Comparator$0_6).p1 = function () {
-  return this.yz_1;
+  return this.h10_1;
 };
 protoOf(sam$kotlin_Comparator$0_6).equals = function (other) {
   var tmp;
@@ -15076,7 +15148,7 @@ protoOf(sam$kotlin_Comparator$0_6).hashCode = function () {
   return hashCode_0(this.p1());
 };
 function SongRecords$encode$lambda(it) {
-  return it.z() + '\t' + it.a1().lw() + '\n';
+  return it.z() + '\t' + it.a1().uw() + '\n';
 }
 function SongRecords$canonical$lambda(a, b) {
   // Inline function 'kotlin.comparisons.compareValuesBy' call
@@ -15085,11 +15157,11 @@ function SongRecords$canonical$lambda(a, b) {
   return compareValues(tmp, tmp$ret$2);
 }
 function SongRecords$canonical$lambda_0(it) {
-  return it.z() + '\t' + it.a1().lw() + '\n';
+  return it.z() + '\t' + it.a1().uw() + '\n';
 }
 function SongRecords() {
 }
-protoOf(SongRecords).az = function (text, now) {
+protoOf(SongRecords).jz = function (text, now) {
   var out = LinkedHashMap_init_$Create$();
   var _iterator__ex2g4s = split(text, charArrayOf([_Char___init__impl__6a9atx(10)])).j();
   $l$loop_0: while (_iterator__ex2g4s.k()) {
@@ -15097,7 +15169,7 @@ protoOf(SongRecords).az = function (text, now) {
     var i = indexOf_1(l, _Char___init__impl__6a9atx(9));
     if (i <= 0)
       continue $l$loop_0;
-    var tmp0_elvis_lhs = Companion_getInstance_17().az(substring_0(l, i + 1 | 0), now);
+    var tmp0_elvis_lhs = Companion_getInstance_17().jz(substring_0(l, i + 1 | 0), now);
     var tmp;
     if (tmp0_elvis_lhs == null) {
       continue $l$loop_0;
@@ -15107,25 +15179,25 @@ protoOf(SongRecords).az = function (text, now) {
     var r = tmp;
     var k = substring(l, 0, i);
     var tmp1_safe_receiver = out.c1(k);
-    var tmp2_elvis_lhs = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.sz(r);
+    var tmp2_elvis_lhs = tmp1_safe_receiver == null ? null : tmp1_safe_receiver.b10(r);
     // Inline function 'kotlin.collections.set' call
     var value = tmp2_elvis_lhs == null ? r : tmp2_elvis_lhs;
     out.r2(k, value);
   }
   return out;
 };
-protoOf(SongRecords).zz = function (text, now, $super) {
+protoOf(SongRecords).i10 = function (text, now, $super) {
   now = now === VOID ? new Long(0, 0) : now;
-  return $super === VOID ? this.az(text, now) : $super.az.call(this, text, now);
+  return $super === VOID ? this.jz(text, now) : $super.jz.call(this, text, now);
 };
-protoOf(SongRecords).a10 = function (all) {
+protoOf(SongRecords).j10 = function (all) {
   var tmp = all.e1();
   return joinToString_0(tmp, '', VOID, VOID, VOID, VOID, SongRecords$encode$lambda);
 };
-protoOf(SongRecords).b10 = function (a, b, now) {
-  var out = this.az(a, now);
+protoOf(SongRecords).k10 = function (a, b, now) {
+  var out = this.jz(a, now);
   // Inline function 'kotlin.collections.iterator' call
-  var _iterator__ex2g4s = this.az(b, now).e1().j();
+  var _iterator__ex2g4s = this.jz(b, now).e1().j();
   while (_iterator__ex2g4s.k()) {
     var _destruct__k2r9zo = _iterator__ex2g4s.l();
     // Inline function 'kotlin.collections.component1' call
@@ -15133,14 +15205,14 @@ protoOf(SongRecords).b10 = function (a, b, now) {
     // Inline function 'kotlin.collections.component2' call
     var r = _destruct__k2r9zo.a1();
     var tmp0_safe_receiver = out.c1(k);
-    var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.sz(r);
+    var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.b10(r);
     // Inline function 'kotlin.collections.set' call
     var value = tmp1_elvis_lhs == null ? r : tmp1_elvis_lhs;
     out.r2(k, value);
   }
-  return this.a10(out);
+  return this.j10(out);
 };
-protoOf(SongRecords).c10 = function (all) {
+protoOf(SongRecords).l10 = function (all) {
   // Inline function 'kotlin.collections.sortedBy' call
   var this_0 = all.e1();
   // Inline function 'kotlin.comparisons.compareBy' call
@@ -15149,7 +15221,7 @@ protoOf(SongRecords).c10 = function (all) {
   var tmp_0 = sortedWith(this_0, tmp$ret$1);
   return joinToString_0(tmp_0, '', VOID, VOID, VOID, VOID, SongRecords$canonical$lambda_0);
 };
-protoOf(SongRecords).d10 = function (text) {
+protoOf(SongRecords).m10 = function (text) {
   var tmp0 = split(text, charArrayOf([_Char___init__impl__6a9atx(10)]));
   var tmp$ret$0;
   $l$block: {
@@ -15172,7 +15244,7 @@ protoOf(SongRecords).d10 = function (text) {
       var tmp_0;
       // Inline function 'kotlin.text.isNotBlank' call
       if (!isBlank(element)) {
-        tmp_0 = i <= 0 || Companion_getInstance_17().bz(substring_0(element, i + 1 | 0)) == null;
+        tmp_0 = i <= 0 || Companion_getInstance_17().kz(substring_0(element, i + 1 | 0)) == null;
       } else {
         tmp_0 = false;
       }
@@ -15185,15 +15257,15 @@ protoOf(SongRecords).d10 = function (text) {
   }
   return tmp$ret$0;
 };
-protoOf(SongRecords).e10 = function (local, fetched, now) {
+protoOf(SongRecords).n10 = function (local, fetched, now) {
   // Inline function 'kotlin.text.orEmpty' call
   var cloudText = fetched == null ? '' : fetched;
-  if (this.d10(cloudText) > 0 || this.d10(local) > 0)
+  if (this.m10(cloudText) > 0 || this.m10(local) > 0)
     return new SyncResult(local, false, 'nyere');
-  var cloud = this.az(cloudText, now);
+  var cloud = this.jz(cloudText, now);
   var merged = LinkedHashMap_init_$Create$_1(cloud);
   // Inline function 'kotlin.collections.iterator' call
-  var _iterator__ex2g4s = this.az(local, now).e1().j();
+  var _iterator__ex2g4s = this.jz(local, now).e1().j();
   while (_iterator__ex2g4s.k()) {
     var _destruct__k2r9zo = _iterator__ex2g4s.l();
     // Inline function 'kotlin.collections.component1' call
@@ -15201,15 +15273,15 @@ protoOf(SongRecords).e10 = function (local, fetched, now) {
     // Inline function 'kotlin.collections.component2' call
     var r = _destruct__k2r9zo.a1();
     var tmp0_safe_receiver = merged.c1(k);
-    var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.sz(r);
+    var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.b10(r);
     // Inline function 'kotlin.collections.set' call
     var value = tmp1_elvis_lhs == null ? r : tmp1_elvis_lhs;
     merged.r2(k, value);
   }
-  var text = this.c10(merged);
-  return new SyncResult(text, !(text === this.c10(cloud)), null);
+  var text = this.l10(merged);
+  return new SyncResult(text, !(text === this.l10(cloud)), null);
 };
-protoOf(SongRecords).f10 = function (all) {
+protoOf(SongRecords).o10 = function (all) {
   // Inline function 'kotlin.collections.filter' call
   // Inline function 'kotlin.collections.filterTo' call
   var destination = LinkedHashMap_init_$Create$();
@@ -15217,7 +15289,7 @@ protoOf(SongRecords).f10 = function (all) {
   var _iterator__ex2g4s = all.e1().j();
   while (_iterator__ex2g4s.k()) {
     var element = _iterator__ex2g4s.l();
-    var tmp0_safe_receiver = element.a1().dz_1;
+    var tmp0_safe_receiver = element.a1().mz_1;
     if ((tmp0_safe_receiver == null ? null : tmp0_safe_receiver.nj_1) === true) {
       destination.r2(element.z(), element.a1());
     }
@@ -15239,72 +15311,72 @@ function SongRecords_getInstance() {
   return SongRecords_instance;
 }
 function VocalStartAligner() {
-  this.g10_1 = 0;
-  this.h10_1 = false;
-  this.i10_1 = new Long(-1, -1);
-  this.j10_1 = new Long(-1, -1);
-  this.k10_1 = new Long(-1, -1);
-  this.l10_1 = false;
+  this.p10_1 = 0;
+  this.q10_1 = false;
+  this.r10_1 = new Long(-1, -1);
+  this.s10_1 = new Long(-1, -1);
+  this.t10_1 = new Long(-1, -1);
+  this.u10_1 = false;
 }
 protoOf(VocalStartAligner).nb = function () {
-  this.g10_1 = 0;
-  this.h10_1 = false;
-  this.i10_1 = new Long(-1, -1);
-  this.j10_1 = new Long(-1, -1);
-  this.k10_1 = new Long(-1, -1);
-  this.l10_1 = false;
+  this.p10_1 = 0;
+  this.q10_1 = false;
+  this.r10_1 = new Long(-1, -1);
+  this.s10_1 = new Long(-1, -1);
+  this.t10_1 = new Long(-1, -1);
+  this.u10_1 = false;
 };
-protoOf(VocalStartAligner).m10 = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
-  if (this.h10_1 || compare(firstLineMs, new Long(0, 0)) < 0)
-    return this.g10_1;
-  if (compare(this.k10_1, new Long(0, 0)) >= 0 && compare(abs_0(subtract(positionMs, this.k10_1)), new Long(1500, 0)) > 0) {
-    this.h10_1 = true;
-    return this.g10_1;
+protoOf(VocalStartAligner).v10 = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
+  if (this.q10_1 || compare(firstLineMs, new Long(0, 0)) < 0)
+    return this.p10_1;
+  if (compare(this.t10_1, new Long(0, 0)) >= 0 && compare(abs_0(subtract(positionMs, this.t10_1)), new Long(1500, 0)) > 0) {
+    this.q10_1 = true;
+    return this.p10_1;
   }
-  this.k10_1 = positionMs;
+  this.t10_1 = positionMs;
   var hit = vocalHit >= 0.8;
   var credible = vocal >= 0.35 && screech < 0.25;
-  var onset = hit && !this.l10_1 && credible;
-  this.l10_1 = hit;
+  var onset = hit && !this.u10_1 && credible;
+  this.u10_1 = hit;
   if (compare(positionMs, subtract(firstLineMs, new Long(600, 0))) < 0)
-    return this.g10_1;
+    return this.p10_1;
   if (compare(positionMs, add(firstLineMs, new Long(4500, 0))) > 0) {
-    this.h10_1 = true;
-    return this.g10_1;
+    this.q10_1 = true;
+    return this.p10_1;
   }
   if (compare(positionMs, add(firstLineMs, new Long(350, 0))) <= 0 && credible && (onset || vocal >= 0.6)) {
-    this.h10_1 = true;
-    return this.g10_1;
+    this.q10_1 = true;
+    return this.p10_1;
   }
   if (compare(positionMs, add(firstLineMs, new Long(350, 0))) < 0)
-    return this.g10_1;
-  if (compare(this.i10_1, new Long(0, 0)) < 0) {
+    return this.p10_1;
+  if (compare(this.r10_1, new Long(0, 0)) < 0) {
     if (onset)
-      this.i10_1 = positionMs;
-    return this.g10_1;
+      this.r10_1 = positionMs;
+    return this.p10_1;
   }
   if (vocal >= 0.65 && screech < 0.25) {
-    if (compare(this.j10_1, new Long(0, 0)) < 0)
-      this.j10_1 = positionMs;
+    if (compare(this.s10_1, new Long(0, 0)) < 0)
+      this.s10_1 = positionMs;
   } else
-    this.j10_1 = new Long(-1, -1);
+    this.s10_1 = new Long(-1, -1);
   var tmp;
   if (onset) {
-    var containsArg = subtract(positionMs, this.i10_1);
+    var containsArg = subtract(positionMs, this.r10_1);
     tmp = compare(new Long(120, 0), containsArg) <= 0 ? compare(containsArg, new Long(1200, 0)) <= 0 : false;
   } else {
     tmp = false;
   }
   var secondOnset = tmp;
-  var sustainedVoice = compare(this.j10_1, new Long(0, 0)) >= 0 && compare(subtract(positionMs, this.j10_1), new Long(250, 0)) >= 0;
+  var sustainedVoice = compare(this.s10_1, new Long(0, 0)) >= 0 && compare(subtract(positionMs, this.s10_1), new Long(250, 0)) >= 0;
   if (secondOnset || sustainedVoice) {
-    this.g10_1 = convertToInt(coerceIn(subtract(this.i10_1, firstLineMs), new Long(0, 0), new Long(4000, 0)));
-    this.h10_1 = true;
-  } else if (compare(subtract(positionMs, this.i10_1), new Long(1200, 0)) > 0) {
-    this.i10_1 = new Long(-1, -1);
-    this.j10_1 = new Long(-1, -1);
+    this.p10_1 = convertToInt(coerceIn(subtract(this.r10_1, firstLineMs), new Long(0, 0), new Long(4000, 0)));
+    this.q10_1 = true;
+  } else if (compare(subtract(positionMs, this.r10_1), new Long(1200, 0)) > 0) {
+    this.r10_1 = new Long(-1, -1);
+    this.s10_1 = new Long(-1, -1);
   }
-  return this.g10_1;
+  return this.p10_1;
 };
 function volumeGain(volume) {
   // Inline function 'kotlin.math.pow' call
@@ -15312,7 +15384,7 @@ function volumeGain(volume) {
   return 0.35 + 0.65 * Math.pow(this_0, 1.5);
 }
 function maxVolumeBoost(volume) {
-  return 1.0 + (1.0 / 0.7 - 1.0) * coerceIn_0((volume - 0.9) / 0.1, 0.0, 1.0);
+  return 1.0 + 0.15 * coerceIn_0((volume - 0.9) / 0.1, 0.0, 1.0);
 }
 function loudRamp(volume) {
   return coerceIn_0((volume - 0.7) / 0.3, 0.0, 1.0);
@@ -15330,29 +15402,29 @@ function GenreLook(kick, spike, particles, shake, strobe, swayX, swayRot, bounce
   swayRot = swayRot === VOID ? 0.0 : swayRot;
   bounceY = bounceY === VOID ? 0.0 : bounceY;
   warmth = warmth === VOID ? 0.0 : warmth;
-  this.n10_1 = kick;
-  this.o10_1 = spike;
-  this.p10_1 = particles;
-  this.q10_1 = shake;
-  this.r10_1 = strobe;
-  this.s10_1 = swayX;
-  this.t10_1 = swayRot;
-  this.u10_1 = bounceY;
-  this.v10_1 = warmth;
+  this.w10_1 = kick;
+  this.x10_1 = spike;
+  this.y10_1 = particles;
+  this.z10_1 = shake;
+  this.a11_1 = strobe;
+  this.b11_1 = swayX;
+  this.c11_1 = swayRot;
+  this.d11_1 = bounceY;
+  this.e11_1 = warmth;
 }
 protoOf(GenreLook).toString = function () {
-  return 'GenreLook(kick=' + this.n10_1 + ', spike=' + this.o10_1 + ', particles=' + this.p10_1 + ', shake=' + this.q10_1 + ', strobe=' + this.r10_1 + ', swayX=' + this.s10_1 + ', swayRot=' + this.t10_1 + ', bounceY=' + this.u10_1 + ', warmth=' + this.v10_1 + ')';
+  return 'GenreLook(kick=' + this.w10_1 + ', spike=' + this.x10_1 + ', particles=' + this.y10_1 + ', shake=' + this.z10_1 + ', strobe=' + this.a11_1 + ', swayX=' + this.b11_1 + ', swayRot=' + this.c11_1 + ', bounceY=' + this.d11_1 + ', warmth=' + this.e11_1 + ')';
 };
 protoOf(GenreLook).hashCode = function () {
-  var result = this.n10_1 == null ? 0 : getNumberHashCode(this.n10_1);
-  result = imul_0(result, 31) + getNumberHashCode(this.o10_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.p10_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.q10_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.r10_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.s10_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.t10_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.u10_1) | 0;
-  result = imul_0(result, 31) + getNumberHashCode(this.v10_1) | 0;
+  var result = this.w10_1 == null ? 0 : getNumberHashCode(this.w10_1);
+  result = imul_0(result, 31) + getNumberHashCode(this.x10_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.y10_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.z10_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.a11_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.b11_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.c11_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.d11_1) | 0;
+  result = imul_0(result, 31) + getNumberHashCode(this.e11_1) | 0;
   return result;
 };
 protoOf(GenreLook).equals = function (other) {
@@ -15360,30 +15432,30 @@ protoOf(GenreLook).equals = function (other) {
     return true;
   if (!(other instanceof GenreLook))
     return false;
-  if (!equals(this.n10_1, other.n10_1))
+  if (!equals(this.w10_1, other.w10_1))
     return false;
-  if (!equals(this.o10_1, other.o10_1))
+  if (!equals(this.x10_1, other.x10_1))
     return false;
-  if (!equals(this.p10_1, other.p10_1))
+  if (!equals(this.y10_1, other.y10_1))
     return false;
-  if (!equals(this.q10_1, other.q10_1))
+  if (!equals(this.z10_1, other.z10_1))
     return false;
-  if (!equals(this.r10_1, other.r10_1))
+  if (!equals(this.a11_1, other.a11_1))
     return false;
-  if (!equals(this.s10_1, other.s10_1))
+  if (!equals(this.b11_1, other.b11_1))
     return false;
-  if (!equals(this.t10_1, other.t10_1))
+  if (!equals(this.c11_1, other.c11_1))
     return false;
-  if (!equals(this.u10_1, other.u10_1))
+  if (!equals(this.d11_1, other.d11_1))
     return false;
-  if (!equals(this.v10_1, other.v10_1))
+  if (!equals(this.e11_1, other.e11_1))
     return false;
   return true;
 };
 function GenreRules() {
-  this.w10_1 = 0.25;
+  this.f11_1 = 0.25;
 }
-protoOf(GenreRules).x10 = function (f, now) {
+protoOf(GenreRules).g11 = function (f, now) {
   var p = f.pc_1;
   if (p <= 0.0 || compare(f.oc_1, new Long(0, 0)) <= 0 || toNumber(subtract(now, f.oc_1)) > p * 2.0)
     return null;
@@ -15391,8 +15463,8 @@ protoOf(GenreRules).x10 = function (f, now) {
   var this_0 = subtract(now, f.oc_1);
   return (toNumber(this_0) / p % 1.0 + 1.0) % 1.0;
 };
-protoOf(GenreRules).y10 = function (f, now) {
-  var tmp0_safe_receiver = this.x10(f, now);
+protoOf(GenreRules).h11 = function (f, now) {
+  var tmp0_safe_receiver = this.g11(f, now);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
@@ -15402,7 +15474,7 @@ protoOf(GenreRules).y10 = function (f, now) {
   }
   return tmp;
 };
-protoOf(GenreRules).z10 = function (genre, edm, f, halfPulse, fullPulse, now) {
+protoOf(GenreRules).i11 = function (genre, edm, f, halfPulse, fullPulse, now) {
   var tmp;
   switch (genre.g1_1) {
     case 1:
@@ -15410,7 +15482,7 @@ protoOf(GenreRules).z10 = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook((halfPulse == null ? f.ub_1 : halfPulse) * strong, VOID, 1.0 + 0.6 * f.ac_1, VOID, 0.0);
       break;
     case 6:
-      var ph = this.y10(f, now);
+      var ph = this.h11(f, now);
       var tmp_0;
       if (ph == null) {
         tmp_0 = 0.0;
@@ -15425,7 +15497,7 @@ protoOf(GenreRules).z10 = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook(VOID, VOID, VOID, 0.0, 0.0, s, tmp2_swayRot, VOID, 1.0);
       break;
     case 7:
-      var ph_0 = this.y10(f, now);
+      var ph_0 = this.h11(f, now);
       var tmp4_bounceY = fullPulse == null ? f.ub_1 : fullPulse;
       var tmp_1;
       if (ph_0 == null) {
@@ -15443,7 +15515,7 @@ protoOf(GenreRules).z10 = function (genre, edm, f, halfPulse, fullPulse, now) {
       tmp = new GenreLook(VOID, VOID, VOID, 0.0, 0.0);
       break;
     case 3:
-      tmp = edm == null ? new GenreLook() : new GenreLook(edm.d11_1 ? halfPulse : null, edm.g11_1, edm.e11_1, edm.f11_1, edm.h11_1);
+      tmp = edm == null ? new GenreLook() : new GenreLook(edm.m11_1 ? halfPulse : null, edm.p11_1, edm.n11_1, edm.o11_1, edm.q11_1);
       break;
     default:
       tmp = new GenreLook();
@@ -15451,7 +15523,7 @@ protoOf(GenreRules).z10 = function (genre, edm, f, halfPulse, fullPulse, now) {
   }
   return tmp;
 };
-protoOf(GenreRules).i11 = function (strength) {
+protoOf(GenreRules).r11 = function (strength) {
   return 0.4 + 1.2 * coerceIn_0(strength, 0.0, 1.0);
 };
 var GenreRules_instance;
@@ -15534,7 +15606,7 @@ function rec($this, text) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = Companion_getInstance_17().bz(text);
+    tmp = Companion_getInstance_17().kz(text);
   }
   var tmp1_elvis_lhs = tmp;
   return tmp1_elvis_lhs == null ? new SongRecord() : tmp1_elvis_lhs;
@@ -15584,7 +15656,7 @@ function pieces($this, at, parts, untilMs) {
         // Inline function 'kotlin.takeIf' call
         var this_0 = new MapPart(numberToLong(at[tmp0_0]), end, part, fake);
         var tmp_0;
-        if (compare(this_0.kv_1, this_0.jv_1) > 0) {
+        if (compare(this_0.tv_1, this_0.sv_1) > 0) {
           tmp_0 = this_0;
         } else {
           tmp_0 = null;
@@ -15603,8 +15675,8 @@ function pieces($this, at, parts, untilMs) {
   return destination;
 }
 function _get_strength__jhduay($this) {
-  var tmp0_elvis_lhs = $this.g12_1;
-  return tmp0_elvis_lhs == null ? 0.5 : tmp0_elvis_lhs;
+  var tmp0_elvis_lhs = $this.p12_1;
+  return tmp0_elvis_lhs == null ? $this.z12_1.ys() : tmp0_elvis_lhs;
 }
 function tick$blend(mix, a, b) {
   return a + (b - a) * mix;
@@ -15620,41 +15692,41 @@ function tick$eased(dt, from, goal, attackS, releaseS) {
 }
 function WebPartyEngine(fftSize) {
   fftSize = fftSize === VOID ? 2048 : fftSize;
-  this.j11_1 = new PcmFft(fftSize);
-  this.k11_1 = new HardstyleAudio();
-  this.l11_1 = new GenreDetector();
-  this.m11_1 = new HardstyleStructure();
-  this.n11_1 = new SongListener();
-  this.o11_1 = new HardstyleStructure();
-  this.p11_1 = new SongMapRecorder();
-  this.q11_1 = new HardSubDetector();
-  this.r11_1 = new BeatClock();
-  this.s11_1 = new BeatClock();
-  this.t11_1 = new FlashBudget();
-  this.u11_1 = Random_0(7);
-  this.v11_1 = new HardstyleFrame();
-  this.w11_1 = new Long(0, 0);
-  this.x11_1 = new HardstyleFrame();
-  this.y11_1 = new Float32Array(48);
-  this.z11_1 = 0.0;
-  this.a12_1 = new OrbGeometry();
-  this.b12_1 = new Float32Array(96);
-  this.c12_1 = 0.0;
-  this.d12_1 = 0.0;
-  this.e12_1 = 0.0;
-  this.f12_1 = 1.0;
-  this.g12_1 = null;
-  this.h12_1 = null;
-  this.i12_1 = HardSub_RAW_getInstance();
-  this.j12_1 = 0.0;
-  this.k12_1 = SongPart_INTRO_getInstance();
-  this.l12_1 = new Long(0, 0);
-  this.m12_1 = false;
-  this.n12_1 = new Long(-10000, -1);
-  this.o12_1 = new Long(-10000, -1);
-  this.p12_1 = 0;
-  this.q12_1 = new PartySettings();
-  this.r12_1 = 0.0;
+  this.s11_1 = new PcmFft(fftSize);
+  this.t11_1 = new HardstyleAudio();
+  this.u11_1 = new GenreDetector();
+  this.v11_1 = new HardstyleStructure();
+  this.w11_1 = new SongListener();
+  this.x11_1 = new HardstyleStructure();
+  this.y11_1 = new SongMapRecorder();
+  this.z11_1 = new HardSubDetector();
+  this.a12_1 = new BeatClock();
+  this.b12_1 = new BeatClock();
+  this.c12_1 = new FlashBudget();
+  this.d12_1 = Random_0(7);
+  this.e12_1 = new HardstyleFrame();
+  this.f12_1 = new Long(0, 0);
+  this.g12_1 = new HardstyleFrame();
+  this.h12_1 = new Float32Array(48);
+  this.i12_1 = 0.0;
+  this.j12_1 = new OrbGeometry();
+  this.k12_1 = new Float32Array(96);
+  this.l12_1 = 0.0;
+  this.m12_1 = 0.0;
+  this.n12_1 = 0.0;
+  this.o12_1 = 1.0;
+  this.p12_1 = null;
+  this.q12_1 = null;
+  this.r12_1 = HardSub_RAW_getInstance();
+  this.s12_1 = 0.0;
+  this.t12_1 = SongPart_INTRO_getInstance();
+  this.u12_1 = new Long(0, 0);
+  this.v12_1 = false;
+  this.w12_1 = new Long(-10000, -1);
+  this.x12_1 = new Long(-10000, -1);
+  this.y12_1 = 0;
+  this.z12_1 = new PartySettings();
+  this.a13_1 = 0.0;
   this.genre = 'HARDSTYLE';
   this.genreLabel = Genre_HARDSTYLE_getInstance().ed_1;
   this.genreAnnouncedAt = 0.0;
@@ -15695,141 +15767,141 @@ function WebPartyEngine(fftSize) {
   this.dropOn = false;
   this.particleDrift = 1.0;
   this.edgeGlow = 0.0;
-  this.s12_1 = 0.0;
+  this.b13_1 = 0.0;
   this.hearing = false;
   this.coverScale = 1.0;
-  this.t12_1 = new KokoShow();
+  this.c13_1 = new KokoShow();
 }
-protoOf(WebPartyEngine).u12 = function () {
-  return this.j11_1.ss_1;
-};
-protoOf(WebPartyEngine).v12 = function () {
-  return this.genre;
-};
-protoOf(WebPartyEngine).w12 = function () {
-  return this.genreLabel;
-};
-protoOf(WebPartyEngine).x12 = function () {
-  return this.genreAnnouncedAt;
-};
-protoOf(WebPartyEngine).y12 = function () {
-  return this.partName;
-};
-protoOf(WebPartyEngine).z12 = function () {
-  return this.partLabel;
-};
-protoOf(WebPartyEngine).a13 = function () {
-  return this.partLabelAt;
-};
-protoOf(WebPartyEngine).b13 = function () {
-  return this.vibe;
-};
-protoOf(WebPartyEngine).c13 = function () {
-  return this.vibeLive;
-};
 protoOf(WebPartyEngine).d13 = function () {
-  return this.vibeAuto;
+  return this.s11_1.bt_1;
 };
 protoOf(WebPartyEngine).e13 = function () {
-  return this.rockness;
+  return this.genre;
 };
 protoOf(WebPartyEngine).f13 = function () {
-  return this.phaseLevel;
+  return this.genreLabel;
 };
 protoOf(WebPartyEngine).g13 = function () {
-  return this.visualTime;
+  return this.genreAnnouncedAt;
 };
 protoOf(WebPartyEngine).h13 = function () {
-  return this.audioIntensity;
+  return this.partName;
 };
 protoOf(WebPartyEngine).i13 = function () {
-  return this.dropLook;
+  return this.partLabel;
 };
 protoOf(WebPartyEngine).j13 = function () {
-  return this.warmth;
+  return this.partLabelAt;
 };
 protoOf(WebPartyEngine).k13 = function () {
-  return this.dip;
+  return this.vibe;
 };
 protoOf(WebPartyEngine).l13 = function () {
-  return this.dropHit;
+  return this.vibeLive;
 };
 protoOf(WebPartyEngine).m13 = function () {
-  return this.breath;
+  return this.vibeAuto;
 };
 protoOf(WebPartyEngine).n13 = function () {
-  return this.grade;
+  return this.rockness;
 };
 protoOf(WebPartyEngine).o13 = function () {
-  return this.shakeX;
+  return this.phaseLevel;
 };
 protoOf(WebPartyEngine).p13 = function () {
-  return this.shakeY;
+  return this.visualTime;
 };
 protoOf(WebPartyEngine).q13 = function () {
-  return this.shakeRotation;
+  return this.audioIntensity;
 };
 protoOf(WebPartyEngine).r13 = function () {
-  return this.bounceY;
+  return this.dropLook;
 };
 protoOf(WebPartyEngine).s13 = function () {
-  return this.aberration;
-};
-protoOf(WebPartyEngine).ns = function () {
-  return this.strobe;
+  return this.warmth;
 };
 protoOf(WebPartyEngine).t13 = function () {
-  return this.strobeColor;
+  return this.dip;
 };
 protoOf(WebPartyEngine).u13 = function () {
-  return this.heavyFlash;
+  return this.dropHit;
 };
 protoOf(WebPartyEngine).v13 = function () {
-  return this.partyHit;
+  return this.breath;
 };
 protoOf(WebPartyEngine).w13 = function () {
-  return this.subGlow;
+  return this.grade;
 };
 protoOf(WebPartyEngine).x13 = function () {
-  return this.screechTint;
+  return this.shakeX;
 };
 protoOf(WebPartyEngine).y13 = function () {
-  return this.flashesPerSecond;
+  return this.shakeY;
 };
 protoOf(WebPartyEngine).z13 = function () {
-  return this.spike;
+  return this.shakeRotation;
 };
 protoOf(WebPartyEngine).a14 = function () {
-  return this.particles;
+  return this.bounceY;
 };
 protoOf(WebPartyEngine).b14 = function () {
-  return this.shakeAmount;
+  return this.aberration;
+};
+protoOf(WebPartyEngine).ts = function () {
+  return this.strobe;
 };
 protoOf(WebPartyEngine).c14 = function () {
-  return this.strobeAmount;
+  return this.strobeColor;
 };
 protoOf(WebPartyEngine).d14 = function () {
-  return this.density;
+  return this.heavyFlash;
 };
 protoOf(WebPartyEngine).e14 = function () {
-  return this.softness;
+  return this.partyHit;
 };
 protoOf(WebPartyEngine).f14 = function () {
-  return this.dropOn;
+  return this.subGlow;
 };
 protoOf(WebPartyEngine).g14 = function () {
-  return this.particleDrift;
+  return this.screechTint;
 };
 protoOf(WebPartyEngine).h14 = function () {
-  return 60;
+  return this.flashesPerSecond;
 };
 protoOf(WebPartyEngine).i14 = function () {
-  return 120;
-};
-protoOf(WebPartyEngine).ls = function () {
-  return convertToInt(this.q12_1.ls());
+  return this.spike;
 };
 protoOf(WebPartyEngine).j14 = function () {
+  return this.particles;
+};
+protoOf(WebPartyEngine).k14 = function () {
+  return this.shakeAmount;
+};
+protoOf(WebPartyEngine).l14 = function () {
+  return this.strobeAmount;
+};
+protoOf(WebPartyEngine).m14 = function () {
+  return this.density;
+};
+protoOf(WebPartyEngine).n14 = function () {
+  return this.softness;
+};
+protoOf(WebPartyEngine).o14 = function () {
+  return this.dropOn;
+};
+protoOf(WebPartyEngine).p14 = function () {
+  return this.particleDrift;
+};
+protoOf(WebPartyEngine).q14 = function () {
+  return 60;
+};
+protoOf(WebPartyEngine).r14 = function () {
+  return 120;
+};
+protoOf(WebPartyEngine).rs = function () {
+  return convertToInt(this.z12_1.rs());
+};
+protoOf(WebPartyEngine).s14 = function () {
   // Inline function 'kotlin.collections.map' call
   var this_0 = get_entries_1();
   // Inline function 'kotlin.collections.mapTo' call
@@ -15837,39 +15909,39 @@ protoOf(WebPartyEngine).j14 = function () {
   var _iterator__ex2g4s = this_0.j();
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
-    var tmp$ret$2 = item.pr_1;
+    var tmp$ret$2 = item.qr_1;
     destination.i(tmp$ret$2);
   }
   // Inline function 'kotlin.collections.toTypedArray' call
   return copyToArray(destination);
 };
 protoOf(WebPartyEngine).setPartyFx = function (key, value) {
-  var tmp0_safe_receiver = Companion_instance_12.mr(key);
+  var tmp0_safe_receiver = Companion_instance_12.nr(key);
   if (tmp0_safe_receiver == null)
     null;
   else {
     // Inline function 'kotlin.let' call
-    this.q12_1.hs(tmp0_safe_receiver, value);
+    this.z12_1.ns(tmp0_safe_receiver, value);
   }
 };
 protoOf(WebPartyEngine).partyFx = function (key) {
-  var tmp0_safe_receiver = Companion_instance_12.mr(key);
+  var tmp0_safe_receiver = Companion_instance_12.nr(key);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = this.q12_1.gs(tmp0_safe_receiver);
+    tmp = this.z12_1.ms(tmp0_safe_receiver);
   }
   var tmp1_elvis_lhs = tmp;
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).partyFxDefault = function (key) {
-  var tmp0_safe_receiver = Companion_instance_12.mr(key);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.tr_1;
+  var tmp0_safe_receiver = Companion_instance_12.nr(key);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.ur_1;
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
-protoOf(WebPartyEngine).k14 = function () {
+protoOf(WebPartyEngine).t14 = function () {
   // Inline function 'kotlin.collections.map' call
   var this_0 = get_entries_2();
   // Inline function 'kotlin.collections.mapTo' call
@@ -15877,45 +15949,45 @@ protoOf(WebPartyEngine).k14 = function () {
   var _iterator__ex2g4s = this_0.j();
   while (_iterator__ex2g4s.k()) {
     var item = _iterator__ex2g4s.l();
-    var tmp$ret$2 = item.as_1;
+    var tmp$ret$2 = item.bs_1;
     destination.i(tmp$ret$2);
   }
   // Inline function 'kotlin.collections.toTypedArray' call
   return copyToArray(destination);
 };
 protoOf(WebPartyEngine).partyLevelLabel = function (level) {
-  var tmp0_safe_receiver = Companion_getInstance_13().mr(level);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.bs_1;
+  var tmp0_safe_receiver = Companion_getInstance_13().nr(level);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.cs_1;
   return tmp1_elvis_lhs == null ? level : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).partyLevelValue = function (level, key) {
-  var tmp0_safe_receiver = Companion_instance_12.mr(key);
+  var tmp0_safe_receiver = Companion_instance_12.nr(key);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    var tmp0_safe_receiver_0 = Companion_getInstance_13().mr(level);
-    var tmp1_elvis_lhs = tmp0_safe_receiver_0 == null ? null : tmp0_safe_receiver_0.es(tmp0_safe_receiver);
-    tmp = tmp1_elvis_lhs == null ? tmp0_safe_receiver.tr_1 : tmp1_elvis_lhs;
+    var tmp0_safe_receiver_0 = Companion_getInstance_13().nr(level);
+    var tmp1_elvis_lhs = tmp0_safe_receiver_0 == null ? null : tmp0_safe_receiver_0.js(tmp0_safe_receiver);
+    tmp = tmp1_elvis_lhs == null ? tmp0_safe_receiver.ur_1 : tmp1_elvis_lhs;
   }
   var tmp1_elvis_lhs_0 = tmp;
   return tmp1_elvis_lhs_0 == null ? 1.0 : tmp1_elvis_lhs_0;
 };
 protoOf(WebPartyEngine).partyLevelFirstValue = function (level, key) {
-  var tmp0_safe_receiver = Companion_instance_12.mr(key);
+  var tmp0_safe_receiver = Companion_instance_12.nr(key);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    var tmp0_safe_receiver_0 = Companion_getInstance_13().mr(level);
+    var tmp0_safe_receiver_0 = Companion_getInstance_13().nr(level);
     var tmp_0;
     if (tmp0_safe_receiver_0 == null) {
       tmp_0 = null;
     } else {
       // Inline function 'kotlin.let' call
-      tmp_0 = Companion_getInstance_13().ds(tmp0_safe_receiver_0, tmp0_safe_receiver);
+      tmp_0 = Companion_getInstance_13().ks(tmp0_safe_receiver_0, tmp0_safe_receiver);
     }
     tmp = tmp_0;
   }
@@ -15923,195 +15995,195 @@ protoOf(WebPartyEngine).partyLevelFirstValue = function (level, key) {
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).resetPartyFx = function () {
-  return this.q12_1.nb();
+  return this.z12_1.nb();
 };
 protoOf(WebPartyEngine).partyFxFromSlider = function (key, position) {
-  var tmp0_safe_receiver = Companion_instance_12.mr(key);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.vr(position);
+  var tmp0_safe_receiver = Companion_instance_12.nr(key);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.wr(position);
   return tmp1_elvis_lhs == null ? 1.0 : tmp1_elvis_lhs;
 };
 protoOf(WebPartyEngine).partyFxToSlider = function (key, value) {
-  var tmp0_safe_receiver = Companion_instance_12.mr(key);
-  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.wr(value);
+  var tmp0_safe_receiver = Companion_instance_12.nr(key);
+  var tmp1_elvis_lhs = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.xr(value);
   return tmp1_elvis_lhs == null ? 0.5 : tmp1_elvis_lhs;
 };
-protoOf(WebPartyEngine).l14 = function (value, key) {
-  return partyFxText(value, Companion_instance_12.mr(key));
+protoOf(WebPartyEngine).u14 = function (value, key) {
+  return partyFxText(value, Companion_instance_12.nr(key));
 };
 protoOf(WebPartyEngine).partyFxText = function (value, key, $super) {
   key = key === VOID ? '' : key;
-  return $super === VOID ? this.l14(value, key) : $super.l14.call(this, value, key);
-};
-protoOf(WebPartyEngine).m14 = function () {
-  return this.edgeGlow;
-};
-protoOf(WebPartyEngine).n14 = function () {
-  return 0.03;
-};
-protoOf(WebPartyEngine).o14 = function () {
-  return 32.0;
-};
-protoOf(WebPartyEngine).p14 = function () {
-  return 3.4;
-};
-protoOf(WebPartyEngine).q14 = function () {
-  return 2.5;
-};
-protoOf(WebPartyEngine).r14 = function () {
-  return 0.12;
-};
-protoOf(WebPartyEngine).s14 = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).t14 = function () {
-  return 0.1;
-};
-protoOf(WebPartyEngine).u14 = function () {
-  return 0.3;
+  return $super === VOID ? this.u14(value, key) : $super.u14.call(this, value, key);
 };
 protoOf(WebPartyEngine).v14 = function () {
-  return 40.0;
+  return this.edgeGlow;
 };
 protoOf(WebPartyEngine).w14 = function () {
-  return 24.0;
+  return 0.03;
 };
 protoOf(WebPartyEngine).x14 = function () {
-  return 0.42;
+  return 32.0;
 };
 protoOf(WebPartyEngine).y14 = function () {
-  return 4.0;
+  return 3.4;
 };
 protoOf(WebPartyEngine).z14 = function () {
-  return 16.0;
+  return 2.5;
 };
 protoOf(WebPartyEngine).a15 = function () {
-  return 7;
+  return 0.12;
 };
 protoOf(WebPartyEngine).b15 = function () {
-  return 3;
+  return 0.3;
 };
 protoOf(WebPartyEngine).c15 = function () {
-  return 0.3;
+  return 0.1;
 };
 protoOf(WebPartyEngine).d15 = function () {
-  return 0.35;
+  return 0.3;
 };
 protoOf(WebPartyEngine).e15 = function () {
-  return 0.6;
+  return 40.0;
 };
 protoOf(WebPartyEngine).f15 = function () {
-  return 0.09;
+  return 24.0;
 };
 protoOf(WebPartyEngine).g15 = function () {
-  return 0.45;
+  return 0.42;
 };
 protoOf(WebPartyEngine).h15 = function () {
-  return 0.3;
+  return 4.0;
 };
 protoOf(WebPartyEngine).i15 = function () {
-  return 1900;
+  return 16.0;
 };
 protoOf(WebPartyEngine).j15 = function () {
-  return 0.75;
-};
-protoOf(WebPartyEngine).js = function () {
-  return this.q12_1.js();
-};
-protoOf(WebPartyEngine).ks = function () {
-  return this.q12_1.ks();
-};
-protoOf(WebPartyEngine).is = function () {
-  return this.q12_1.is();
+  return 7;
 };
 protoOf(WebPartyEngine).k15 = function () {
-  return 0.6;
+  return 3;
 };
 protoOf(WebPartyEngine).l15 = function () {
-  return 0.5;
+  return 0.3;
 };
 protoOf(WebPartyEngine).m15 = function () {
-  return 0.72;
+  return 0.35;
 };
 protoOf(WebPartyEngine).n15 = function () {
-  return 1.2;
+  return 0.6;
 };
 protoOf(WebPartyEngine).o15 = function () {
-  return 0.96;
+  return 0.09;
 };
 protoOf(WebPartyEngine).p15 = function () {
-  return 1.25;
-};
-protoOf(WebPartyEngine).q15 = function () {
-  return 12.0;
-};
-protoOf(WebPartyEngine).r15 = function () {
-  return 1.2;
-};
-protoOf(WebPartyEngine).s15 = function () {
-  return 0.22;
-};
-protoOf(WebPartyEngine).t15 = function () {
-  return 0.85;
-};
-protoOf(WebPartyEngine).u15 = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).v15 = function () {
-  return 0.17;
-};
-protoOf(WebPartyEngine).w15 = function () {
-  return 0.7;
-};
-protoOf(WebPartyEngine).x15 = function () {
-  return 0.35;
-};
-protoOf(WebPartyEngine).y15 = function () {
-  return 0.3;
-};
-protoOf(WebPartyEngine).z15 = function () {
   return 0.45;
 };
-protoOf(WebPartyEngine).a16 = function () {
-  return 8;
+protoOf(WebPartyEngine).q15 = function () {
+  return 0.3;
 };
-protoOf(WebPartyEngine).b16 = function () {
-  return 0.72;
+protoOf(WebPartyEngine).r15 = function () {
+  return 1900;
 };
-protoOf(WebPartyEngine).c16 = function () {
-  return 0.35;
+protoOf(WebPartyEngine).s15 = function () {
+  return 0.75;
 };
-protoOf(WebPartyEngine).d16 = function () {
+protoOf(WebPartyEngine).ps = function () {
+  return this.z12_1.ps();
+};
+protoOf(WebPartyEngine).qs = function () {
+  return this.z12_1.qs();
+};
+protoOf(WebPartyEngine).os = function () {
+  return this.z12_1.os();
+};
+protoOf(WebPartyEngine).t15 = function () {
+  return 0.6;
+};
+protoOf(WebPartyEngine).u15 = function () {
   return 0.5;
 };
+protoOf(WebPartyEngine).v15 = function () {
+  return 0.72;
+};
+protoOf(WebPartyEngine).w15 = function () {
+  return 1.2;
+};
+protoOf(WebPartyEngine).x15 = function () {
+  return 0.96;
+};
+protoOf(WebPartyEngine).y15 = function () {
+  return 1.25;
+};
+protoOf(WebPartyEngine).z15 = function () {
+  return 12.0;
+};
+protoOf(WebPartyEngine).a16 = function () {
+  return 1.2;
+};
+protoOf(WebPartyEngine).b16 = function () {
+  return 0.22;
+};
+protoOf(WebPartyEngine).c16 = function () {
+  return 0.85;
+};
+protoOf(WebPartyEngine).d16 = function () {
+  return 0.3;
+};
 protoOf(WebPartyEngine).e16 = function () {
-  return 0.04;
+  return 0.17;
 };
 protoOf(WebPartyEngine).f16 = function () {
-  return 2.2;
+  return 0.7;
 };
 protoOf(WebPartyEngine).g16 = function () {
-  return 7.0;
+  return 0.35;
 };
 protoOf(WebPartyEngine).h16 = function () {
-  return 3.0;
+  return 0.3;
 };
 protoOf(WebPartyEngine).i16 = function () {
-  return 9;
+  return 0.45;
 };
 protoOf(WebPartyEngine).j16 = function () {
-  return 0.25;
+  return 8;
 };
 protoOf(WebPartyEngine).k16 = function () {
-  return 9.0;
+  return 0.72;
 };
 protoOf(WebPartyEngine).l16 = function () {
-  return 1.0;
+  return 0.35;
 };
 protoOf(WebPartyEngine).m16 = function () {
+  return 0.5;
+};
+protoOf(WebPartyEngine).n16 = function () {
+  return 0.04;
+};
+protoOf(WebPartyEngine).o16 = function () {
+  return 2.2;
+};
+protoOf(WebPartyEngine).p16 = function () {
+  return 7.0;
+};
+protoOf(WebPartyEngine).q16 = function () {
+  return 3.0;
+};
+protoOf(WebPartyEngine).r16 = function () {
+  return 9;
+};
+protoOf(WebPartyEngine).s16 = function () {
+  return 0.25;
+};
+protoOf(WebPartyEngine).t16 = function () {
+  return 9.0;
+};
+protoOf(WebPartyEngine).u16 = function () {
+  return 1.0;
+};
+protoOf(WebPartyEngine).v16 = function () {
   return 0.9;
 };
 protoOf(WebPartyEngine).auraLayerAlpha = function (layer) {
-  return auraLayerAlpha(layer, this.q12_1.qs());
+  return auraLayerAlpha(layer, this.z12_1.xs());
 };
 protoOf(WebPartyEngine).auraLayerColorShift = function (layer) {
   return auraLayerColorShift(layer);
@@ -16119,125 +16191,125 @@ protoOf(WebPartyEngine).auraLayerColorShift = function (layer) {
 protoOf(WebPartyEngine).auraLayerDrift = function (layer) {
   return auraLayerDrift(layer);
 };
-protoOf(WebPartyEngine).n16 = function () {
+protoOf(WebPartyEngine).w16 = function () {
   return 2;
 };
-protoOf(WebPartyEngine).o16 = function () {
+protoOf(WebPartyEngine).x16 = function () {
   return 11.0;
 };
-protoOf(WebPartyEngine).p16 = function () {
+protoOf(WebPartyEngine).y16 = function () {
   return 16775404;
 };
-protoOf(WebPartyEngine).q16 = function () {
+protoOf(WebPartyEngine).z16 = function () {
   return 0.22;
 };
-protoOf(WebPartyEngine).r16 = function () {
+protoOf(WebPartyEngine).a17 = function () {
   return 0.33;
 };
-protoOf(WebPartyEngine).s16 = function () {
+protoOf(WebPartyEngine).b17 = function () {
   return 56;
 };
-protoOf(WebPartyEngine).t16 = function () {
+protoOf(WebPartyEngine).c17 = function () {
   return 1.3;
 };
-protoOf(WebPartyEngine).u16 = function () {
-  return auraBloomBlurDp(this.q12_1.qs());
-};
-protoOf(WebPartyEngine).v16 = function () {
-  return 9.0;
-};
-protoOf(WebPartyEngine).w16 = function () {
-  return 2.5;
-};
-protoOf(WebPartyEngine).x16 = function () {
-  return 1;
-};
-protoOf(WebPartyEngine).y16 = function () {
-  return auraBloomBackAlpha(this.q12_1.qs());
-};
-protoOf(WebPartyEngine).z16 = function () {
-  return auraBloomBackOpen(this.q12_1.qs());
-};
-protoOf(WebPartyEngine).a17 = function () {
-  return 0;
-};
-protoOf(WebPartyEngine).b17 = function () {
-  return 0.45;
-};
-protoOf(WebPartyEngine).c17 = function () {
-  return 0.25;
-};
 protoOf(WebPartyEngine).d17 = function () {
-  return 0.6;
+  return auraBloomBlurDp(this.z12_1.xs());
 };
 protoOf(WebPartyEngine).e17 = function () {
-  return 4.0;
+  return 9.0;
 };
 protoOf(WebPartyEngine).f17 = function () {
-  return 0.85999995;
+  return 2.5;
 };
 protoOf(WebPartyEngine).g17 = function () {
-  return this.hearing;
+  return 1;
 };
 protoOf(WebPartyEngine).h17 = function () {
-  return this.n11_1.lt_1.f1_1;
+  return auraBloomBackAlpha(this.z12_1.xs());
 };
 protoOf(WebPartyEngine).i17 = function () {
-  return this.n11_1.pt_1;
+  return auraBloomBackOpen(this.z12_1.xs());
 };
 protoOf(WebPartyEngine).j17 = function () {
-  return this.n11_1.qt_1;
+  return 0;
 };
 protoOf(WebPartyEngine).k17 = function () {
-  return this.n11_1.rt_1;
+  return 0.45;
 };
 protoOf(WebPartyEngine).l17 = function () {
-  return this.n11_1.ut_1;
+  return 0.25;
 };
 protoOf(WebPartyEngine).m17 = function () {
-  return this.n11_1.xt_1;
+  return 0.6;
 };
 protoOf(WebPartyEngine).n17 = function () {
-  return this.n11_1.st_1;
+  return 4.0;
 };
 protoOf(WebPartyEngine).o17 = function () {
-  return this.n11_1.iv();
-};
-protoOf(WebPartyEngine).hv = function () {
-  return this.n11_1.hv();
+  return 0.85999995;
 };
 protoOf(WebPartyEngine).p17 = function () {
-  return this.n11_1.wt_1;
+  return this.hearing;
 };
 protoOf(WebPartyEngine).q17 = function () {
-  return this.n11_1.tt_1;
+  return this.w11_1.ut_1.f1_1;
 };
 protoOf(WebPartyEngine).r17 = function () {
-  return this.n11_1.au_1;
+  return this.w11_1.yt_1;
 };
 protoOf(WebPartyEngine).s17 = function () {
+  return this.w11_1.zt_1;
+};
+protoOf(WebPartyEngine).t17 = function () {
+  return this.w11_1.au_1;
+};
+protoOf(WebPartyEngine).u17 = function () {
+  return this.w11_1.du_1;
+};
+protoOf(WebPartyEngine).v17 = function () {
+  return this.w11_1.gu_1;
+};
+protoOf(WebPartyEngine).w17 = function () {
+  return this.w11_1.bu_1;
+};
+protoOf(WebPartyEngine).x17 = function () {
+  return this.w11_1.rv();
+};
+protoOf(WebPartyEngine).qv = function () {
+  return this.w11_1.qv();
+};
+protoOf(WebPartyEngine).y17 = function () {
+  return this.w11_1.fu_1;
+};
+protoOf(WebPartyEngine).z17 = function () {
+  return this.w11_1.cu_1;
+};
+protoOf(WebPartyEngine).a18 = function () {
+  return this.w11_1.ju_1;
+};
+protoOf(WebPartyEngine).b18 = function () {
   // Inline function 'kotlin.collections.toTypedArray' call
   var this_0 = get_LISTENER_FEATURES();
   return copyToArray(this_0);
 };
-protoOf(WebPartyEngine).t17 = function () {
-  return this.n11_1.vt_1;
+protoOf(WebPartyEngine).c18 = function () {
+  return this.w11_1.eu_1;
 };
-protoOf(WebPartyEngine).u17 = function () {
+protoOf(WebPartyEngine).d18 = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
   while (tmp < tmp_0) {
     var tmp_2 = tmp;
-    tmp_1[tmp_2] = BuildUpModel_getInstance().pa(this.n11_1.vt_1, tmp_2);
+    tmp_1[tmp_2] = BuildUpModel_getInstance().pa(this.w11_1.eu_1, tmp_2);
     tmp = tmp + 1 | 0;
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).v17 = function () {
+protoOf(WebPartyEngine).e18 = function () {
   return BuildUpModel_getInstance().qa();
 };
-protoOf(WebPartyEngine).w17 = function () {
+protoOf(WebPartyEngine).f18 = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -16248,7 +16320,7 @@ protoOf(WebPartyEngine).w17 = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).x17 = function () {
+protoOf(WebPartyEngine).g18 = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -16259,7 +16331,7 @@ protoOf(WebPartyEngine).x17 = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).y17 = function () {
+protoOf(WebPartyEngine).h18 = function () {
   var tmp = 0;
   var tmp_0 = BuildUpModel_getInstance().m();
   var tmp_1 = new Float32Array(tmp_0);
@@ -16270,170 +16342,170 @@ protoOf(WebPartyEngine).y17 = function () {
   }
   return tmp_1;
 };
-protoOf(WebPartyEngine).z17 = function () {
+protoOf(WebPartyEngine).i18 = function () {
   // Inline function 'kotlin.collections.toTypedArray' call
   var this_0 = BuildUpModel_getInstance().ka_1;
   return copyToArray(this_0);
 };
-protoOf(WebPartyEngine).a18 = function () {
-  return this.m11_1.dg_1.kf_1;
-};
-protoOf(WebPartyEngine).b18 = function () {
-  return this.m11_1.dg_1.ff_1;
-};
-protoOf(WebPartyEngine).c18 = function () {
-  return this.m11_1.dg_1.hf_1;
-};
-protoOf(WebPartyEngine).d18 = function () {
-  return this.x11_1.tb_1;
-};
-protoOf(WebPartyEngine).e18 = function () {
-  return this.x11_1.ub_1;
-};
-protoOf(WebPartyEngine).f18 = function () {
-  return this.x11_1.vb_1;
-};
-protoOf(WebPartyEngine).g18 = function () {
-  return this.x11_1.wb_1;
-};
-protoOf(WebPartyEngine).h18 = function () {
-  return this.x11_1.xb_1;
-};
-protoOf(WebPartyEngine).i18 = function () {
-  return this.x11_1.yb_1;
-};
 protoOf(WebPartyEngine).j18 = function () {
-  return this.x11_1.ac_1;
+  return this.v11_1.dg_1.kf_1;
 };
 protoOf(WebPartyEngine).k18 = function () {
-  return this.x11_1.bc_1;
+  return this.v11_1.dg_1.ff_1;
 };
 protoOf(WebPartyEngine).l18 = function () {
-  return this.x11_1.cc_1;
+  return this.v11_1.dg_1.hf_1;
 };
 protoOf(WebPartyEngine).m18 = function () {
-  return this.x11_1.ec_1;
+  return this.g12_1.tb_1;
 };
 protoOf(WebPartyEngine).n18 = function () {
-  return this.x11_1.fc_1;
+  return this.g12_1.ub_1;
 };
 protoOf(WebPartyEngine).o18 = function () {
-  return this.x11_1.gc_1;
+  return this.g12_1.vb_1;
 };
 protoOf(WebPartyEngine).p18 = function () {
-  return this.x11_1.ic_1;
+  return this.g12_1.wb_1;
 };
 protoOf(WebPartyEngine).q18 = function () {
-  return this.x11_1.uc_1;
+  return this.g12_1.xb_1;
 };
 protoOf(WebPartyEngine).r18 = function () {
-  return this.x11_1.vc_1;
+  return this.g12_1.yb_1;
 };
 protoOf(WebPartyEngine).s18 = function () {
-  return this.x11_1.dc_1;
+  return this.g12_1.ac_1;
 };
 protoOf(WebPartyEngine).t18 = function () {
-  return this.y11_1;
+  return this.g12_1.bc_1;
 };
 protoOf(WebPartyEngine).u18 = function () {
-  return this.coverScale;
+  return this.g12_1.cc_1;
 };
 protoOf(WebPartyEngine).v18 = function () {
-  return this.t12_1.uo();
-};
-protoOf(WebPartyEngine).vo = function () {
-  return this.t12_1.vo();
+  return this.g12_1.ec_1;
 };
 protoOf(WebPartyEngine).w18 = function () {
-  return this.t12_1.wo();
+  return this.g12_1.fc_1;
 };
 protoOf(WebPartyEngine).x18 = function () {
-  return 194;
+  return this.g12_1.gc_1;
 };
 protoOf(WebPartyEngine).y18 = function () {
-  return this.t12_1.vn_1;
+  return this.g12_1.ic_1;
 };
 protoOf(WebPartyEngine).z18 = function () {
-  return this.t12_1.tn_1.f1_1;
+  return this.g12_1.uc_1;
 };
 protoOf(WebPartyEngine).a19 = function () {
-  return 144;
+  return this.g12_1.vc_1;
 };
 protoOf(WebPartyEngine).b19 = function () {
-  return this.t12_1.so();
+  return this.g12_1.dc_1;
 };
 protoOf(WebPartyEngine).c19 = function () {
-  return this.t12_1.un_1;
+  return this.h12_1;
 };
 protoOf(WebPartyEngine).d19 = function () {
-  return this.t12_1.to();
+  return this.coverScale;
+};
+protoOf(WebPartyEngine).e19 = function () {
+  return this.c13_1.uo();
+};
+protoOf(WebPartyEngine).vo = function () {
+  return this.c13_1.vo();
+};
+protoOf(WebPartyEngine).f19 = function () {
+  return this.c13_1.wo();
+};
+protoOf(WebPartyEngine).g19 = function () {
+  return 194;
+};
+protoOf(WebPartyEngine).h19 = function () {
+  return this.c13_1.vn_1;
+};
+protoOf(WebPartyEngine).i19 = function () {
+  return this.c13_1.tn_1.f1_1;
+};
+protoOf(WebPartyEngine).j19 = function () {
+  return 144;
+};
+protoOf(WebPartyEngine).k19 = function () {
+  return this.c13_1.so();
+};
+protoOf(WebPartyEngine).l19 = function () {
+  return this.c13_1.un_1;
+};
+protoOf(WebPartyEngine).m19 = function () {
+  return this.c13_1.to();
 };
 protoOf(WebPartyEngine).resetKoko = function (quick) {
-  this.t12_1 = quick ? new KokoShow(new Long(2000, 0)) : new KokoShow();
+  this.c13_1 = quick ? new KokoShow(new Long(2000, 0)) : new KokoShow();
 };
 protoOf(WebPartyEngine).updateKoko = function (nowMs, playing) {
   var now = numberToLong(nowMs);
-  return this.t12_1.xo(new KokoInput(now, playing, this.genre === 'HARDSTYLE', this.m11_1.zf_1, this.m11_1.sj(), this.n11_1.ut_1, compare(subtract(now, this.w11_1), new Long(300, 0)) < 0 ? this.v11_1.ub_1 : 0.0, this.kick, this.heavy, this.bpm));
+  return this.c13_1.xo(new KokoInput(now, playing, this.genre === 'HARDSTYLE', this.v11_1.zf_1, this.v11_1.sj(), this.w11_1.du_1, compare(subtract(now, this.f12_1), new Long(300, 0)) < 0 ? this.e12_1.ub_1 : 0.0, this.kick, this.heavy, this.bpm));
 };
-protoOf(WebPartyEngine).e19 = function () {
-  return this.a12_1.pp_1;
+protoOf(WebPartyEngine).n19 = function () {
+  return this.j12_1.pp_1;
 };
-protoOf(WebPartyEngine).f19 = function () {
-  return this.a12_1.tp_1;
+protoOf(WebPartyEngine).o19 = function () {
+  return this.j12_1.up_1;
 };
-protoOf(WebPartyEngine).g19 = function () {
-  return this.a12_1.up_1;
+protoOf(WebPartyEngine).p19 = function () {
+  return this.j12_1.vp_1;
 };
 protoOf(WebPartyEngine).setOrbSize = function (side, cornerRadius) {
-  this.c12_1 = side;
-  this.d12_1 = cornerRadius;
+  this.l12_1 = side;
+  this.m12_1 = cornerRadius;
 };
 protoOf(WebPartyEngine).orbPoints = function (layer) {
-  return this.a12_1.jr(layer);
+  return this.j12_1.kr(layer);
 };
 protoOf(WebPartyEngine).orbCurves = function (layer) {
-  return this.a12_1.kr(layer);
+  return this.j12_1.lr(layer);
 };
 protoOf(WebPartyEngine).orbAlpha = function (layer) {
-  return this.a12_1.lr(layer);
+  return this.j12_1.mr(layer);
 };
-protoOf(WebPartyEngine).h19 = function () {
-  return this.a12_1.wp_1;
+protoOf(WebPartyEngine).q19 = function () {
+  return this.j12_1.xp_1;
 };
 protoOf(WebPartyEngine).pushPcm = function (samples, rateHz, nowMs) {
   var now = numberToLong(nowMs);
-  var fft = this.j11_1.zs(samples, rateHz);
-  this.v11_1 = this.k11_1.um(fft, rateHz, now);
-  this.w11_1 = now;
+  var fft = this.s11_1.it(samples, rateHz);
+  this.e12_1 = this.t11_1.um(fft, rateHz, now);
+  this.f12_1 = now;
   return fft;
 };
 protoOf(WebPartyEngine).newTrack = function (nowMs) {
   this.resetKoko(false);
   var now = numberToLong(nowMs);
-  this.k11_1.nb();
-  this.a12_1.hr();
-  this.e12_1 = 0.0;
-  this.v11_1 = new HardstyleFrame();
-  this.l11_1.ve(now);
-  this.m11_1.ve(now);
-  this.n11_1.ve(now);
-  this.o11_1.ve(now);
-  this.p11_1.wk();
-  this.q11_1.wk();
-  this.j12_1 = 0.0;
-  this.r11_1.nb();
-  this.s11_1.nb();
+  this.t11_1.nb();
+  this.j12_1.ir();
+  this.n12_1 = 0.0;
+  this.e12_1 = new HardstyleFrame();
+  this.u11_1.ve(now);
+  this.v11_1.ve(now);
+  this.w11_1.ve(now);
+  this.x11_1.ve(now);
+  this.y11_1.wk();
+  this.z11_1.wk();
+  this.s12_1 = 0.0;
+  this.a12_1.nb();
+  this.b12_1.nb();
   this.dip = 0.0;
   this.dropHit = 0.0;
-  this.r12_1 = 0.0;
-  this.k12_1 = SongPart_INTRO_getInstance();
+  this.a13_1 = 0.0;
+  this.t12_1 = SongPart_INTRO_getInstance();
   this.dropLook = 0;
-  this.l12_1 = new Long(0, 0);
-  this.m12_1 = false;
+  this.u12_1 = new Long(0, 0);
+  this.v12_1 = false;
 };
 protoOf(WebPartyEngine).songMapKeys = function (title, artist, durationMs) {
   // Inline function 'kotlin.collections.toTypedArray' call
-  var this_0 = SongKey_getInstance().kt(title, artist, fromInt(durationMs));
+  var this_0 = SongKey_getInstance().tt(title, artist, fromInt(durationMs));
   return copyToArray(this_0);
 };
 protoOf(WebPartyEngine).setSongMap = function (encoded) {
@@ -16442,19 +16514,19 @@ protoOf(WebPartyEngine).setSongMap = function (encoded) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = Companion_getInstance_14().aw(encoded);
+    tmp = Companion_getInstance_14().jw(encoded);
   }
-  this.m11_1.wj(tmp);
+  this.v11_1.wj(tmp);
 };
 protoOf(WebPartyEngine).resetMapOffset = function () {
-  this.m11_1.xj();
-  this.p11_1.wk();
+  this.v11_1.xj();
+  this.y11_1.wk();
 };
-protoOf(WebPartyEngine).i19 = function () {
-  return this.m11_1.jh_1;
+protoOf(WebPartyEngine).r19 = function () {
+  return this.v11_1.jh_1;
 };
-protoOf(WebPartyEngine).j19 = function () {
-  var tmp0_safe_receiver = this.m11_1.uj();
+protoOf(WebPartyEngine).s19 = function () {
+  var tmp0_safe_receiver = this.v11_1.uj();
   var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.hj_1;
   var tmp2_elvis_lhs = tmp1_safe_receiver == null ? null : toNumber(tmp1_safe_receiver);
   return tmp2_elvis_lhs == null ? -1.0 : tmp2_elvis_lhs;
@@ -16465,36 +16537,36 @@ protoOf(WebPartyEngine).recordMap = function (record, durationMs) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    var tmp0_safe_receiver = rec(this, record).mz(fromInt(durationMs));
-    tmp = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.lw();
+    var tmp0_safe_receiver = rec(this, record).vz(fromInt(durationMs));
+    tmp = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.uw();
   }
   return tmp;
 };
 protoOf(WebPartyEngine).recordIsMine = function (record) {
-  return rec(this, record).kz();
+  return rec(this, record).tz();
 };
 protoOf(WebPartyEngine).recordIsApproved = function (record) {
-  var tmp0_safe_receiver = rec(this, record).dz_1;
+  var tmp0_safe_receiver = rec(this, record).mz_1;
   return (tmp0_safe_receiver == null ? null : tmp0_safe_receiver.nj_1) === true;
 };
 protoOf(WebPartyEngine).recordHasDraft = function (record) {
-  return !(rec(this, record).jz() == null);
+  return !(rec(this, record).sz() == null);
 };
 protoOf(WebPartyEngine).recordFromMap = function (map, at) {
-  var tmp0_safe_receiver = Companion_getInstance_14().aw(map);
+  var tmp0_safe_receiver = Companion_getInstance_14().jw(map);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = Companion_getInstance_17().cz(tmp0_safe_receiver, coerceAtLeast_0(numberToLong(at), new Long(1, 0))).lw();
+    tmp = Companion_getInstance_17().lz(tmp0_safe_receiver, coerceAtLeast_1(numberToLong(at), new Long(1, 0))).uw();
   }
   return tmp;
 };
 protoOf(WebPartyEngine).recordWithDraft = function (record, base, durationMs, nowMs) {
   if (!(this.genre === 'HARDSTYLE') && !(this.genre === 'EDM'))
     return null;
-  var tmp0_elvis_lhs = SongMapper_getInstance().iy(this.p11_1, fromInt(durationMs), this.m11_1.vj());
+  var tmp0_elvis_lhs = SongMapper_getInstance().ry(this.y11_1, fromInt(durationMs), this.v11_1.vj());
   var tmp;
   if (tmp0_elvis_lhs == null) {
     return null;
@@ -16502,7 +16574,7 @@ protoOf(WebPartyEngine).recordWithDraft = function (record, base, durationMs, no
     tmp = tmp0_elvis_lhs;
   }
   var fresh = tmp;
-  return rec(this, record).qz(SongMapper_getInstance().ky(rec(this, base).jz(), fresh), numberToLong(nowMs)).lw();
+  return rec(this, record).zz(SongMapper_getInstance().ty(rec(this, base).sz(), fresh), numberToLong(nowMs)).uw();
 };
 protoOf(WebPartyEngine).recordWithMarks = function (record, ids, at, parts, madeAt, untilMs) {
   var tmp = rec(this, record);
@@ -16555,35 +16627,35 @@ protoOf(WebPartyEngine).recordWithMarks = function (record, ids, at, parts, made
       }
     }
      while (!(element === last));
-  return tmp.nz(destination).lw();
+  return tmp.wz(destination).uw();
 };
 protoOf(WebPartyEngine).recordApproved = function (record, at, parts, untilMs, durationMs, complete, nowMs) {
   var map = new SongMap(fromInt(durationMs), complete, pieces(this, at, parts, untilMs));
-  return map.oj_1.o() ? null : rec(this, record).pz(map, numberToLong(nowMs)).lw();
+  return map.oj_1.o() ? null : rec(this, record).yz(map, numberToLong(nowMs)).uw();
 };
 protoOf(WebPartyEngine).recordDenied = function (record, nowMs) {
-  return rec(this, record).rz(numberToLong(nowMs)).lw();
+  return rec(this, record).a10(numberToLong(nowMs)).uw();
 };
 protoOf(WebPartyEngine).mergeRecords = function (a, b, nowMs) {
-  return SongRecords_instance.b10(a, b, numberToLong(nowMs));
+  return SongRecords_instance.k10(a, b, numberToLong(nowMs));
 };
 protoOf(WebPartyEngine).syncRecords = function (local, fetched, nowMs) {
   // Inline function 'kotlin.let' call
-  var it = SongRecords_instance.e10(local, fetched, numberToLong(nowMs));
-  var tmp = it.wz_1 ? '1' : '0';
+  var it = SongRecords_instance.n10(local, fetched, numberToLong(nowMs));
+  var tmp = it.f10_1 ? '1' : '0';
   // Inline function 'kotlin.text.orEmpty' call
-  var tmp0_elvis_lhs = it.xz_1;
+  var tmp0_elvis_lhs = it.g10_1;
   var tmp$ret$2 = tmp0_elvis_lhs == null ? '' : tmp0_elvis_lhs;
   // Inline function 'kotlin.arrayOf' call
   // Inline function 'kotlin.js.unsafeCast' call
   // Inline function 'kotlin.js.asDynamic' call
-  return [it.vz_1, tmp, tmp$ret$2];
+  return [it.e10_1, tmp, tmp$ret$2];
 };
 protoOf(WebPartyEngine).approvedCount = function (records) {
-  return SongRecords_instance.f10(SongRecords_instance.zz(records));
+  return SongRecords_instance.o10(SongRecords_instance.i10(records));
 };
 protoOf(WebPartyEngine).songMapTimes = function (encoded) {
-  var tmp0_safe_receiver = Companion_getInstance_14().aw(encoded);
+  var tmp0_safe_receiver = Companion_getInstance_14().jw(encoded);
   var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.oj_1;
   var tmp;
   if (tmp1_safe_receiver == null) {
@@ -16595,7 +16667,7 @@ protoOf(WebPartyEngine).songMapTimes = function (encoded) {
     var _iterator__ex2g4s = tmp1_safe_receiver.j();
     while (_iterator__ex2g4s.k()) {
       var element = _iterator__ex2g4s.l();
-      var list = listOf_0([toNumber(element.jv_1), toNumber(element.kv_1)]);
+      var list = listOf_0([toNumber(element.sv_1), toNumber(element.tv_1)]);
       addAll(destination, list);
     }
     tmp = destination;
@@ -16605,7 +16677,7 @@ protoOf(WebPartyEngine).songMapTimes = function (encoded) {
   return tmp3_elvis_lhs == null ? new Float64Array(0) : tmp3_elvis_lhs;
 };
 protoOf(WebPartyEngine).songMapNames = function (encoded) {
-  var tmp0_safe_receiver = Companion_getInstance_14().aw(encoded);
+  var tmp0_safe_receiver = Companion_getInstance_14().jw(encoded);
   var tmp1_safe_receiver = tmp0_safe_receiver == null ? null : tmp0_safe_receiver.oj_1;
   var tmp;
   if (tmp1_safe_receiver == null) {
@@ -16617,7 +16689,7 @@ protoOf(WebPartyEngine).songMapNames = function (encoded) {
     var _iterator__ex2g4s = tmp1_safe_receiver.j();
     while (_iterator__ex2g4s.k()) {
       var item = _iterator__ex2g4s.l();
-      var tmp$ret$2 = item.lv_1.f1_1 + (item.mv_1 ? '!' : '');
+      var tmp$ret$2 = item.uv_1.f1_1 + (item.vv_1 ? '!' : '');
       destination.i(tmp$ret$2);
     }
     tmp = destination;
@@ -16641,34 +16713,34 @@ protoOf(WebPartyEngine).songMapNames = function (encoded) {
   return tmp_1;
 };
 protoOf(WebPartyEngine).songMapComplete = function (encoded) {
-  var tmp0_safe_receiver = Companion_getInstance_14().aw(encoded);
+  var tmp0_safe_receiver = Companion_getInstance_14().jw(encoded);
   var tmp;
   if (tmp0_safe_receiver == null) {
     tmp = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp = (tmp0_safe_receiver.nj_1 && !tmp0_safe_receiver.jw());
+    tmp = (tmp0_safe_receiver.nj_1 && !tmp0_safe_receiver.sw());
   }
   return tmp === true;
 };
 protoOf(WebPartyEngine).songMapHasAuto = function (encoded) {
-  var tmp0_safe_receiver = Companion_getInstance_14().aw(encoded);
-  return (tmp0_safe_receiver == null ? null : tmp0_safe_receiver.jw()) === true;
+  var tmp0_safe_receiver = Companion_getInstance_14().jw(encoded);
+  return (tmp0_safe_receiver == null ? null : tmp0_safe_receiver.sw()) === true;
 };
 protoOf(WebPartyEngine).setMetadata = function (appleGenre, appleExact, deezerGenres, nowMs) {
-  this.l11_1.we(appleGenre, appleExact, toList_0(deezerGenres), null, numberToLong(nowMs));
-  this.genre = this.l11_1.md_1.f1_1;
+  this.u11_1.we(appleGenre, appleExact, toList_0(deezerGenres), null, numberToLong(nowMs));
+  this.genre = this.u11_1.md_1.f1_1;
 };
 protoOf(WebPartyEngine).setStrength = function (value) {
   var tmp = this;
-  tmp.g12_1 = value == null ? null : coerceIn_0(value, 0.0, 1.0);
+  tmp.p12_1 = value == null ? null : coerceIn_0(value, 0.0, 1.0);
 };
 protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durationMs, volume) {
   var now = numberToLong(nowMs);
   var dt = coerceIn_0(dtS, 0.0, 0.05);
-  var fresh = compare(subtract(now, this.w11_1), new Long(300, 0)) < 0;
+  var fresh = compare(subtract(now, this.f12_1), new Long(300, 0)) < 0;
   this.hearing = fresh;
-  var rawTarget = playing && fresh ? this.v11_1 : new HardstyleFrame();
+  var rawTarget = playing && fresh ? this.e12_1 : new HardstyleFrame();
   var pos = numberToLong(positionMs);
   var dur = durationMs > 0 ? numberToLong(durationMs) : new Long(-1, -1);
   var tmp0_elvis_lhs = maxOrNull_0(rawTarget.zb_1);
@@ -16679,15 +16751,15 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.exp' call
   var x = -dt / (playing ? 0.025 : 0.12);
   var mix = 1.0 - Math.exp(x);
-  var g = playing && fresh ? this.l11_1.xe(rawTarget, now) : this.l11_1.md_1;
+  var g = playing && fresh ? this.u11_1.xe(rawTarget, now) : this.u11_1.md_1;
   this.genre = g.f1_1;
-  this.genreAnnouncedAt = toNumber(this.l11_1.pd_1);
+  this.genreAnnouncedAt = toNumber(this.u11_1.pd_1);
   var tmp = this;
   // Inline function 'kotlin.math.round' call
-  var x_0 = this.l11_1.re_1 * 100.0;
+  var x_0 = this.u11_1.re_1 * 100.0;
   tmp.rockness = round(x_0) / 100.0;
-  this.vibeAuto = this.g12_1 == null;
-  var vibeGoal = this.l11_1.ue() ? 1.0 : vibeTarget(g);
+  this.vibeAuto = this.p12_1 == null;
+  var vibeGoal = this.u11_1.ue() ? 1.0 : vibeTarget(g);
   var tmp_0 = this.vibe;
   var tmp_1 = vibeGoal - this.vibe;
   // Inline function 'kotlin.math.exp' call
@@ -16707,45 +16779,45 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var r = this.rockness;
   var hardW = hardWeight(v);
   if (!playing || !fresh) {
-    this.r11_1.nb();
-    this.s11_1.nb();
+    this.a12_1.nb();
+    this.b12_1.nb();
   }
   var clockOn = v >= 0.4;
-  var clockPulse = playing && fresh ? this.r11_1.yc(rawTarget, now, 70.0) : null;
+  var clockPulse = playing && fresh ? this.a12_1.yc(rawTarget, now, 70.0) : null;
   var clockKick = clockOn ? clockPulse : null;
-  var halfPulse = playing && fresh ? this.s11_1.sb(rawTarget, now, 70.0, true, 350.0) : null;
-  var look = GenreRules_instance.z10(g, this.h12_1, rawTarget, halfPulse, clockPulse, now);
-  var strengthMul = GenreRules_instance.i11(_get_strength__jhduay(this));
+  var halfPulse = playing && fresh ? this.b12_1.sb(rawTarget, now, 70.0, true, 350.0) : null;
+  var look = GenreRules_instance.i11(g, this.q12_1, rawTarget, halfPulse, clockPulse, now);
+  var strengthMul = this.p12_1 == null ? this.z12_1.zs() : GenreRules_instance.r11(_get_strength__jhduay(this));
   var clocked = !(clockKick == null) ? rawTarget.ld(VOID, clockKick) : rawTarget;
-  var visualInput = this.m11_1.zf_1.equals(SongPart_BUILDUP_getInstance()) ? clocked.ld(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, clocked.ec_1 * 0.3) : clocked;
+  var visualInput = this.v11_1.zf_1.equals(SongPart_BUILDUP_getInstance()) ? clocked.ld(VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, VOID, clocked.ec_1 * 0.3) : clocked;
   var shapedFull = vibeShape(forEffects(visualInput), v, r);
-  var phaseIntensity = playing && fresh ? this.m11_1.zj(rawTarget, now, pos, dur) : 1.0;
+  var phaseIntensity = playing && fresh ? this.v11_1.zj(rawTarget, now, pos, dur) : 1.0;
   if (playing && fresh) {
-    this.n11_1.zj(rawTarget, now, pos, dur);
-    this.o11_1.zj(rawTarget, now, pos, dur);
+    this.w11_1.zj(rawTarget, now, pos, dur);
+    this.x11_1.zj(rawTarget, now, pos, dur);
     if (compare(pos, new Long(0, 0)) >= 0) {
-      this.p11_1.mx(rawTarget, this.n11_1, this.o11_1.zf_1, pos);
+      this.y11_1.vx(rawTarget, this.w11_1, this.x11_1.zf_1, pos);
     }
   }
-  this.partName = this.m11_1.zf_1.f1_1;
-  this.partLabel = this.m11_1.bg_1;
-  this.partLabelAt = toNumber(this.m11_1.cg_1);
+  this.partName = this.v11_1.zf_1.f1_1;
+  this.partLabel = this.v11_1.bg_1;
+  this.partLabelAt = toNumber(this.v11_1.cg_1);
   if (playing && fresh && hardW > 0.0)
-    this.i12_1 = this.q11_1.xe(rawTarget, now);
+    this.r12_1 = this.z11_1.xe(rawTarget, now);
   var tmp_4 = this;
   var tmp_5;
   switch (g.g1_1) {
     case 0:
-      tmp_5 = this.rockness >= 0.5 ? 'ROCK' : 'HARDSTYLE \xB7 ' + this.i12_1.ck_1;
+      tmp_5 = this.rockness >= 0.5 ? 'ROCK' : 'HARDSTYLE \xB7 ' + this.r12_1.ck_1;
       break;
     case 3:
-      var tmp2_safe_receiver = this.h12_1;
+      var tmp2_safe_receiver = this.q12_1;
       var tmp_6;
       if (tmp2_safe_receiver == null) {
         tmp_6 = null;
       } else {
         // Inline function 'kotlin.let' call
-        tmp_6 = 'EDM \xB7 ' + tmp2_safe_receiver.c11_1;
+        tmp_6 = 'EDM \xB7 ' + tmp2_safe_receiver.l11_1;
       }
 
       var tmp3_elvis_lhs = tmp_6;
@@ -16757,22 +16829,22 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   }
   tmp_4.genreLabel = tmp_5;
   var sw = structureWeight(v) * (1.0 - hardW * r);
-  var heldOnPurpose = this.m11_1.zf_1.equals(SongPart_DROP_getInstance()) || this.m11_1.zf_1.equals(SongPart_BUILDUP_getInstance()) || this.m11_1.zf_1.equals(SongPart_BREAKDOWN_getInstance()) || this.m11_1.zf_1.equals(SongPart_ANTI_CLIMAX_getInstance());
+  var heldOnPurpose = this.v11_1.zf_1.equals(SongPart_DROP_getInstance()) || this.v11_1.zf_1.equals(SongPart_BUILDUP_getInstance()) || this.v11_1.zf_1.equals(SongPart_BREAKDOWN_getInstance()) || this.v11_1.zf_1.equals(SongPart_ANTI_CLIMAX_getInstance());
   if (!playing || heldOnPurpose || rawTarget.wb_1 < 0.3)
-    this.j12_1 = 0.0;
+    this.s12_1 = 0.0;
   else if (rawTarget.wb_1 > 0.55)
-    this.j12_1 = this.j12_1 + dt;
-  var missedDrop = coerceIn_0((this.j12_1 - 20.0) / 10.0, 0.0, 1.0);
+    this.s12_1 = this.s12_1 + dt;
+  var missedDrop = coerceIn_0((this.s12_1 - 20.0) / 10.0, 0.0, 1.0);
   var remainingMs = compare(dur, new Long(0, 0)) > 0 ? subtract(dur, pos) : new Long(-1, -1);
   var outroFade = (compare(new Long(0, 0), remainingMs) <= 0 ? compare(remainingMs, new Long(20000, 0)) < 0 : false) ? 0.3 + (1.0 - 0.3) * (toNumber(remainingMs) / toNumber(new Long(20000, 0))) : 1.0;
   var tmp0 = 1.0 + (phaseIntensity - 1.0) * sw;
   // Inline function 'kotlin.math.max' call
   var b = 0.9 * missedDrop;
   var pi = Math.max(tmp0, b) * outroFade;
-  var inDrop = sw > 0.0 && this.m11_1.zf_1.equals(SongPart_DROP_getInstance());
-  var effectsOn = sw <= 0.5 || this.m11_1.sj() || missedDrop >= 1.0;
+  var inDrop = sw > 0.0 && this.v11_1.zf_1.equals(SongPart_DROP_getInstance());
+  var effectsOn = sw <= 0.5 || this.v11_1.sj() || missedDrop >= 1.0;
   var hsW = hardW * (1.0 - r);
-  var sub = this.i12_1;
+  var sub = this.r12_1;
   this.phaseLevel = coerceAtMost_0(pi, 1.0);
   var live = !playing ? 0.0 : coerceIn_0(sw * coerceAtMost_0(pi, 1.0) + (1.0 - sw) * coerceIn_0(rawTarget.wb_1, 0.0, 1.0), 0.0, 1.0);
   var liveGoal = coerceIn_0(_get_strength__jhduay(this) * (0.35 + 0.65 * live), 0.0, 1.0);
@@ -16784,7 +16856,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.round' call
   var x_4 = (tmp_8 + tmp_9 * (1.0 - Math.exp(x_3))) * 200.0;
   tmp_7.vibeLive = round(x_4) / 200.0;
-  var screechShake = hsW * (this.m11_1.zf_1.equals(SongPart_DROP_getInstance()) && effectsOn ? sub.hk_1 * (this.m11_1.ag_1.equals(DropKind_LAST_getInstance()) ? 1.3 : 1.0) : this.m11_1.zf_1.equals(SongPart_DROP_getInstance()) ? 0.5 * sub.hk_1 : 0.0);
+  var screechShake = hsW * (this.v11_1.zf_1.equals(SongPart_DROP_getInstance()) && effectsOn ? sub.hk_1 * (this.v11_1.ag_1.equals(DropKind_LAST_getInstance()) ? 1.3 : 1.0) : this.v11_1.zf_1.equals(SongPart_DROP_getInstance()) ? 0.5 * sub.hk_1 : 0.0);
   var tmp_10;
   if (sw <= 0.0) {
     tmp_10 = shapedFull;
@@ -16802,17 +16874,17 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   }
   var shaped = tmp_10;
   var showW = structureWeight(v) * (1.0 - 0.7 * r * hardW);
-  var hud = this.m11_1.dg_1;
-  var part = this.m11_1.zf_1;
+  var hud = this.v11_1.dg_1;
+  var part = this.v11_1.zf_1;
   var buildRise = part.equals(SongPart_BUILDUP_getInstance()) ? coerceIn_0(hud.kf_1, 0.0, 1.0) * showW : 0.0;
-  var hadDip = this.dip > 0.3 || compare(this.l12_1, new Long(0, 0)) > 0 || this.m12_1;
+  var hadDip = this.dip > 0.3 || compare(this.u12_1, new Long(0, 0)) > 0 || this.v12_1;
   if (!part.equals(SongPart_BUILDUP_getInstance())) {
-    this.l12_1 = new Long(0, 0);
-    this.m12_1 = false;
+    this.u12_1 = new Long(0, 0);
+    this.v12_1 = false;
   }
   var tmp_11;
-  if (part.equals(SongPart_BUILDUP_getInstance()) && hud.hf_1 && !this.m12_1) {
-    var tmp0_1 = this.m11_1.tj() >= 1 && hud.ff_1 === 8 ? 1.0 : 0.0;
+  if (part.equals(SongPart_BUILDUP_getInstance()) && hud.hf_1 && !this.v12_1) {
+    var tmp0_1 = this.v11_1.tj() >= 1 && hud.ff_1 === 8 ? 1.0 : 0.0;
     // Inline function 'kotlin.comparisons.maxOf' call
     var b_1 = coerceIn_0((hud.kf_1 - 0.75) / (1.0 - 0.75), 0.0, 1.0);
     tmp_11 = showW * Math.max(tmp0_1, b_1);
@@ -16820,11 +16892,11 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     tmp_11 = 0.0;
   }
   var dipWanted = tmp_11;
-  if (dipWanted > 0.3 && equalsLong(this.l12_1, new Long(0, 0)))
-    this.l12_1 = now;
-  if (compare(this.l12_1, new Long(0, 0)) > 0 && compare(subtract(now, this.l12_1), new Long(2500, 0)) > 0)
-    this.m12_1 = true;
-  var dipGoal = this.m12_1 ? 0.0 : dipWanted;
+  if (dipWanted > 0.3 && equalsLong(this.u12_1, new Long(0, 0)))
+    this.u12_1 = now;
+  if (compare(this.u12_1, new Long(0, 0)) > 0 && compare(subtract(now, this.u12_1), new Long(2500, 0)) > 0)
+    this.v12_1 = true;
+  var dipGoal = this.v12_1 ? 0.0 : dipWanted;
   var tmp_12;
   if (part.equals(SongPart_DROP_getInstance())) {
     tmp_12 = 0.0;
@@ -16840,21 +16912,38 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   // Inline function 'kotlin.math.round' call
   var x_6 = dipNext * 100.0;
   tmp_15.dip = round(x_6) / 100.0;
-  if (part.equals(SongPart_DROP_getInstance()) && !this.k12_1.equals(SongPart_DROP_getInstance()) && showW > 0.3 && this.q12_1.os() > 0.0 && this.t11_1.ad(now))
-    this.r12_1 = hadDip ? 1.0 : 0.5;
-  else if (this.r12_1 > 0.0) {
+  var tmp0_2 = get_entries();
+  var tmp$ret$13;
+  $l$block: {
+    // Inline function 'kotlin.collections.firstOrNull' call
+    var _iterator__ex2g4s = tmp0_2.j();
+    while (_iterator__ex2g4s.k()) {
+      var element = _iterator__ex2g4s.l();
+      if (element.f1_1 === this.genre) {
+        tmp$ret$13 = element;
+        break $l$block;
+      }
+    }
+    tmp$ret$13 = null;
+  }
+  var tmp7_safe_receiver = tmp$ret$13;
+  var tmp8_elvis_lhs = tmp7_safe_receiver == null ? null : get_hasDrops(tmp7_safe_receiver);
+  var drops = tmp8_elvis_lhs == null ? true : tmp8_elvis_lhs;
+  if (drops && part.equals(SongPart_DROP_getInstance()) && !this.t12_1.equals(SongPart_DROP_getInstance()) && showW > 0.3 && this.z12_1.us() > 0.0 && this.c12_1.ad(now))
+    this.a13_1 = hadDip ? 1.0 : 0.5;
+  else if (this.a13_1 > 0.0) {
     var tmp_16 = this;
-    var tmp_17 = this.r12_1;
+    var tmp_17 = this.a13_1;
     // Inline function 'kotlin.math.exp' call
     var x_7 = -dt / 0.2;
     // Inline function 'kotlin.let' call
     var it = tmp_17 * Math.exp(x_7);
-    tmp_16.r12_1 = it < 0.01 ? 0.0 : it;
+    tmp_16.a13_1 = it < 0.01 ? 0.0 : it;
   }
-  this.dropHit = this.r12_1 * this.q12_1.os();
-  this.k12_1 = part;
+  this.dropHit = this.a13_1 * this.z12_1.us();
+  this.t12_1 = part;
   var inShowDrop = part.equals(SongPart_DROP_getInstance()) && showW > 0.0;
-  this.dropLook = inShowDrop ? (hud.gf_1 + this.m11_1.tj() | 0) % 3 | 0 : 0;
+  this.dropLook = inShowDrop ? (hud.gf_1 + this.v11_1.tj() | 0) % 3 | 0 : 0;
   var tmp_18;
   if (!inShowDrop) {
     tmp_18 = 1.0;
@@ -16880,55 +16969,55 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   }
   var lookShake = tmp_19;
   var lookParticles = inShowDrop && this.dropLook === 1 ? 1.1 : 1.0;
-  this.flashesPerSecond = this.t11_1.bd(now);
+  this.flashesPerSecond = this.c12_1.bd(now);
   var tune = 1.0;
   var p = vibeProfile(v, r);
-  this.spike = p.fd_1 * (0.75 + 0.25 * pi) * tick$subMul(hsW, sub.fk_1) * lookSpike * tune * look.o10_1 * strengthMul;
-  this.particles = p.gd_1 * (0.6 + 0.4 * pi) * tick$subMul(hsW, sub.gk_1) * (1.0 + 0.25 * buildRise) * lookParticles * tune * look.p10_1 * strengthMul;
-  this.shakeAmount = p.hd_1 * pi * tick$subMul(hsW, sub.dk_1) * lookShake * tune * look.q10_1 * strengthMul;
-  this.strobeAmount = p.id_1 * (effectsOn && pi >= 0.9 ? 1.0 : 0.0) * tick$subMul(hsW, sub.ek_1) * look.r10_1 * (_get_strength__jhduay(this) < 0.25 ? 0.0 : 1.0);
+  this.spike = p.fd_1 * (0.75 + 0.25 * pi) * tick$subMul(hsW, sub.fk_1) * lookSpike * tune * look.x10_1 * strengthMul;
+  this.particles = p.gd_1 * (0.6 + 0.4 * pi) * tick$subMul(hsW, sub.gk_1) * (1.0 + 0.25 * buildRise) * lookParticles * tune * look.y10_1 * strengthMul;
+  this.shakeAmount = p.hd_1 * pi * tick$subMul(hsW, sub.dk_1) * lookShake * tune * look.z10_1 * strengthMul;
+  this.strobeAmount = p.id_1 * (drops && effectsOn && pi >= 0.9 ? 1.0 : 0.0) * tick$subMul(hsW, sub.ek_1) * look.a11_1 * (_get_strength__jhduay(this) < 0.25 ? 0.0 : 1.0);
   this.density = p.jd_1 * (1.0 + 0.2 * buildRise);
-  this.dropOn = (playing && effectsOn && pi >= 0.9);
+  this.dropOn = (drops && playing && effectsOn && pi >= 0.9);
   this.particleDrift = this.dropOn ? 1.0 : 0.7;
   var tmp_20 = this;
   // Inline function 'kotlin.let' call
   var it_0 = p.kd_1;
   tmp_20.softness = it_0 <= 1.2 ? coerceAtMost_0(it_0, 1.15) : it_0;
-  var popLift = g.equals(Genre_POP_getInstance()) || g.equals(Genre_REGGAE_getInstance()) || g.equals(Genre_REGGAETON_getInstance()) ? this.l11_1.vd_1 : 0.0;
+  var popLift = g.equals(Genre_POP_getInstance()) || g.equals(Genre_REGGAE_getInstance()) || g.equals(Genre_REGGAETON_getInstance()) ? this.u11_1.vd_1 : 0.0;
   if (popLift > 0.0) {
     this.spike = this.spike * (1.0 + 0.35 * popLift);
     this.particles = this.particles * (1.0 + 0.4 * popLift);
   }
   var tmp_21;
   if (popLift > 0.0) {
-    var tmp9_kick = coerceAtMost_0(shaped.ub_1 * (1.0 + 0.6 * popLift), 1.0);
-    var tmp10_bass = coerceAtMost_0(shaped.tb_1 * (1.0 + 0.15 * popLift), 1.0);
-    tmp_21 = shaped.ld(tmp10_bass, tmp9_kick);
+    var tmp11_kick = coerceAtMost_0(shaped.ub_1 * (1.0 + 0.6 * popLift), 1.0);
+    var tmp12_bass = coerceAtMost_0(shaped.tb_1 * (1.0 + 0.15 * popLift), 1.0);
+    tmp_21 = shaped.ld(tmp12_bass, tmp11_kick);
   } else {
     tmp_21 = shaped;
   }
   var shapedPop = tmp_21;
   var tmp_22;
   if (buildRise > 0.0) {
-    var tmp0_2 = shapedPop.ub_1;
+    var tmp0_3 = shapedPop.ub_1;
     // Inline function 'kotlin.math.max' call
     var b_2 = rawTarget.ec_1 * 0.45 * buildRise;
-    var tmp$ret$18 = Math.max(tmp0_2, b_2);
-    tmp_22 = shapedPop.ld(VOID, tmp$ret$18);
+    var tmp$ret$20 = Math.max(tmp0_3, b_2);
+    tmp_22 = shapedPop.ld(VOID, tmp$ret$20);
   } else {
     tmp_22 = shapedPop;
   }
   var untuned = tmp_22;
-  var tmp11_safe_receiver = look.n10_1;
+  var tmp13_safe_receiver = look.w10_1;
   var tmp_23;
-  if (tmp11_safe_receiver == null) {
+  if (tmp13_safe_receiver == null) {
     tmp_23 = null;
   } else {
     // Inline function 'kotlin.let' call
-    tmp_23 = untuned.ld(VOID, coerceIn_0(tmp11_safe_receiver, 0.0, 1.0));
+    tmp_23 = untuned.ld(VOID, coerceIn_0(tmp13_safe_receiver, 0.0, 1.0));
   }
-  var tmp12_elvis_lhs = tmp_23;
-  var target = tmp12_elvis_lhs == null ? untuned : tmp12_elvis_lhs;
+  var tmp14_elvis_lhs = tmp_23;
+  var target = tmp14_elvis_lhs == null ? untuned : tmp14_elvis_lhs;
   var liveSpectrum = playing && fresh;
   var inductionVariable = 0;
   if (inductionVariable < 48)
@@ -16936,7 +17025,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
       var i = inductionVariable;
       inductionVariable = inductionVariable + 1 | 0;
       var goal = liveSpectrum ? target.zb_1.n(i) : 0.0;
-      var current = this.y11_1[i];
+      var current = this.h12_1[i];
       var tau = goal > current ? 0.022 : 0.13;
       var tmp_24 = goal - current;
       // Inline function 'kotlin.math.exp' call
@@ -16944,27 +17033,27 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
       var value = current + tmp_24 * (1.0 - Math.exp(x_8));
       if (value < 1.0E-4)
         value = 0.0;
-      this.y11_1[i] = value;
+      this.h12_1[i] = value;
     }
      while (inductionVariable < 48);
-  this.x11_1 = new HardstyleFrame(tick$blend(mix, this.x11_1.tb_1, target.tb_1), clockOn ? target.ub_1 : tick$blend(mix, this.x11_1.ub_1, target.ub_1), tick$blend(mix, this.x11_1.vb_1, target.vb_1), tick$blend(mix, this.x11_1.wb_1, target.wb_1), clockOn ? target.xb_1 : tick$blend(mix, this.x11_1.xb_1, target.xb_1), tick$blend(mix, this.x11_1.yb_1, target.yb_1), toList(this.y11_1), tick$blend(mix, this.x11_1.ac_1, playing && fresh ? target.ac_1 : 0.0), tick$blend(mix, this.x11_1.bc_1, target.bc_1), tick$blend(mix, this.x11_1.cc_1, target.cc_1), target.dc_1, target.ec_1, target.fc_1, target.gc_1, target.hc_1, tick$blend(mix, this.x11_1.ic_1, target.ic_1), target.jc_1, target.kc_1, target.lc_1, target.mc_1, target.nc_1, VOID, VOID, VOID, VOID, VOID, VOID, tick$blend(mix, this.x11_1.uc_1, target.uc_1), target.vc_1);
-  var f = this.x11_1;
+  this.g12_1 = new HardstyleFrame(tick$blend(mix, this.g12_1.tb_1, target.tb_1), clockOn ? target.ub_1 : tick$blend(mix, this.g12_1.ub_1, target.ub_1), tick$blend(mix, this.g12_1.vb_1, target.vb_1), tick$blend(mix, this.g12_1.wb_1, target.wb_1), clockOn ? target.xb_1 : tick$blend(mix, this.g12_1.xb_1, target.xb_1), tick$blend(mix, this.g12_1.yb_1, target.yb_1), toList(this.h12_1), tick$blend(mix, this.g12_1.ac_1, playing && fresh ? target.ac_1 : 0.0), tick$blend(mix, this.g12_1.bc_1, target.bc_1), tick$blend(mix, this.g12_1.cc_1, target.cc_1), target.dc_1, target.ec_1, target.fc_1, target.gc_1, target.hc_1, tick$blend(mix, this.g12_1.ic_1, target.ic_1), target.jc_1, target.kc_1, target.lc_1, target.mc_1, target.nc_1, VOID, VOID, VOID, VOID, VOID, VOID, tick$blend(mix, this.g12_1.uc_1, target.uc_1), target.vc_1);
+  var f = this.g12_1;
   var ramp = loudRamp(volume);
-  var punch = this.dropOn ? this.shakeAmount * f.ub_1 * volumeGain(volume) * f.bc_1 * (5.0 + loudness(volume) * 2.0) * (1.0 + ramp * 0.8) : 0.0;
+  var punch = this.dropOn ? this.shakeAmount * f.ub_1 * volumeGain(volume) * f.bc_1 * (5.0 + loudness(volume) * 2.0) * (1.0 + ramp * 0.4) : 0.0;
   var tremble = this.dropOn ? screechShake * f.ic_1 * 3.5 * volumeGain(volume) * f.ub_1 : 0.0;
   if (f.ub_1 < 0.3)
-    this.f12_1 = 1.0;
-  if (f.ub_1 > 0.55 && this.f12_1 === 1.0) {
-    this.f12_1 = 0.0;
-    this.z11_1 = this.u11_1.a9() * 2 * 3.141592653589793;
+    this.o12_1 = 1.0;
+  if (f.ub_1 > 0.55 && this.o12_1 === 1.0) {
+    this.o12_1 = 0.0;
+    this.i12_1 = this.d12_1.a9() * 2 * 3.141592653589793;
   }
-  var push = (punch + tremble) * this.q12_1.ms();
+  var push = (punch + tremble) * this.z12_1.ss();
   var big = push > 0.2;
   var tmp_25 = this;
   var tmp_26;
   if (big) {
     // Inline function 'kotlin.math.cos' call
-    var x_9 = this.z11_1;
+    var x_9 = this.i12_1;
     tmp_26 = Math.cos(x_9) * push;
   } else {
     tmp_26 = 0.0;
@@ -16974,33 +17063,33 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var tmp_28;
   if (big) {
     // Inline function 'kotlin.math.sin' call
-    var x_10 = this.z11_1;
+    var x_10 = this.i12_1;
     tmp_28 = Math.sin(x_10) * push;
   } else {
     tmp_28 = 0.0;
   }
   tmp_27.shakeY = tmp_28;
-  this.shakeRotation = big ? f.bc_1 * f.ub_1 * 0.4 * this.q12_1.ms() * (this.z11_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
+  this.shakeRotation = big ? f.bc_1 * f.ub_1 * 0.4 * this.z12_1.ss() * (this.i12_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
   var split = f.bc_1 * f.ub_1 * this.shakeAmount;
   this.aberration = effectsOn && split > 0.25 ? coerceAtMost_0((split - 0.25) / 0.75, 1.0) * 5.0 : 0.0;
-  this.bounceY = -look.u10_1 * 10.0 * strengthMul;
-  this.warmth = look.v10_1;
+  this.bounceY = -look.d11_1 * 10.0 * strengthMul;
+  this.warmth = look.e11_1;
   var lowBands = 0.0;
   var inductionVariable_0 = 0;
   if (inductionVariable_0 < 24)
     do {
       var i_0 = inductionVariable_0;
       inductionVariable_0 = inductionVariable_0 + 1 | 0;
-      lowBands = lowBands + this.y11_1[i_0];
+      lowBands = lowBands + this.h12_1[i_0];
     }
      while (inductionVariable_0 < 24);
   lowBands = lowBands / 24;
   var tmp_29 = 1.2 * lowBands;
   // Inline function 'kotlin.math.pow' call
   var this_0 = lowBands;
-  var tmp$ret$24 = Math.pow(this_0, 1.2);
+  var tmp$ret$26 = Math.pow(this_0, 1.2);
   // Inline function 'kotlin.math.pow' call
-  var this_1 = coerceIn_0(5.0 * (tmp_29 - tmp$ret$24), 0.0, 1.0);
+  var this_1 = coerceIn_0(5.0 * (tmp_29 - tmp$ret$26), 0.0, 1.0);
   var knee = Math.pow(this_1, 0.8);
   var tmp_30 = this;
   var tmp_31 = this.breath;
@@ -17011,7 +17100,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var tmp_33;
   if (sw > 0.5) {
     var tmp_34;
-    switch (this.m11_1.zf_1.g1_1) {
+    switch (this.v11_1.zf_1.g1_1) {
       case 0:
       case 2:
       case 6:
@@ -17034,7 +17123,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     }
     tmp_33 = tmp_34;
   } else {
-    tmp_33 = coerceIn_0(-0.4 + this.x11_1.wb_1 * 1.2, -0.6, 0.8);
+    tmp_33 = coerceIn_0(-0.4 + this.g12_1.wb_1 * 1.2, -0.6, 0.8);
   }
   var gradeTarget = tmp_33;
   var tmp_35 = this;
@@ -17044,13 +17133,13 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var x_12 = -dt / 1.5;
   tmp_35.grade = tmp_36 + tmp_37 * (1.0 - Math.exp(x_12));
   var tmp_38 = 0.3 + 0.7 * this.phaseLevel;
-  var tmp0_3 = f.ub_1;
+  var tmp0_4 = f.ub_1;
   var tmp2 = f.tb_1 * 0.55;
   // Inline function 'kotlin.comparisons.maxOf' call
   var c = f.ac_1 * 0.2;
-  var tmp_39 = Math.max(tmp0_3, tmp2, c) + f.bc_1 * f.ub_1 * 0.4;
-  var tmp14_elvis_lhs = maxOrNull(this.y11_1);
-  var hitGoal = coerceAtMost_0(tmp_38 * (tmp_39 + (tmp14_elvis_lhs == null ? 0.0 : tmp14_elvis_lhs) * 0.25 * volumeGain(volume)), 1.6);
+  var tmp_39 = Math.max(tmp0_4, tmp2, c) + f.bc_1 * f.ub_1 * 0.4;
+  var tmp16_elvis_lhs = maxOrNull(this.h12_1);
+  var hitGoal = coerceAtMost_0(tmp_38 * (tmp_39 + (tmp16_elvis_lhs == null ? 0.0 : tmp16_elvis_lhs) * 0.25 * volumeGain(volume)), 1.6);
   var tmp_40 = this;
   // Inline function 'kotlin.let' call
   var it_1 = tick$eased(dt, this.partyHit, hitGoal, 0.07, 0.3);
@@ -17058,180 +17147,181 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   var heavyRaw = f.bc_1 * f.ub_1 * (0.6 + 0.4 * loudness(volume));
   var showOn = structureWeight(v);
   this.subGlow = tick$eased(dt, this.subGlow, 0.12 * f.gc_1 * f.tb_1 * showOn, 0.07, 0.3);
-  this.s12_1 = tick$eased(dt, this.s12_1, coerceIn_0(f.ec_1, 0.0, 1.0) * showOn, 0.04, 0.25);
+  this.b13_1 = tick$eased(dt, this.b13_1, coerceIn_0(f.ec_1, 0.0, 1.0) * showOn, 0.04, 0.25);
   var tmp_41 = this;
   // Inline function 'kotlin.let' call
-  var it_2 = 0.3 * this.s12_1;
+  var it_2 = 0.3 * this.b13_1;
   tmp_41.edgeGlow = it_2 < 0.004 ? 0.0 : it_2;
   this.screechTint = coerceAtMost_0(f.ic_1 * 0.7 * showOn, 0.7);
-  var tmp0_4 = f.ub_1 * f.bc_1;
+  var tmp0_5 = f.ub_1 * f.bc_1;
   // Inline function 'kotlin.math.max' call
   var b_3 = f.fc_1 * hardWeight(v);
-  var strobeSource = Math.max(tmp0_4, b_3);
+  var strobeSource = Math.max(tmp0_5, b_3);
   var strobeFrom = 0.85 - 0.15 * hardWeight(v);
   var strobeRaw = this.strobeAmount * strobeSource * coerceIn_0((volume - strobeFrom) / 0.15, 0.0, 1.0);
-  if (this.q12_1.ns() > 0.0 && strobeRaw > 0.3 && compare(subtract(now, this.n12_1), new Long(400, 0)) >= 0 && this.t11_1.ad(now)) {
-    this.n12_1 = now;
-    this.p12_1 = this.p12_1 + 1 | 0;
+  if (this.z12_1.ts() > 0.0 && strobeRaw > 0.3 && compare(subtract(now, this.w12_1), new Long(400, 0)) >= 0 && this.c12_1.ad(now)) {
+    this.w12_1 = now;
+    this.y12_1 = this.y12_1 + 1 | 0;
   }
-  this.strobe = compare(subtract(now, this.n12_1), new Long(120, 0)) < 0 ? strobeRaw * this.q12_1.ns() : 0.0;
-  this.strobeColor = this.p12_1;
-  if (this.q12_1.os() > 0.0 && heavyRaw > 0.3 && compare(subtract(now, this.o12_1), new Long(400, 0)) >= 0 && compare(subtract(now, this.n12_1), new Long(120, 0)) >= 0 && this.t11_1.ad(now))
-    this.o12_1 = now;
-  this.heavyFlash = heavyRaw > 0.02 && compare(subtract(now, this.o12_1), new Long(120, 0)) < 0 ? heavyRaw * this.q12_1.os() : 0.0;
-  this.e12_1 = easeCoverKick(this.e12_1, f.ub_1, dtS);
-  this.coverScale = coverPulseScale(this.breath, this.e12_1, f.bc_1, volume, this.phaseLevel);
-  this.a12_1.rp_1 = this.q12_1.ps();
-  this.a12_1.sp_1 = this.q12_1.qs();
-  this.a12_1.ir(dtS, playing, this.b12_1, this.k11_1.cm(this.b12_1), this.c12_1, this.d12_1, this.coverScale, this.phaseLevel, this.spike, volume, f.bc_1, f.ub_1, clockKick);
+  this.strobe = compare(subtract(now, this.w12_1), new Long(120, 0)) < 0 ? strobeRaw * this.z12_1.ts() : 0.0;
+  this.strobeColor = this.y12_1;
+  if (this.z12_1.us() > 0.0 && heavyRaw > 0.3 && compare(subtract(now, this.x12_1), new Long(400, 0)) >= 0 && compare(subtract(now, this.w12_1), new Long(120, 0)) >= 0 && this.c12_1.ad(now))
+    this.x12_1 = now;
+  this.heavyFlash = heavyRaw > 0.02 && compare(subtract(now, this.x12_1), new Long(120, 0)) < 0 ? heavyRaw * this.z12_1.us() : 0.0;
+  this.n12_1 = easeCoverKick(this.n12_1, f.ub_1, dtS);
+  this.coverScale = coverPulseScale(this.breath, this.n12_1, f.bc_1, volume, this.phaseLevel);
+  this.j12_1.rp_1 = this.z12_1.vs();
+  this.j12_1.sp_1 = this.z12_1.ws();
+  this.j12_1.tp_1 = this.z12_1.xs();
+  this.j12_1.jr(dtS, playing, this.k12_1, this.t11_1.cm(this.k12_1), this.l12_1, this.m12_1, this.coverScale, this.phaseLevel, this.spike, volume, f.bc_1, f.ub_1, clockKick);
 };
 function WebVocalStartAligner() {
-  this.k19_1 = new VocalStartAligner();
+  this.t19_1 = new VocalStartAligner();
 }
 protoOf(WebVocalStartAligner).reset = function () {
-  return this.k19_1.nb();
+  return this.t19_1.nb();
 };
 protoOf(WebVocalStartAligner).observe = function (positionMs, firstLineMs, vocal, vocalHit, screech) {
-  return this.k19_1.m10(numberToLong(positionMs), numberToLong(firstLineMs), vocal, vocalHit, screech);
+  return this.t19_1.v10(numberToLong(positionMs), numberToLong(firstLineMs), vocal, vocalHit, screech);
 };
 //region block: post-declaration
 protoOf(InternalHashMap).r3 = containsAllEntries;
-defineProp(protoOf(WebPartyEngine), 'hop', protoOf(WebPartyEngine).u12);
-defineProp(protoOf(WebPartyEngine), 'particleBase', protoOf(WebPartyEngine).h14);
-defineProp(protoOf(WebPartyEngine), 'particleMax', protoOf(WebPartyEngine).i14);
-defineProp(protoOf(WebPartyEngine), 'rippleGapMs', protoOf(WebPartyEngine).ls);
-defineProp(protoOf(WebPartyEngine), 'partyFxKeys', protoOf(WebPartyEngine).j14);
-defineProp(protoOf(WebPartyEngine), 'partyLevelKeys', protoOf(WebPartyEngine).k14);
-defineProp(protoOf(WebPartyEngine), 'backlightHitTravel', protoOf(WebPartyEngine).n14);
-defineProp(protoOf(WebPartyEngine), 'backlightCycleS', protoOf(WebPartyEngine).o14);
-defineProp(protoOf(WebPartyEngine), 'haloWidth', protoOf(WebPartyEngine).p14);
-defineProp(protoOf(WebPartyEngine), 'haloHeight', protoOf(WebPartyEngine).q14);
-defineProp(protoOf(WebPartyEngine), 'haloRest', protoOf(WebPartyEngine).r14);
-defineProp(protoOf(WebPartyEngine), 'haloGain', protoOf(WebPartyEngine).s14);
-defineProp(protoOf(WebPartyEngine), 'haloSwell', protoOf(WebPartyEngine).t14);
-defineProp(protoOf(WebPartyEngine), 'haloOffset', protoOf(WebPartyEngine).u14);
-defineProp(protoOf(WebPartyEngine), 'haloRoundS', protoOf(WebPartyEngine).v14);
-defineProp(protoOf(WebPartyEngine), 'dustDriftS', protoOf(WebPartyEngine).w14);
-defineProp(protoOf(WebPartyEngine), 'dustReach', protoOf(WebPartyEngine).x14);
-defineProp(protoOf(WebPartyEngine), 'dustSmallDp', protoOf(WebPartyEngine).y14);
-defineProp(protoOf(WebPartyEngine), 'dustBigDp', protoOf(WebPartyEngine).z14);
-defineProp(protoOf(WebPartyEngine), 'dustBigEvery', protoOf(WebPartyEngine).a15);
-defineProp(protoOf(WebPartyEngine), 'dustWhiteEvery', protoOf(WebPartyEngine).b15);
-defineProp(protoOf(WebPartyEngine), 'dustBigAlpha', protoOf(WebPartyEngine).c15);
-defineProp(protoOf(WebPartyEngine), 'dustRest', protoOf(WebPartyEngine).d15);
-defineProp(protoOf(WebPartyEngine), 'dustCalmShare', protoOf(WebPartyEngine).e15);
-defineProp(protoOf(WebPartyEngine), 'dustAttackS', protoOf(WebPartyEngine).f15);
-defineProp(protoOf(WebPartyEngine), 'dustReleaseS', protoOf(WebPartyEngine).g15);
-defineProp(protoOf(WebPartyEngine), 'dustSway', protoOf(WebPartyEngine).h15);
-defineProp(protoOf(WebPartyEngine), 'waveLifeMs', protoOf(WebPartyEngine).i15);
-defineProp(protoOf(WebPartyEngine), 'waveReach', protoOf(WebPartyEngine).j15);
-defineProp(protoOf(WebPartyEngine), 'waveWidthFrom', protoOf(WebPartyEngine).js);
-defineProp(protoOf(WebPartyEngine), 'waveWidthTo', protoOf(WebPartyEngine).ks);
-defineProp(protoOf(WebPartyEngine), 'waveAlpha', protoOf(WebPartyEngine).is);
-defineProp(protoOf(WebPartyEngine), 'haloSquash', protoOf(WebPartyEngine).k15);
-defineProp(protoOf(WebPartyEngine), 'haloGainCalm', protoOf(WebPartyEngine).l15);
-defineProp(protoOf(WebPartyEngine), 'videoLightDim', protoOf(WebPartyEngine).m15);
-defineProp(protoOf(WebPartyEngine), 'dustPaceEaseS', protoOf(WebPartyEngine).n15);
-defineProp(protoOf(WebPartyEngine), 'dustStart', protoOf(WebPartyEngine).o15);
-defineProp(protoOf(WebPartyEngine), 'dustPathCurve', protoOf(WebPartyEngine).p15);
-defineProp(protoOf(WebPartyEngine), 'dustFadeIn', protoOf(WebPartyEngine).q15);
-defineProp(protoOf(WebPartyEngine), 'dustFadeOutCurve', protoOf(WebPartyEngine).r15);
-defineProp(protoOf(WebPartyEngine), 'dustShimmer', protoOf(WebPartyEngine).s15);
-defineProp(protoOf(WebPartyEngine), 'dustWhiteMix', protoOf(WebPartyEngine).t15);
-defineProp(protoOf(WebPartyEngine), 'dustTintMix', protoOf(WebPartyEngine).u15);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleShare', protoOf(WebPartyEngine).v15);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleMin', protoOf(WebPartyEngine).w15);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleDecayS', protoOf(WebPartyEngine).x15);
-defineProp(protoOf(WebPartyEngine), 'dustBandGain', protoOf(WebPartyEngine).y15);
-defineProp(protoOf(WebPartyEngine), 'dustTwinkleGain', protoOf(WebPartyEngine).z15);
-defineProp(protoOf(WebPartyEngine), 'waveCount', protoOf(WebPartyEngine).a16);
-defineProp(protoOf(WebPartyEngine), 'waveBassFrom', protoOf(WebPartyEngine).b16);
-defineProp(protoOf(WebPartyEngine), 'waveGritFrom', protoOf(WebPartyEngine).c16);
-defineProp(protoOf(WebPartyEngine), 'waveRearmBass', protoOf(WebPartyEngine).d16);
-defineProp(protoOf(WebPartyEngine), 'waveStart', protoOf(WebPartyEngine).e16);
-defineProp(protoOf(WebPartyEngine), 'waveSlowdown', protoOf(WebPartyEngine).f16);
-defineProp(protoOf(WebPartyEngine), 'waveFadeIn', protoOf(WebPartyEngine).g16);
-defineProp(protoOf(WebPartyEngine), 'waveFadeOutCurve', protoOf(WebPartyEngine).h16);
-defineProp(protoOf(WebPartyEngine), 'waveStrokes', protoOf(WebPartyEngine).i16);
-defineProp(protoOf(WebPartyEngine), 'waveWhiteMix', protoOf(WebPartyEngine).j16);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowBlurDp', protoOf(WebPartyEngine).k16);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowSpreadDp', protoOf(WebPartyEngine).l16);
-defineProp(protoOf(WebPartyEngine), 'edgeGlowAlpha', protoOf(WebPartyEngine).m16);
-defineProp(protoOf(WebPartyEngine), 'auraColorRounds', protoOf(WebPartyEngine).n16);
-defineProp(protoOf(WebPartyEngine), 'coreReachDp', protoOf(WebPartyEngine).o16);
-defineProp(protoOf(WebPartyEngine), 'coreColor', protoOf(WebPartyEngine).p16);
-defineProp(protoOf(WebPartyEngine), 'coreRest', protoOf(WebPartyEngine).q16);
-defineProp(protoOf(WebPartyEngine), 'coreGain', protoOf(WebPartyEngine).r16);
-defineProp(protoOf(WebPartyEngine), 'coreStrokes', protoOf(WebPartyEngine).s16);
-defineProp(protoOf(WebPartyEngine), 'coreDensity', protoOf(WebPartyEngine).t16);
-defineProp(protoOf(WebPartyEngine), 'bloomBlurDp', protoOf(WebPartyEngine).u16);
-defineProp(protoOf(WebPartyEngine), 'bloomRoomDp', protoOf(WebPartyEngine).v16);
-defineProp(protoOf(WebPartyEngine), 'bloomRoomBlurs', protoOf(WebPartyEngine).w16);
-defineProp(protoOf(WebPartyEngine), 'bloomBackColor', protoOf(WebPartyEngine).x16);
-defineProp(protoOf(WebPartyEngine), 'bloomBackAlpha', protoOf(WebPartyEngine).y16);
-defineProp(protoOf(WebPartyEngine), 'bloomBackOpen', protoOf(WebPartyEngine).z16);
-defineProp(protoOf(WebPartyEngine), 'bloomMainColor', protoOf(WebPartyEngine).a17);
-defineProp(protoOf(WebPartyEngine), 'bloomMainAlpha', protoOf(WebPartyEngine).b17);
-defineProp(protoOf(WebPartyEngine), 'bloomMainOpen', protoOf(WebPartyEngine).c17);
-defineProp(protoOf(WebPartyEngine), 'bloomRimAlpha', protoOf(WebPartyEngine).d17);
-defineProp(protoOf(WebPartyEngine), 'bloomRimDp', protoOf(WebPartyEngine).e17);
-defineProp(protoOf(WebPartyEngine), 'orbExtent', protoOf(WebPartyEngine).f17);
-defineProp(protoOf(WebPartyEngine), 'listenerPart', protoOf(WebPartyEngine).h17);
-defineProp(protoOf(WebPartyEngine), 'listenerLevel', protoOf(WebPartyEngine).i17);
-defineProp(protoOf(WebPartyEngine), 'pBuild', protoOf(WebPartyEngine).j17);
-defineProp(protoOf(WebPartyEngine), 'pDrop', protoOf(WebPartyEngine).k17);
-defineProp(protoOf(WebPartyEngine), 'pBuildModel', protoOf(WebPartyEngine).l17);
-defineProp(protoOf(WebPartyEngine), 'pBuildModelRaw', protoOf(WebPartyEngine).m17);
-defineProp(protoOf(WebPartyEngine), 'listenerDrops', protoOf(WebPartyEngine).n17);
-defineProp(protoOf(WebPartyEngine), 'listenerSlots', protoOf(WebPartyEngine).o17);
-defineProp(protoOf(WebPartyEngine), 'slotLengthMs', protoOf(WebPartyEngine).hv);
-defineProp(protoOf(WebPartyEngine), 'jumpNeeded', protoOf(WebPartyEngine).p17);
-defineProp(protoOf(WebPartyEngine), 'listenerFeatures', protoOf(WebPartyEngine).q17);
-defineProp(protoOf(WebPartyEngine), 'listenerLevels', protoOf(WebPartyEngine).r17);
-defineProp(protoOf(WebPartyEngine), 'featureNames', protoOf(WebPartyEngine).s17);
-defineProp(protoOf(WebPartyEngine), 'modelInput', protoOf(WebPartyEngine).t17);
-defineProp(protoOf(WebPartyEngine), 'modelContrib', protoOf(WebPartyEngine).u17);
-defineProp(protoOf(WebPartyEngine), 'modelBias', protoOf(WebPartyEngine).v17);
-defineProp(protoOf(WebPartyEngine), 'modelCoef', protoOf(WebPartyEngine).w17);
-defineProp(protoOf(WebPartyEngine), 'modelMean', protoOf(WebPartyEngine).x17);
-defineProp(protoOf(WebPartyEngine), 'modelScale', protoOf(WebPartyEngine).y17);
-defineProp(protoOf(WebPartyEngine), 'modelFeatureNames', protoOf(WebPartyEngine).z17);
-defineProp(protoOf(WebPartyEngine), 'hudBuild', protoOf(WebPartyEngine).a18);
-defineProp(protoOf(WebPartyEngine), 'hudBar', protoOf(WebPartyEngine).b18);
-defineProp(protoOf(WebPartyEngine), 'hudReady', protoOf(WebPartyEngine).c18);
-defineProp(protoOf(WebPartyEngine), 'bass', protoOf(WebPartyEngine).d18);
-defineProp(protoOf(WebPartyEngine), 'kick', protoOf(WebPartyEngine).e18);
-defineProp(protoOf(WebPartyEngine), 'highs', protoOf(WebPartyEngine).f18);
-defineProp(protoOf(WebPartyEngine), 'energy', protoOf(WebPartyEngine).g18);
-defineProp(protoOf(WebPartyEngine), 'burst', protoOf(WebPartyEngine).h18);
-defineProp(protoOf(WebPartyEngine), 'build', protoOf(WebPartyEngine).i18);
-defineProp(protoOf(WebPartyEngine), 'highMotion', protoOf(WebPartyEngine).j18);
-defineProp(protoOf(WebPartyEngine), 'heavy', protoOf(WebPartyEngine).k18);
-defineProp(protoOf(WebPartyEngine), 'grit', protoOf(WebPartyEngine).l18);
-defineProp(protoOf(WebPartyEngine), 'snare', protoOf(WebPartyEngine).m18);
-defineProp(protoOf(WebPartyEngine), 'crash', protoOf(WebPartyEngine).n18);
-defineProp(protoOf(WebPartyEngine), 'sub', protoOf(WebPartyEngine).o18);
-defineProp(protoOf(WebPartyEngine), 'screech', protoOf(WebPartyEngine).p18);
-defineProp(protoOf(WebPartyEngine), 'vocal', protoOf(WebPartyEngine).q18);
-defineProp(protoOf(WebPartyEngine), 'vocalHit', protoOf(WebPartyEngine).r18);
-defineProp(protoOf(WebPartyEngine), 'bpm', protoOf(WebPartyEngine).s18);
-defineProp(protoOf(WebPartyEngine), 'spectrum', protoOf(WebPartyEngine).t18);
-defineProp(protoOf(WebPartyEngine), 'hakkenOn', protoOf(WebPartyEngine).v18);
+defineProp(protoOf(WebPartyEngine), 'hop', protoOf(WebPartyEngine).d13);
+defineProp(protoOf(WebPartyEngine), 'particleBase', protoOf(WebPartyEngine).q14);
+defineProp(protoOf(WebPartyEngine), 'particleMax', protoOf(WebPartyEngine).r14);
+defineProp(protoOf(WebPartyEngine), 'rippleGapMs', protoOf(WebPartyEngine).rs);
+defineProp(protoOf(WebPartyEngine), 'partyFxKeys', protoOf(WebPartyEngine).s14);
+defineProp(protoOf(WebPartyEngine), 'partyLevelKeys', protoOf(WebPartyEngine).t14);
+defineProp(protoOf(WebPartyEngine), 'backlightHitTravel', protoOf(WebPartyEngine).w14);
+defineProp(protoOf(WebPartyEngine), 'backlightCycleS', protoOf(WebPartyEngine).x14);
+defineProp(protoOf(WebPartyEngine), 'haloWidth', protoOf(WebPartyEngine).y14);
+defineProp(protoOf(WebPartyEngine), 'haloHeight', protoOf(WebPartyEngine).z14);
+defineProp(protoOf(WebPartyEngine), 'haloRest', protoOf(WebPartyEngine).a15);
+defineProp(protoOf(WebPartyEngine), 'haloGain', protoOf(WebPartyEngine).b15);
+defineProp(protoOf(WebPartyEngine), 'haloSwell', protoOf(WebPartyEngine).c15);
+defineProp(protoOf(WebPartyEngine), 'haloOffset', protoOf(WebPartyEngine).d15);
+defineProp(protoOf(WebPartyEngine), 'haloRoundS', protoOf(WebPartyEngine).e15);
+defineProp(protoOf(WebPartyEngine), 'dustDriftS', protoOf(WebPartyEngine).f15);
+defineProp(protoOf(WebPartyEngine), 'dustReach', protoOf(WebPartyEngine).g15);
+defineProp(protoOf(WebPartyEngine), 'dustSmallDp', protoOf(WebPartyEngine).h15);
+defineProp(protoOf(WebPartyEngine), 'dustBigDp', protoOf(WebPartyEngine).i15);
+defineProp(protoOf(WebPartyEngine), 'dustBigEvery', protoOf(WebPartyEngine).j15);
+defineProp(protoOf(WebPartyEngine), 'dustWhiteEvery', protoOf(WebPartyEngine).k15);
+defineProp(protoOf(WebPartyEngine), 'dustBigAlpha', protoOf(WebPartyEngine).l15);
+defineProp(protoOf(WebPartyEngine), 'dustRest', protoOf(WebPartyEngine).m15);
+defineProp(protoOf(WebPartyEngine), 'dustCalmShare', protoOf(WebPartyEngine).n15);
+defineProp(protoOf(WebPartyEngine), 'dustAttackS', protoOf(WebPartyEngine).o15);
+defineProp(protoOf(WebPartyEngine), 'dustReleaseS', protoOf(WebPartyEngine).p15);
+defineProp(protoOf(WebPartyEngine), 'dustSway', protoOf(WebPartyEngine).q15);
+defineProp(protoOf(WebPartyEngine), 'waveLifeMs', protoOf(WebPartyEngine).r15);
+defineProp(protoOf(WebPartyEngine), 'waveReach', protoOf(WebPartyEngine).s15);
+defineProp(protoOf(WebPartyEngine), 'waveWidthFrom', protoOf(WebPartyEngine).ps);
+defineProp(protoOf(WebPartyEngine), 'waveWidthTo', protoOf(WebPartyEngine).qs);
+defineProp(protoOf(WebPartyEngine), 'waveAlpha', protoOf(WebPartyEngine).os);
+defineProp(protoOf(WebPartyEngine), 'haloSquash', protoOf(WebPartyEngine).t15);
+defineProp(protoOf(WebPartyEngine), 'haloGainCalm', protoOf(WebPartyEngine).u15);
+defineProp(protoOf(WebPartyEngine), 'videoLightDim', protoOf(WebPartyEngine).v15);
+defineProp(protoOf(WebPartyEngine), 'dustPaceEaseS', protoOf(WebPartyEngine).w15);
+defineProp(protoOf(WebPartyEngine), 'dustStart', protoOf(WebPartyEngine).x15);
+defineProp(protoOf(WebPartyEngine), 'dustPathCurve', protoOf(WebPartyEngine).y15);
+defineProp(protoOf(WebPartyEngine), 'dustFadeIn', protoOf(WebPartyEngine).z15);
+defineProp(protoOf(WebPartyEngine), 'dustFadeOutCurve', protoOf(WebPartyEngine).a16);
+defineProp(protoOf(WebPartyEngine), 'dustShimmer', protoOf(WebPartyEngine).b16);
+defineProp(protoOf(WebPartyEngine), 'dustWhiteMix', protoOf(WebPartyEngine).c16);
+defineProp(protoOf(WebPartyEngine), 'dustTintMix', protoOf(WebPartyEngine).d16);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleShare', protoOf(WebPartyEngine).e16);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleMin', protoOf(WebPartyEngine).f16);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleDecayS', protoOf(WebPartyEngine).g16);
+defineProp(protoOf(WebPartyEngine), 'dustBandGain', protoOf(WebPartyEngine).h16);
+defineProp(protoOf(WebPartyEngine), 'dustTwinkleGain', protoOf(WebPartyEngine).i16);
+defineProp(protoOf(WebPartyEngine), 'waveCount', protoOf(WebPartyEngine).j16);
+defineProp(protoOf(WebPartyEngine), 'waveBassFrom', protoOf(WebPartyEngine).k16);
+defineProp(protoOf(WebPartyEngine), 'waveGritFrom', protoOf(WebPartyEngine).l16);
+defineProp(protoOf(WebPartyEngine), 'waveRearmBass', protoOf(WebPartyEngine).m16);
+defineProp(protoOf(WebPartyEngine), 'waveStart', protoOf(WebPartyEngine).n16);
+defineProp(protoOf(WebPartyEngine), 'waveSlowdown', protoOf(WebPartyEngine).o16);
+defineProp(protoOf(WebPartyEngine), 'waveFadeIn', protoOf(WebPartyEngine).p16);
+defineProp(protoOf(WebPartyEngine), 'waveFadeOutCurve', protoOf(WebPartyEngine).q16);
+defineProp(protoOf(WebPartyEngine), 'waveStrokes', protoOf(WebPartyEngine).r16);
+defineProp(protoOf(WebPartyEngine), 'waveWhiteMix', protoOf(WebPartyEngine).s16);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowBlurDp', protoOf(WebPartyEngine).t16);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowSpreadDp', protoOf(WebPartyEngine).u16);
+defineProp(protoOf(WebPartyEngine), 'edgeGlowAlpha', protoOf(WebPartyEngine).v16);
+defineProp(protoOf(WebPartyEngine), 'auraColorRounds', protoOf(WebPartyEngine).w16);
+defineProp(protoOf(WebPartyEngine), 'coreReachDp', protoOf(WebPartyEngine).x16);
+defineProp(protoOf(WebPartyEngine), 'coreColor', protoOf(WebPartyEngine).y16);
+defineProp(protoOf(WebPartyEngine), 'coreRest', protoOf(WebPartyEngine).z16);
+defineProp(protoOf(WebPartyEngine), 'coreGain', protoOf(WebPartyEngine).a17);
+defineProp(protoOf(WebPartyEngine), 'coreStrokes', protoOf(WebPartyEngine).b17);
+defineProp(protoOf(WebPartyEngine), 'coreDensity', protoOf(WebPartyEngine).c17);
+defineProp(protoOf(WebPartyEngine), 'bloomBlurDp', protoOf(WebPartyEngine).d17);
+defineProp(protoOf(WebPartyEngine), 'bloomRoomDp', protoOf(WebPartyEngine).e17);
+defineProp(protoOf(WebPartyEngine), 'bloomRoomBlurs', protoOf(WebPartyEngine).f17);
+defineProp(protoOf(WebPartyEngine), 'bloomBackColor', protoOf(WebPartyEngine).g17);
+defineProp(protoOf(WebPartyEngine), 'bloomBackAlpha', protoOf(WebPartyEngine).h17);
+defineProp(protoOf(WebPartyEngine), 'bloomBackOpen', protoOf(WebPartyEngine).i17);
+defineProp(protoOf(WebPartyEngine), 'bloomMainColor', protoOf(WebPartyEngine).j17);
+defineProp(protoOf(WebPartyEngine), 'bloomMainAlpha', protoOf(WebPartyEngine).k17);
+defineProp(protoOf(WebPartyEngine), 'bloomMainOpen', protoOf(WebPartyEngine).l17);
+defineProp(protoOf(WebPartyEngine), 'bloomRimAlpha', protoOf(WebPartyEngine).m17);
+defineProp(protoOf(WebPartyEngine), 'bloomRimDp', protoOf(WebPartyEngine).n17);
+defineProp(protoOf(WebPartyEngine), 'orbExtent', protoOf(WebPartyEngine).o17);
+defineProp(protoOf(WebPartyEngine), 'listenerPart', protoOf(WebPartyEngine).q17);
+defineProp(protoOf(WebPartyEngine), 'listenerLevel', protoOf(WebPartyEngine).r17);
+defineProp(protoOf(WebPartyEngine), 'pBuild', protoOf(WebPartyEngine).s17);
+defineProp(protoOf(WebPartyEngine), 'pDrop', protoOf(WebPartyEngine).t17);
+defineProp(protoOf(WebPartyEngine), 'pBuildModel', protoOf(WebPartyEngine).u17);
+defineProp(protoOf(WebPartyEngine), 'pBuildModelRaw', protoOf(WebPartyEngine).v17);
+defineProp(protoOf(WebPartyEngine), 'listenerDrops', protoOf(WebPartyEngine).w17);
+defineProp(protoOf(WebPartyEngine), 'listenerSlots', protoOf(WebPartyEngine).x17);
+defineProp(protoOf(WebPartyEngine), 'slotLengthMs', protoOf(WebPartyEngine).qv);
+defineProp(protoOf(WebPartyEngine), 'jumpNeeded', protoOf(WebPartyEngine).y17);
+defineProp(protoOf(WebPartyEngine), 'listenerFeatures', protoOf(WebPartyEngine).z17);
+defineProp(protoOf(WebPartyEngine), 'listenerLevels', protoOf(WebPartyEngine).a18);
+defineProp(protoOf(WebPartyEngine), 'featureNames', protoOf(WebPartyEngine).b18);
+defineProp(protoOf(WebPartyEngine), 'modelInput', protoOf(WebPartyEngine).c18);
+defineProp(protoOf(WebPartyEngine), 'modelContrib', protoOf(WebPartyEngine).d18);
+defineProp(protoOf(WebPartyEngine), 'modelBias', protoOf(WebPartyEngine).e18);
+defineProp(protoOf(WebPartyEngine), 'modelCoef', protoOf(WebPartyEngine).f18);
+defineProp(protoOf(WebPartyEngine), 'modelMean', protoOf(WebPartyEngine).g18);
+defineProp(protoOf(WebPartyEngine), 'modelScale', protoOf(WebPartyEngine).h18);
+defineProp(protoOf(WebPartyEngine), 'modelFeatureNames', protoOf(WebPartyEngine).i18);
+defineProp(protoOf(WebPartyEngine), 'hudBuild', protoOf(WebPartyEngine).j18);
+defineProp(protoOf(WebPartyEngine), 'hudBar', protoOf(WebPartyEngine).k18);
+defineProp(protoOf(WebPartyEngine), 'hudReady', protoOf(WebPartyEngine).l18);
+defineProp(protoOf(WebPartyEngine), 'bass', protoOf(WebPartyEngine).m18);
+defineProp(protoOf(WebPartyEngine), 'kick', protoOf(WebPartyEngine).n18);
+defineProp(protoOf(WebPartyEngine), 'highs', protoOf(WebPartyEngine).o18);
+defineProp(protoOf(WebPartyEngine), 'energy', protoOf(WebPartyEngine).p18);
+defineProp(protoOf(WebPartyEngine), 'burst', protoOf(WebPartyEngine).q18);
+defineProp(protoOf(WebPartyEngine), 'build', protoOf(WebPartyEngine).r18);
+defineProp(protoOf(WebPartyEngine), 'highMotion', protoOf(WebPartyEngine).s18);
+defineProp(protoOf(WebPartyEngine), 'heavy', protoOf(WebPartyEngine).t18);
+defineProp(protoOf(WebPartyEngine), 'grit', protoOf(WebPartyEngine).u18);
+defineProp(protoOf(WebPartyEngine), 'snare', protoOf(WebPartyEngine).v18);
+defineProp(protoOf(WebPartyEngine), 'crash', protoOf(WebPartyEngine).w18);
+defineProp(protoOf(WebPartyEngine), 'sub', protoOf(WebPartyEngine).x18);
+defineProp(protoOf(WebPartyEngine), 'screech', protoOf(WebPartyEngine).y18);
+defineProp(protoOf(WebPartyEngine), 'vocal', protoOf(WebPartyEngine).z18);
+defineProp(protoOf(WebPartyEngine), 'vocalHit', protoOf(WebPartyEngine).a19);
+defineProp(protoOf(WebPartyEngine), 'bpm', protoOf(WebPartyEngine).b19);
+defineProp(protoOf(WebPartyEngine), 'spectrum', protoOf(WebPartyEngine).c19);
+defineProp(protoOf(WebPartyEngine), 'hakkenOn', protoOf(WebPartyEngine).e19);
 defineProp(protoOf(WebPartyEngine), 'hakkenFrame', protoOf(WebPartyEngine).vo);
-defineProp(protoOf(WebPartyEngine), 'kokoFrame', protoOf(WebPartyEngine).w18);
-defineProp(protoOf(WebPartyEngine), 'kokoFrameCount', protoOf(WebPartyEngine).x18);
-defineProp(protoOf(WebPartyEngine), 'kokoSway', protoOf(WebPartyEngine).y18);
-defineProp(protoOf(WebPartyEngine), 'kokoAct', protoOf(WebPartyEngine).z18);
-defineProp(protoOf(WebPartyEngine), 'hakkenFrameCount', protoOf(WebPartyEngine).a19);
-defineProp(protoOf(WebPartyEngine), 'kokoVisible', protoOf(WebPartyEngine).b19);
-defineProp(protoOf(WebPartyEngine), 'kokoSide', protoOf(WebPartyEngine).c19);
-defineProp(protoOf(WebPartyEngine), 'kokoInShow', protoOf(WebPartyEngine).d19);
-defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).e19);
-defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).f19);
-defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).g19);
-defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).h19);
-defineProp(protoOf(WebPartyEngine), 'byMap', protoOf(WebPartyEngine).i19);
-defineProp(protoOf(WebPartyEngine), 'msToDrop', protoOf(WebPartyEngine).j19);
+defineProp(protoOf(WebPartyEngine), 'kokoFrame', protoOf(WebPartyEngine).f19);
+defineProp(protoOf(WebPartyEngine), 'kokoFrameCount', protoOf(WebPartyEngine).g19);
+defineProp(protoOf(WebPartyEngine), 'kokoSway', protoOf(WebPartyEngine).h19);
+defineProp(protoOf(WebPartyEngine), 'kokoAct', protoOf(WebPartyEngine).i19);
+defineProp(protoOf(WebPartyEngine), 'hakkenFrameCount', protoOf(WebPartyEngine).j19);
+defineProp(protoOf(WebPartyEngine), 'kokoVisible', protoOf(WebPartyEngine).k19);
+defineProp(protoOf(WebPartyEngine), 'kokoSide', protoOf(WebPartyEngine).l19);
+defineProp(protoOf(WebPartyEngine), 'kokoInShow', protoOf(WebPartyEngine).m19);
+defineProp(protoOf(WebPartyEngine), 'orbLayers', protoOf(WebPartyEngine).n19);
+defineProp(protoOf(WebPartyEngine), 'orbOpen', protoOf(WebPartyEngine).o19);
+defineProp(protoOf(WebPartyEngine), 'orbGlow', protoOf(WebPartyEngine).p19);
+defineProp(protoOf(WebPartyEngine), 'orbDrift', protoOf(WebPartyEngine).q19);
+defineProp(protoOf(WebPartyEngine), 'byMap', protoOf(WebPartyEngine).r19);
+defineProp(protoOf(WebPartyEngine), 'msToDrop', protoOf(WebPartyEngine).s19);
 //endregion
 //region block: init
 Companion_instance = new Companion();

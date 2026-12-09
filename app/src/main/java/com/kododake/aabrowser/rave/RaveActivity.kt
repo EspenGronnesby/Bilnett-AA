@@ -411,10 +411,10 @@ class RaveActivity : ComponentActivity() {
     /** 0 = HARD reacts as hardstyle, 1 = as rock (see [GenreDetector.rockness]). */
     private var rockness by mutableFloatStateOf(.1f)
     /**
-     * Styrke står fast på Auto (Espen 2026-12-09: Lav / Middels / Høy tar over). Glidebryteren «Nivå» per sjanger
+     * Styrken følger Party-nivået ([PartySettings.strength]: Lav / Middels / Høy, Espen 2026-12-09). Glidebryteren «Nivå» per sjanger
      * er fjernet; musikkvolumet styrer fortsatt hvor sterkt det blir ([volumeGain]).
      */
-    private val strength: Float get() = .5f
+    private val strength: Float get() = partyFx.strength
 
     /** Genre + sub-genre for labels, e.g. «HARDSTYLE · RAW», «EDM · DUBSTEP», «RAP · TRAP». */
     private fun genreLabel(): String = when (genre) {
@@ -1535,7 +1535,7 @@ class RaveActivity : ComponentActivity() {
                     val halfPulse = if (playing && fresh) halfClock.pulse(rawTarget, nowMs, BEAT_LEAD_MS + syncMs, halfTime = true,
                         decayMs = PULSE_808_DECAY_MS) else null
                     val look = com.kododake.aabrowser.rave.party.GenreRules.look(genre, edmSub, rawTarget, halfPulse, clockPulse, nowMs)
-                    val strengthMul = com.kododake.aabrowser.rave.party.GenreRules.strengthMul(strength)
+                    val strengthMul = partyFx.motion
                     val clocked = if (clockKick != null) rawTarget.copy(kick = clockKick) else rawTarget
                     // In a build-up the snare roll must not become kicks, bass and grit through the rock
                     // half of the slider's top (that made the build-up wilder than the drop, log 2026-11-06).
@@ -1649,7 +1649,7 @@ class RaveActivity : ComponentActivity() {
                     // Full strength when it came out of a breath-in (a real build-up); softer otherwise,
                     // since an unprepared drop may still turn out to be a fake.
                     // «Hvite blink» av (0×): treffet tennes ikke og bruker ikke av blinkbudsjettet.
-                    if (part == SongPart.DROP && lastPart != SongPart.DROP && showW > .3f && partyFx.flashes > 0f && flashBudget.tryFlash(nowMs))
+                    if (genre.hasDrops && part == SongPart.DROP && lastPart != SongPart.DROP && showW > .3f && partyFx.flashes > 0f && flashBudget.tryFlash(nowMs))
                         dropHit = if (hadDip) 1f else DROP_HIT_UNSURE
                     else if (dropHit > 0f) dropHit = (dropHit * kotlin.math.exp(-dt / DROP_HIT_DECAY_S)).let { if (it < .01f) 0f else it }
                     lastPart = part
@@ -1678,7 +1678,7 @@ class RaveActivity : ComponentActivity() {
                         p.particles * (.6f + .4f * pi) * subMul(sub.particles) * (1f + BUILD_PARTICLE_RISE * buildRise) * lookParticles * tune *
                             (moodMotion?.particles ?: 1f) * look.particles * strengthMul,
                         p.shake * pi * subMul(sub.shake) * lookShake * tune * (moodMotion?.shake ?: 1f) * look.shake * strengthMul,
-                        p.strobe * (if (effectsOn && pi >= .9f) 1f else 0f) * subMul(sub.strobe) * look.strobe *
+                        p.strobe * (if (genre.hasDrops && effectsOn && pi >= .9f) 1f else 0f) * subMul(sub.strobe) * look.strobe *
                             (if (strength < com.kododake.aabrowser.rave.party.GenreRules.STROBE_FROM_STRENGTH) 0f else 1f),
                         p.density * (1f + BUILD_DENSITY_RISE * buildRise),
                         // Sharp-spark genres stay sharp (> 1.2 switches to the soft bokeh look meant for rap/pop).
@@ -1733,13 +1733,13 @@ class RaveActivity : ComponentActivity() {
                     // Camera shake (same rules as the website's WebPartyEngine.tick): calmer since 2026-11-20 — only in
                     // the drop, only driven by heavy, no fast tremble. Each heavy kick gives one soft push in a new random
                     // direction that settles with the kick; a screech adds a little to that push (no tremble of its own).
-                    val dropOn = playing && effectsOn && pi >= SHOW_DROP_FROM
+                    val dropOn = genre.hasDrops && playing && effectsOn && pi >= SHOW_DROP_FROM
                     partyDropOn = dropOn
                     with(density) {
                         val f = displayedFrame
                         val ramp = loudRamp(volume)
                         val punch = if (dropOn) partyProfile.shake * f.kick * volumeGain(volume) *
-                            f.heavy * (SHAKE_PUNCH_DP.dp.toPx() + loudness(volume) * SHAKE_PUNCH_LOUD_DP.dp.toPx()) * (1f + ramp * .8f) else 0f
+                            f.heavy * (SHAKE_PUNCH_DP.dp.toPx() + loudness(volume) * SHAKE_PUNCH_LOUD_DP.dp.toPx()) * (1f + ramp * SHAKE_LOUD_EXTRA) else 0f
                         val screechPush = if (dropOn) screechShake * f.screech * SHAKE_SCREECH_DP.dp.toPx() * volumeGain(volume) * f.kick else 0f
                         logFrame.shakePx = (punch + screechPush) / density.density   // in dp, comparable between phones (before Espen's «Risting»)
                         val push = (punch + screechPush) * partyFx.shake
@@ -1777,7 +1777,7 @@ class RaveActivity : ComponentActivity() {
                     if (orbTrack != trackIdentity) { orbTrack = trackIdentity; orb.newSong() }   // dims softly, never blinks off
                     orb.source = if (micMode) OrbSource.PCM else OrbSource.VISUALIZER
                     // Espen's aura sliders (Party-innstillinger → Auraen), read every frame.
-                    orb.auraSize = partyFx.auraSize; orb.auraSharpness = partyFx.auraSharp
+                    orb.auraSize = partyFx.auraSize; orb.auraFloor = partyFx.auraFloor; orb.auraSharpness = partyFx.auraSharp
                     orbCoverKick = easeCoverKick(orbCoverKick, displayedFrame.kick, dt)
                     orbCoverScale = coverPulseScale(breath, orbCoverKick, displayedFrame.heavy, volume, phaseLevel)
                     orb.update(dt, playing, orbBands, hardstyleAudio.readDisplay(orbBands), orbSidePx, orbRadiusPx, orbCoverScale,

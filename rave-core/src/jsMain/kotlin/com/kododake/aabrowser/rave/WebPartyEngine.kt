@@ -449,7 +449,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
     /** Vibe slider: null = Auto, else 0..1. */
     fun setStrength(value: Float?) { manualStrength = value?.coerceIn(0f, 1f) }
 
-    private val strength: Float get() = manualStrength ?: .5f
+    private val strength: Float get() = manualStrength ?: fx.strength
 
     /**
      * One animation frame. [volume] 0..1 (Rave PC's volume, or the playing device's).
@@ -489,7 +489,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
         val clockKick = if (clockOn) clockPulse else null
         val halfPulse = if (playing && fresh) halfClock.pulse(rawTarget, now, BEAT_LEAD_MS, halfTime = true, decayMs = PULSE_808_DECAY_MS) else null
         val look = GenreRules.look(g, edmSub, rawTarget, halfPulse, clockPulse, now)
-        val strengthMul = GenreRules.strengthMul(strength)
+        val strengthMul = if (manualStrength == null) fx.motion else GenreRules.strengthMul(strength)
         val clocked = if (clockKick != null) rawTarget.copy(kick = clockKick) else rawTarget
         val visualInput = if (songPhase.part == SongPart.BUILDUP) clocked.copy(snare = clocked.snare * .3f) else clocked
         // Effects: distortion measured for today's sources (the genre rules keep grit/heavy).
@@ -560,7 +560,8 @@ class WebPartyEngine(fftSize: Int = 2048) {
         val dipNext = if (part == SongPart.DROP) 0f else dip + (dipGoal - dip) * (1f - exp(-dt / if (dipGoal > dip) .3f else .5f))
         dip = round(dipNext * 100f) / 100f
         // Hvite blink av (0×): drop-treffet tennes ikke og bruker ikke av blinkbudsjettet.
-        if (part == SongPart.DROP && lastPart != SongPart.DROP && showW > .3f && fx.flashes > 0f && flashBudget.tryFlash(now))
+        val drops = Genre.entries.firstOrNull { it.name == genre }?.hasDrops ?: true
+        if (drops && part == SongPart.DROP && lastPart != SongPart.DROP && showW > .3f && fx.flashes > 0f && flashBudget.tryFlash(now))
             dropHitLevel = if (hadDip) 1f else DROP_HIT_UNSURE
         else if (dropHitLevel > 0f) dropHitLevel = (dropHitLevel * exp(-dt / DROP_HIT_DECAY_S)).let { if (it < .01f) 0f else it }
         dropHit = dropHitLevel * fx.flashes
@@ -577,10 +578,10 @@ class WebPartyEngine(fftSize: Int = 2048) {
         spike = p.spike * (.75f + .25f * pi) * subMul(sub.spike) * lookSpike * tune * look.spike * strengthMul
         particles = p.particles * (.6f + .4f * pi) * subMul(sub.particles) * (1f + BUILD_PARTICLE_RISE * buildRise) * lookParticles * tune * look.particles * strengthMul
         shakeAmount = p.shake * pi * subMul(sub.shake) * lookShake * tune * look.shake * strengthMul
-        strobeAmount = p.strobe * (if (effectsOn && pi >= .9f) 1f else 0f) * subMul(sub.strobe) * look.strobe *
+        strobeAmount = p.strobe * (if (drops && effectsOn && pi >= .9f) 1f else 0f) * subMul(sub.strobe) * look.strobe *
             (if (strength < GenreRules.STROBE_FROM_STRENGTH) 0f else 1f)
         density = p.density * (1f + BUILD_DENSITY_RISE * buildRise)
-        dropOn = playing && effectsOn && pi >= SHOW_DROP_FROM
+        dropOn = drops && playing && effectsOn && pi >= SHOW_DROP_FROM
         particleDrift = if (dropOn) 1f else PARTICLE_CALM_SPEED
         softness = p.softness.let { if (it <= 1.2f) it.coerceAtMost(1.15f) else it }
         val popLift = if (g == Genre.POP || g == Genre.REGGAE || g == Genre.REGGAETON) genreDetector.chorus else 0f
@@ -617,7 +618,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
         // kick gir ett mykt dytt i en tilfeldig retning som glir tilbake med kicket.
         val ramp = loudRamp(volume)
         val punch = if (dropOn) shakeAmount * f.kick * volumeGain(volume) *
-            f.heavy * (SHAKE_PUNCH_DP + loudness(volume) * SHAKE_PUNCH_LOUD_DP) * (1f + ramp * .8f) else 0f
+            f.heavy * (SHAKE_PUNCH_DP + loudness(volume) * SHAKE_PUNCH_LOUD_DP) * (1f + ramp * SHAKE_LOUD_EXTRA) else 0f
         // Skrik (screech) gir litt hardere dytt på kicket, ikke egen skjelving.
         val tremble = if (dropOn) screechShake * f.screech * SHAKE_SCREECH_DP * volumeGain(volume) * f.kick else 0f
         if (f.kick < .3f) shakeArmed = 1f
@@ -677,7 +678,7 @@ class WebPartyEngine(fftSize: Int = 2048) {
         coverKick = easeCoverKick(coverKick, f.kick, dtS.toFloat())
         coverScale = coverPulseScale(breath, coverKick, f.heavy, volume, phaseLevel)
         // Espen's aura sliders (Party-innstillinger → Auraen), like the app.
-        orb.auraSize = fx.auraSize; orb.auraSharpness = fx.auraSharp
+        orb.auraSize = fx.auraSize; orb.auraFloor = fx.auraFloor; orb.auraSharpness = fx.auraSharp
         orb.update(dtS.toFloat(), playing, orbBands, audio.readDisplay(orbBands), orbSide, orbRadius, coverScale,
             phaseLevel, spike, volume, f.heavy, f.kick, clockKick)
 

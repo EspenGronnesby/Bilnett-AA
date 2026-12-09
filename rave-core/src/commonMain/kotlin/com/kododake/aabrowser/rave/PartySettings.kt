@@ -61,10 +61,30 @@ enum class PartyFx(val key: String, val min: Float, val max: Float, val log: Boo
  * Middels og Lav enda roligere, uten strobe.
  * Nivået lagres som de åtte tallene (appen «party_<key>», nettsiden `partyFx`, Mine oppsett `look.partyFx`).
  */
-enum class PartyLevel(val key: String, val label: String, private val values: Map<PartyFx, Float>) {
-    LOW("lav", "Lav", mapOf(PartyFx.SHAKE to .1f, PartyFx.FLASHES to .1f, PartyFx.AURA_SIZE to .6f)),
-    MEDIUM("middels", "Middels", emptyMap()),
-    HIGH("hoy", "Høy", mapOf(PartyFx.WAVE_STRENGTH to .4f, PartyFx.SHAKE to .5f, PartyFx.STROBE to .3f, PartyFx.FLASHES to .5f,
+enum class PartyLevel(
+    val key: String, val label: String,
+    /** Styrken 0..1 (før fast .5); under [party.GenreRules.STROBE_FROM_STRENGTH] blinker ingenting. */
+    val strength: Float,
+    /**
+     * Hvor mye alt beveger seg (auraens spikes, lyskorn, risting, hopp), ganget inn i stedet for strengthMul (før 1×).
+     * Espen 2026-12-09: «Lav og Middels ser like ut, ta ned maksen», «skal føles veldig langt ifra»: Høy .88×, Middels .5×, Lav .15×.
+     */
+    val motion: Float,
+    /**
+     * Ganges med auraens utslag ([PartyFx.AURA_SIZE]), også taket for hvor langt den når (Espen 2026-12-09: «maksgrensen
+     * skal gå betraktelig ned fra Høy til Middels til Lav»). Utslag × reach: Høy .85, Middels .39, Lav .21.
+     */
+    val reach: Float,
+    /**
+     * Hvor følsom auraen er: lydnivå (0..1 per bånd) under dette gir ingen bule, resten skaleres opp til 1
+     * ([OrbGeometry.auraFloor]). Høy 0 (som før), Middels .15, Lav .35: lavere nivå reagerer bare på det som smeller.
+     */
+    val floor: Float,
+    private val values: Map<PartyFx, Float>,
+) {
+    LOW("lav", "Lav", 0f, .15f, .35f, .35f, mapOf(PartyFx.SHAKE to .1f, PartyFx.FLASHES to .1f, PartyFx.AURA_SIZE to .6f)),
+    MEDIUM("middels", "Middels", .2f, .5f, .55f, .15f, emptyMap()),
+    HIGH("hoy", "Høy", .4f, .88f, 1f, 0f, mapOf(PartyFx.WAVE_STRENGTH to .4f, PartyFx.SHAKE to .5f, PartyFx.STROBE to .3f, PartyFx.FLASHES to .5f,
         PartyFx.AURA_SIZE to .85f));
 
     /** Tallet dette nivået gir [fx]. */
@@ -132,6 +152,13 @@ class PartySettings {
     /** Ganges med heavy-blink og drop-treffet; 0 = ingen hvite blink. */
     val flashes: Float get() = this[PartyFx.FLASHES]
     /** Auraens utslag og skarphet ([OrbGeometry.auraSize] / [OrbGeometry.auraSharpness]). */
-    val auraSize: Float get() = this[PartyFx.AURA_SIZE]
+    val auraSize: Float get() = this[PartyFx.AURA_SIZE] * level.reach
+    /** Hvor følsom auraen er, se [PartyLevel.floor]. */
+    val auraFloor: Float get() = level.floor
     val auraSharp: Float get() = this[PartyFx.AURA_SHARP]
+    /** Styrken til nivået tallene står på (egne tall: som Middels), se [PartyLevel.strength]. */
+    val strength: Float get() = level.strength
+    /** Hvor mye alt beveger seg ved nivået tallene står på, se [PartyLevel.motion]. */
+    val motion: Float get() = level.motion
+    private val level: PartyLevel get() = PartyLevel.matching { this[it] } ?: PartyLevel.MEDIUM
 }
