@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { createHmac, randomBytes } from 'node:crypto'
 
 export const SERVICE = 'rave-sangkart'
-export const URL_BASE = process.env.RAVE_SYNC_URL ?? 'https://vibsa.vercel.app'
+export const URL_BASE = process.env.RAVE_SYNC_URL ?? 'https://rave-espen.vercel.app'
 
 /** Koblingskoden en enhet får: `rave1.<låsnøkkel>.<id>.<rolle>.<signatur>` (bare tegn som tåler kopiering). */
 export function makeCode(secret, key, id, role = 'd') {

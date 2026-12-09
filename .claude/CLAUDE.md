@@ -142,7 +142,7 @@ app/src/main/java/com/kododake/aabrowser/rave/
 ├── NowPlayingListener.kt  # Varseltilgang for å lese hva som spilles
 └── party/                 # Analyselogg, FFT-opptak, rettelser per sang (se .claude/docs/party-analyse.md)
 tools/party-analyse/       # Mac: henter loggene fra telefonen + HTML-rapport (data i Bilnett-AA-assets, aldri i git)
-web/                       # Rave-nettsiden (Vite/React, https://vibsa.vercel.app; gamle rave-espen.vercel.app virker fortsatt); motoren i web/src/core/generated
+web/                       # Rave-nettsiden (Vite/React, https://rave-espen.vercel.app); motoren i web/src/core/generated
 ```
 
 **Endrer du noe i `rave-core/src/commonMain` eller `jsMain`** (terskler, analyse, motor): kjør

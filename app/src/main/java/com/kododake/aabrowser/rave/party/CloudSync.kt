@@ -13,7 +13,7 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * Deler sangkartene med Espens andre enheter (Mac, nettsiden) gjennom https://vibsa.vercel.app/api/sangkart (2026-12-07).
+ * Deler sangkartene med Espens andre enheter (Mac, nettsiden) gjennom https://rave-espen.vercel.app/api/sangkart (2026-12-07).
  * Notatboka låses her før den sendes ([SongBox]); serveren ser aldri sangene. Flettingen er kjernens ([SongRecords.sync]) med
  * SERVERENS klokke. Koblingskoden legges i `no_backup/rave-sync.txt` av Mac-en (kobling.mjs telefon), utenfor Googles skykopi,
  * eller av [KobleActivity] fra en lenke (plan B): da står serverens adresse på linje 2 (`https://…`). Uten den: Espens server.
@@ -269,7 +269,7 @@ internal class CloudSync(
     internal fun flush() { worker.submit { }.get() }
 
     internal companion object {
-        const val HOME = "https://vibsa.vercel.app"
+        const val HOME = "https://rave-espen.vercel.app"
         const val URL = "$HOME/api/sangkart"
         /** Bare https og et vanlig vertsnavn (ingen sti, ingen innlogging i adressen). */
         val SERVER = Regex("""https://([a-z0-9-]+\.)+[a-z]{2,}""")
