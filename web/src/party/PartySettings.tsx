@@ -10,9 +10,13 @@ import type { WebPartyEngine } from '../core/generated/rave-core.mjs'
 export function usePartyFx(engine: WebPartyEngine, values: Record<string, number>, onChange: (values: Record<string, number>) => void) {
   useEffect(() => {
     if (currentLevel(engine, values) === null) {
-      const old = engine.partyLevelKeys.find(level => engine.partyFxKeys.every(key =>
-        Math.abs((values[key] ?? engine.partyLevelFirstValue('middels', key)) - engine.partyLevelFirstValue(level, key)) < 1e-3))
-      if (old) { onChange(levelValues(engine, old)); return }
+      // En manglende nøkkel betydde standarden da (= Middels i den utgaven).
+      for (let gen = 0; gen < engine.partyLevelOldGenerations; gen++) {
+        const was = (level: string, key: string) => engine.partyLevelOldValue(gen, level, key)
+        const old = engine.partyLevelKeys.find(level => !Number.isNaN(was(level, engine.partyFxKeys[0])) &&
+          engine.partyFxKeys.every(key => Math.abs((values[key] ?? was('middels', key)) - was(level, key)) < 1e-3))
+        if (old) { onChange(levelValues(engine, old)); return }
+      }
     }
     for (const key of engine.partyFxKeys) engine.setPartyFx(key, values[key] ?? engine.partyFxDefault(key))
   }, [engine, values])

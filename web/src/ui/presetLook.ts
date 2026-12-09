@@ -42,7 +42,7 @@ export function cleanLook(raw: unknown): Look | undefined {
 }
 
 /** rave-core PartyFx.default (= Party-nivå Middels). Endres de der, må de endres her. */
-const PARTY_FX_DEFAULTS: Record<string, number> = { bolger_styrke: 0, risting: .3, strobe: 0, blink: .3, aura_utslag: .7 }
+const PARTY_FX_DEFAULTS: Record<string, number> = { bolger_styrke: 0, risting: .1, strobe: 0, blink: .1, aura_utslag: .6 }
 const PARTY_FX_DEFAULT = (key: string) => PARTY_FX_DEFAULTS[key] ?? 1
 
 export function lookFromSettings(s: Settings): Look {

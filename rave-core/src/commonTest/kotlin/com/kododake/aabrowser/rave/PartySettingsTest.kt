@@ -10,9 +10,9 @@ class PartySettingsTest {
     fun defaultsGiveTheSameNumbersAsBefore() {
         val s = PartySettings()
         assertTrue(s.isDefault)
-        // Standard = Party-nivå Middels. Skrudd ned 2026-12-09 («alt er for mye»): risting .3, ingen strobe, blink .3, aura .7.
+        // Standard = Party-nivå Middels. Skrudd ned 2026-12-09 («alt er for mye»): risting .1, ingen strobe, blink .1, aura .6 (etter «Lav kan være Middels»).
         PartyFx.entries.forEach { assertEquals(PartyLevel.MEDIUM.value(it), s[it], .001f, it.name) }
-        val expected = mapOf(PartyFx.WAVE_STRENGTH to 0f, PartyFx.SHAKE to .3f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .3f, PartyFx.AURA_SIZE to .7f)
+        val expected = mapOf(PartyFx.WAVE_STRENGTH to 0f, PartyFx.SHAKE to .1f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .1f, PartyFx.AURA_SIZE to .6f)
         PartyFx.entries.forEach { assertEquals(expected[it] ?: 1f, it.default, .001f, it.name) }
         s[PartyFx.SHAKE] = 1f; s[PartyFx.STROBE] = 1f; s[PartyFx.FLASHES] = 1f
         assertEquals(0f, s.waveAlpha)
@@ -94,9 +94,9 @@ class PartySettingsTest {
 
     @Test fun oldStrongerLevelsAreUpgradedToTheMilderOnes() {
         PartyLevel.entries.forEach { l ->
-            assertEquals(l, PartyLevel.upgrade { PartyLevel.firstValue(l, it) })
+            assertEquals(l, PartyLevel.upgrade { PartyLevel.oldValue(0, l, it) })
             assertEquals(null, PartyLevel.upgrade { l.value(it) })
-            PartyFx.entries.forEach { fx -> assertTrue(l.value(fx) <= PartyLevel.firstValue(l, fx) + 1e-6f, "${l.key} ${fx.key} er mildere") }
+            PartyFx.entries.forEach { fx -> assertTrue(l.value(fx) <= PartyLevel.oldValue(0, l, fx) + 1e-6f, "${l.key} ${fx.key} er mildere") }
         }
     }
 
@@ -106,7 +106,7 @@ class PartySettingsTest {
         PartyLevel.entries.forEach { l -> PartyFx.entries.forEach { s[it] = l.value(it) }; assertEquals(l.strength, s.strength) }
         s[PartyFx.SHAKE] = .77f
         assertEquals(PartyLevel.MEDIUM.strength, s.strength)
-        assertTrue(PartyLevel.LOW.strength < PartyLevel.MEDIUM.strength && PartyLevel.MEDIUM.strength < PartyLevel.HIGH.strength)
+        assertTrue(PartyLevel.LOW.strength <= PartyLevel.MEDIUM.strength && PartyLevel.MEDIUM.strength < PartyLevel.HIGH.strength)
         assertTrue(PartyLevel.HIGH.strength < .5f, "Høy under den gamle faste styrken")
         assertTrue(PartyLevel.LOW.motion < PartyLevel.MEDIUM.motion / 2f && PartyLevel.HIGH.motion < 1f)
         // Auraens tak: tydelig lavere for hvert steg ned.
@@ -116,5 +116,12 @@ class PartySettingsTest {
         assertTrue(PartyLevel.LOW.floor > PartyLevel.MEDIUM.floor && PartyLevel.MEDIUM.floor > PartyLevel.HIGH.floor)
         assertEquals(0f, PartyLevel.HIGH.floor)
         assertTrue(maxVolumeBoost(1f) <= 1.15f + 1e-6f)
+    }
+
+    @Test fun theMiddleFromBeforeBecomesTheNewMiddleAndTheOldLowIsTheNewMiddle() {
+        assertEquals(PartyLevel.MEDIUM, PartyLevel.upgrade { PartyLevel.oldValue(1, PartyLevel.MEDIUM, it) })
+        val oldLow = mapOf(PartyFx.SHAKE to .1f, PartyFx.FLASHES to .1f, PartyFx.AURA_SIZE to .6f)
+        assertEquals(PartyLevel.MEDIUM, PartyLevel.matching { oldLow[it] ?: if (it == PartyFx.WAVE_STRENGTH || it == PartyFx.STROBE) 0f else 1f })
+        assertTrue(PartyLevel.oldValue(1, PartyLevel.LOW, PartyFx.SHAKE).isNaN())
     }
 }

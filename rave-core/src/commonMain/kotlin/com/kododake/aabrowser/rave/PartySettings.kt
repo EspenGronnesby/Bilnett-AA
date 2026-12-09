@@ -23,13 +23,13 @@ enum class PartyFx(val key: String, val min: Float, val max: Float, val log: Boo
     /** Hvor ofte det kan komme en ny bølge: minste avstand er [RIPPLE_MIN_GAP_MS] delt på dette (0,5 = dobbelt så lenge). */
     WAVE_OFTEN("bolger_ofte", .5f, 2f, true),
     /** Risting: ganger dyttet og vridningen. 0 = ingen risting. */
-    SHAKE("risting", 0f, 2f, false, default = .3f),
+    SHAKE("risting", 0f, 2f, false, default = .1f),
     /** Strobe: ganger styrken. 0 = av (og bruker da ikke av blinkbudsjettet). */
     STROBE("strobe", 0f, 2f, false, default = 0f),
     /** Hvite blink (heavy-blink og drop-treffet): ganger styrken. 0 = av (bruker da ikke av blinkbudsjettet). */
-    FLASHES("blink", 0f, 2f, false, default = .3f),
+    FLASHES("blink", 0f, 2f, false, default = .1f),
     /** Auraens utslag (2026-11-26): ganges med bulenes størrelse, også bunnen ([OrbGeometry.auraSize]). */
-    AURA_SIZE("aura_utslag", .5f, AURA_SIZE_REACH_MAX, false, default = .7f),
+    AURA_SIZE("aura_utslag", .5f, AURA_SIZE_REACH_MAX, false, default = .6f),
     /** Auraens skarphet: 0 = myk og tåkete med mye glød, 2 = klar og spiss med lite tåke ([auraSharp]). */
     AURA_SHARP("aura_skarphet", 0f, 2f, false);
 
@@ -82,8 +82,9 @@ enum class PartyLevel(
     val floor: Float,
     private val values: Map<PartyFx, Float>,
 ) {
-    LOW("lav", "Lav", 0f, .15f, .35f, .35f, mapOf(PartyFx.SHAKE to .1f, PartyFx.FLASHES to .1f, PartyFx.AURA_SIZE to .6f)),
-    MEDIUM("middels", "Middels", .2f, .5f, .55f, .15f, emptyMap()),
+    // Espen 2026-12-09 (etter 3c57cbc): «Lav kan være Middels nå» → Middels = den Lav, ny Lav enda roligere.
+    LOW("lav", "Lav", 0f, .05f, .2f, .5f, mapOf(PartyFx.SHAKE to 0f, PartyFx.FLASHES to 0f, PartyFx.AURA_SIZE to .5f)),
+    MEDIUM("middels", "Middels", 0f, .15f, .35f, .35f, emptyMap()),
     HIGH("hoy", "Høy", .4f, .88f, 1f, 0f, mapOf(PartyFx.WAVE_STRENGTH to .4f, PartyFx.SHAKE to .5f, PartyFx.STROBE to .3f, PartyFx.FLASHES to .5f,
         PartyFx.AURA_SIZE to .85f));
 
@@ -96,12 +97,16 @@ enum class PartyLevel(
         fun matching(get: (PartyFx) -> Float): PartyLevel? =
             entries.firstOrNull { l -> PartyFx.entries.all { abs(get(it) - l.value(it)) < .001f } }
 
-        /** Tallene nivåene hadde før de ble skrudd ned (2026-12-09), som de står lagret hos Espen og i oppsett. */
-        private val FIRST: Map<PartyLevel, Map<PartyFx, Float>> = mapOf(
+        /**
+         * Tallene nivåene hadde før (eldst først), som de kan stå lagret hos Espen og i oppsett. 0: a94fb23 (før de ble
+         * skrudd ned), 1: 11a2ed8–3c57cbc (Middels; den Lav er nå Middels og passer av seg selv, Høy er uendret).
+         */
+        private val OLD: List<Map<PartyLevel, Map<PartyFx, Float>>> = listOf(mapOf(
             LOW to mapOf(PartyFx.WAVE_STRENGTH to 0f, PartyFx.SHAKE to .5f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .5f, PartyFx.AURA_SIZE to .8f),
             MEDIUM to mapOf(PartyFx.WAVE_STRENGTH to 0f),
             HIGH to mapOf(PartyFx.WAVE_STRENGTH to 1f, PartyFx.WAVE_WIDTH to 1.3f, PartyFx.WAVE_OFTEN to 1.5f, PartyFx.SHAKE to 1.5f,
-                PartyFx.STROBE to 1.6f, PartyFx.FLASHES to 1.4f, PartyFx.AURA_SIZE to 1.3f, PartyFx.AURA_SHARP to 1.2f))
+                PartyFx.STROBE to 1.6f, PartyFx.FLASHES to 1.4f, PartyFx.AURA_SIZE to 1.3f, PartyFx.AURA_SHARP to 1.2f)),
+            mapOf(MEDIUM to mapOf(PartyFx.WAVE_STRENGTH to 0f, PartyFx.SHAKE to .3f, PartyFx.STROBE to 0f, PartyFx.FLASHES to .3f, PartyFx.AURA_SIZE to .7f)))
 
         /**
          * Står [get] på et nivå med de gamle tallene, gir den nivået (så det kan settes på nytt med de nye tallene).
@@ -109,10 +114,16 @@ enum class PartyLevel(
          */
         fun upgrade(get: (PartyFx) -> Float): PartyLevel? {
             if (matching(get) != null) return null
-            return entries.firstOrNull { l -> PartyFx.entries.all { abs(get(it) - (FIRST.getValue(l)[it] ?: 1f)) < .001f } }
+            for (gen in OLD.indices) entries.firstOrNull { l ->
+                OLD[gen].containsKey(l) && PartyFx.entries.all { abs(get(it) - oldValue(gen, l, it)) < .001f }
+            }?.let { return it }
+            return null
         }
-        /** Det gamle tallet nivået [level] hadde for [fx] (til nettsiden). */
-        fun firstValue(level: PartyLevel, fx: PartyFx): Float = FIRST.getValue(level)[fx] ?: 1f
+        /** Hvor mange gamle utgaver av tallene det finnes ([oldValue]). */
+        val oldGenerations: Int get() = OLD.size
+        /** Tallet nivået [level] hadde for [fx] i utgave [gen]; NaN når nivået ikke fantes / ikke er endret der. */
+        fun oldValue(gen: Int, level: PartyLevel, fx: PartyFx): Float =
+            OLD.getOrNull(gen)?.get(level)?.let { it[fx] ?: 1f } ?: Float.NaN
     }
 }
 

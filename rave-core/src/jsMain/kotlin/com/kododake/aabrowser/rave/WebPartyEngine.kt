@@ -141,9 +141,11 @@ class WebPartyEngine(fftSize: Int = 2048) {
     /** Tallet nivået [level] gir effekten [key]. */
     fun partyLevelValue(level: String, key: String): Float =
         PartyFx.of(key)?.let { fx -> PartyLevel.of(level)?.value(fx) ?: fx.default } ?: 1f
-    /** Tallet nivået hadde før det ble skrudd ned (2026-12-09), så lagrede gamle nivåer kan oppgraderes. */
-    fun partyLevelFirstValue(level: String, key: String): Float =
-        PartyFx.of(key)?.let { fx -> PartyLevel.of(level)?.let { PartyLevel.firstValue(it, fx) } } ?: 1f
+    /** Gamle utgaver av nivå-tallene (rave-core PartyLevel.oldValue), så lagrede gamle nivåer kan oppgraderes. */
+    val partyLevelOldGenerations: Int get() = PartyLevel.oldGenerations
+    /** NaN når nivået ikke fantes i den utgaven. */
+    fun partyLevelOldValue(gen: Int, level: String, key: String): Float =
+        PartyFx.of(key)?.let { fx -> PartyLevel.of(level)?.let { PartyLevel.oldValue(gen, it, fx) } } ?: Float.NaN
     fun resetPartyFx() = fx.reset()
     /** Glidebryterens plass 0..1 → verdi (midten = 1), og motsatt. */
     fun partyFxFromSlider(key: String, position: Float): Float = PartyFx.of(key)?.fromSlider(position) ?: 1f
