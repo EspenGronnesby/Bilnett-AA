@@ -61,7 +61,8 @@ async function openStream(kind: PartySource): Promise<MediaStream> {
   if (kind === 'mic') return navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO })
   // Chrome needs video in the request; the picture is thrown away right after.
   const options = {
-    video: true,
+    // PC sound: open the dialog on «Hele skjermen» (Windows only shares system sound with the whole screen).
+    video: kind === 'system' ? { displaySurface: 'monitor' } : true,
     audio: RAW_AUDIO,
     systemAudio: 'include',
     ...(kind === 'tab' ? { preferCurrentTab: true, selfBrowserSurface: 'include' } : { selfBrowserSurface: 'exclude' }),

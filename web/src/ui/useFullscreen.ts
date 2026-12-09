@@ -34,15 +34,17 @@ export function useFullscreen(auto = false): [boolean, () => void] {
     if (!auto || autoDone || document.fullscreenElement) return
     const go = (e: Event) => {
       // Not when the click is on a button or the key is F: those handle full screen themselves.
-      if (e instanceof KeyboardEvent && (e.key.toLowerCase() === 'f' || e.key === 'Escape')) return
+      // Shift, Tab, F-keys etc. don't count as a click for the browser: wait for a real key.
+      if (e instanceof KeyboardEvent && (e.key.toLowerCase() === 'f' || (e.key.length > 1 && e.key !== 'Enter'))) return
       if (e.target instanceof Element && e.target.closest('[data-fullscreen], [data-audio-choice]')) return
       autoDone = true
       remove()
       if (!document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(e => window.dispatchEvent(new CustomEvent('rave-fullscreen-error', { detail: String(e) })))
     }
-    const remove = () => { window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true) }
-    window.addEventListener('pointerdown', go, true)
-    window.addEventListener('keydown', go, true)
+    // On document, so Party's automatic sound sharing (on window) asks first: full screen uses up the click.
+    const remove = () => { document.removeEventListener('pointerdown', go, true); document.removeEventListener('keydown', go, true) }
+    document.addEventListener('pointerdown', go, true)
+    document.addEventListener('keydown', go, true)
     return remove
   }, [auto])
 

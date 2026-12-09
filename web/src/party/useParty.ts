@@ -52,6 +52,8 @@ interface Options {
 }
 
 let shared: WebPartyEngine | null = null
+/** The sound has been connected (or the automatic attempt made) this visit. */
+let autoListenDone = false
 const engineOnce = () => (shared ??= new WebPartyEngine(2048))
 
 function explain(e: unknown, kind: PartySource): string {
@@ -141,6 +143,31 @@ export function useParty(o: Options): Party {
 
   // Party switched off elsewhere (another tab, settings): let go of the sound.
   useEffect(() => { if (!o.enabled) stopListening() }, [o.enabled, stopListening])
+
+  // Party was on when the page opened: the browser only lets a page share sound after a click or a
+  // key, so the first click or key anywhere opens the sharing dialog (once per visit: a cancelled
+  // dialog or a sharing that was stopped is not asked again until the page is opened again).
+  const armed = o.enabled && !o.demoSound && !listening && !connecting && !autoListenDone
+  useEffect(() => {
+    if (listening) autoListenDone = true
+  }, [listening])
+  useEffect(() => {
+    if (!armed) return
+    const go = (e: Event) => {
+      // Keys: letters, digits, Enter and space (not Shift, Tab, Esc, F-keys or shortcuts with Ctrl/Alt).
+      if (e instanceof KeyboardEvent && ((e.key.length > 1 && e.key !== 'Enter') || e.repeat || e.ctrlKey || e.metaKey || e.altKey)) return
+      // Same clicks as the automatic full screen, so one click does both; plus text fields and the settings.
+      if (e.target instanceof Element && e.target.closest('[data-audio-choice], [role=dialog], input:not([type=range]), select, textarea')) return
+      autoListenDone = true
+      remove()
+      listenTo(live.current.source)
+    }
+    // On window (capture): runs before the automatic full screen (on document), which uses up the click.
+    const remove = () => { window.removeEventListener('pointerdown', go, true); window.removeEventListener('keydown', go, true) }
+    window.addEventListener('pointerdown', go, true)
+    window.addEventListener('keydown', go, true)
+    return remove
+  }, [armed, listenTo])
   useEffect(() => () => { listening?.stop() }, [listening])
 
   // New song: fresh analysis, then what Apple says about the genre (as the app's updateMeta).
