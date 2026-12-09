@@ -18,6 +18,7 @@ import { LydTest } from './party/LydTest'
 import { SettingsSheet } from './ui/Settings'
 import { useFullscreen } from './ui/useFullscreen'
 import { useIdle } from './ui/useIdle'
+import { useTripleTap } from './ui/useTripleTap'
 import { useWakeLock } from './ui/useWakeLock'
 import { useReducedMotion } from './ui/useReducedMotion'
 import { useShortcut } from './ui/useShortcut'
@@ -167,6 +168,8 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   useWakeLock(settings.keepAwake)
   // The mouse pointer hides after 3 s still; the buttons only show over their own area.
   const idle = useIdle(settings.autoHide && !settingsOpen, settings.hideAfter * 1000)
+  // Tre raske trykk viser Tekst/Video-knappene på skjermen, som i bilappen.
+  const [mediaShown] = useTripleTap(!settingsOpen)
   const autoHide = settings.autoHide && !settingsOpen
   const problem = playerProblemText(now)
   const lyrics = useLyrics(track)
@@ -266,6 +269,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
         <pre style={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify({ browser: navigator.userAgent, fullscreen: !!document.fullscreenElement, window: [innerWidth, innerHeight], screen: [screen.width, screen.height], audio: party.listening?.diagnostics(), error: party.error, fullscreenError }, null, 2)}</pre>
       </details>}
       {fullscreenError && <div className="banner" style={{ zIndex: 8, background: '#111', padding: 12 }}>Fullskjerm ble avvist. Prøv F11 i Chrome. <button onClick={() => setFullscreenError('')}>Lukk</button></div>}
+      {mediaShown && !settingsOpen && <div className="media-overlay">{mediaControls}</div>}
       <Zone className="corner-zone">
       <div className="corner-buttons">
       <button className="icon-pill small-icon" aria-label="Innstillinger" title="Innstillinger" onClick={() => setSettingsOpen(true)}>
