@@ -41,8 +41,6 @@ export interface Settings {
   party: boolean
   /** Where Party listens: the PC's sound (screen sharing), this tab, or a microphone. */
   partySource: 'system' | 'tab' | 'mic'
-  /** Vibe slider per genre, as the app's «styrke_<GENRE>»; missing = Auto. */
-  partyStrength: Record<string, number>
   /** Koko the dancing ghost in Party (off by default, as in the app). */
   koko: boolean
   /** Party-innstillinger (lysbølger, risting, strobe, hvite blink) per nøkkel i rave-core; mangler = 1× (som før). */
@@ -90,7 +88,7 @@ const KEY = 'rave.settings'
 export const DEFAULTS: Settings = {
   portraitLayoutVersion: 1, portraitLayout: 'poster', landscapeLayout: 'standard', orientation: 'auto', keepAwake: true, autoHide: true, autoFullscreen: false, volume: 80, player: true,
   showLyrics: true, lyricsStyle: 'scroll', lyricsGlass: true, lyricsOffsets: {}, videoOn: true,
-  party: false, partySource: 'system', partyStrength: {}, partyFx: {}, koko: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, clean: false, clock: false, clockCorner: 'tl', clockSize: 'small', nextCardSize: 1, lyricsStyleByLayout: {},
+  party: false, partySource: 'system', partyFx: {}, koko: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, clean: false, clock: false, clockCorner: 'tl', clockSize: 'small', nextCardSize: 1, lyricsStyleByLayout: {},
 }
 
 function read(): Settings {

@@ -70,7 +70,6 @@ import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AutoMode
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.Visibility
@@ -309,8 +308,6 @@ class RaveActivity : ComponentActivity() {
     /** Genre motion of the whole scene in px (reggae sway, reggaeton bounce) and colour warmth 0..1. */
     private var bounceY by mutableFloatStateOf(0f)
     private var warmth by mutableFloatStateOf(0f)
-    /** The genre whose bar strength is loaded in [vibeAuto]/[vibeManual]. */
-    private var strengthGenre: Genre? = null
     private val flashBudget = FlashBudget()
     /** 0..1: the "breath in" before a drop darkens the scene (festival trick: dark, then hit). */
     private var dip by mutableFloatStateOf(0f)
@@ -409,39 +406,15 @@ class RaveActivity : ComponentActivity() {
     private var genreAnnouncedAt by mutableLongStateOf(0L)
     // Vibe meter (vertical slider): 0 = calm … 1 = full hardstyle/rock. In auto mode the app moves
     // it to fit the music; dragging it takes over until "Auto" is tapped. Remembered between sessions.
-    private var vibeAuto by mutableStateOf(true)
-    private var vibeManual by mutableFloatStateOf(1f)
     /** The slider value actually used right now (glides toward the auto target or the dragged value). */
     private var vibe by mutableFloatStateOf(1f)
     /** 0 = HARD reacts as hardstyle, 1 = as rock (see [GenreDetector.rockness]). */
     private var rockness by mutableFloatStateOf(.1f)
     /**
-     * Where the slider is drawn in auto mode: the auto level times how much is happening in the
-     * song right now (low in intro/breakdown, rising in the build-up, at the top on the drop).
-     * Display only — the effects already follow the song part on their own.
+     * Styrke står fast på Auto (Espen 2026-12-09: Lav / Middels / Høy tar over). Glidebryteren «Nivå» per sjanger
+     * er fjernet; musikkvolumet styrer fortsatt hvor sterkt det blir ([volumeGain]).
      */
-    private var vibeLive by mutableFloatStateOf(1f)
-    /** The bar = strength within the genre playing (null = Auto); remembered per genre. */
-    private fun setVibe(v: Float?) {
-        vibeAuto = v == null
-        vibeManual = v?.coerceIn(0f, 1f) ?: .5f
-        try {
-            val e = getSharedPreferences("rave", MODE_PRIVATE).edit()
-            if (v == null) e.remove("styrke_${genre.name}") else e.putFloat("styrke_${genre.name}", vibeManual)
-            e.apply()
-        } catch (_: Exception) { }
-    }
-
-    /** Loads the bar strength saved for [g] (Auto = none saved). */
-    private fun loadStrength(g: Genre) {
-        strengthGenre = g
-        val saved = try { getSharedPreferences("rave", MODE_PRIVATE).let { if (it.contains("styrke_${g.name}")) it.getFloat("styrke_${g.name}", .5f) else null } }
-            catch (_: Exception) { null }
-        vibeAuto = saved == null; vibeManual = saved ?: .5f
-    }
-
-    /** The bar right now: Auto = as designed (0.5), otherwise what Espen set for this genre. */
-    private val strength: Float get() = if (vibeAuto) .5f else vibeManual
+    private val strength: Float get() = .5f
 
     /** Genre + sub-genre for labels, e.g. «HARDSTYLE · RAW», «EDM · DUBSTEP», «RAP · TRAP». */
     private fun genreLabel(): String = when (genre) {
@@ -981,8 +954,10 @@ class RaveActivity : ComponentActivity() {
             // The bar used to pick a genre (vibe/vibeAuto/genre); now it is strength per genre (styrke_<GENRE>).
             if (prefs.contains("vibe") || prefs.contains("vibeAuto") || prefs.contains("genre"))
                 prefs.edit().remove("vibe").remove("vibeAuto").remove("genre").apply()
+            // Styrke per sjanger (styrke_<GENRE>) er borte (2026-12-09): rydd bort gamle verdier.
+            prefs.all.keys.filter { it.startsWith("styrke_") }.takeIf { it.isNotEmpty() }
+                ?.let { keys -> prefs.edit().apply { keys.forEach { remove(it) } }.apply() }
         } catch (_: Exception) { }
-        vibeAuto = true; vibeManual = .5f
         vibe = 1f
         setContent {
             val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -1543,8 +1518,6 @@ class RaveActivity : ComponentActivity() {
                     rockness = kotlin.math.round(genreDetector.rockness * 100f) / 100f
                     // Auto glides visibly to where the music belongs; a dragged value follows the finger.
                     // The genre decides the internal position (shaping/structure); the bar is strength (below).
-                    // Not while Espen's finger is on the bar (his drag would be overwritten / saved under the new genre).
-                    if (strengthGenre != genre && !draggingBar) loadStrength(genre)
                     val vibeGoal = autoVibeTarget()
                     val glided = vibe + (vibeGoal - vibe) * (1f - kotlin.math.exp(-dt / .6f))
                     vibe = if (abs(vibeGoal - glided) < .002f) vibeGoal else glided
@@ -1631,11 +1604,6 @@ class RaveActivity : ComponentActivity() {
                     // the rest follow how full the music sounds right now.
                     val live = if (!playing) 0f else
                         (sw * pi.coerceAtMost(1f) + (1f - sw) * rawTarget.energy.coerceIn(0f, 1f)).coerceIn(0f, 1f)
-                    // Display: the bar's strength riding the song part (Auto shows the song, not a genre).
-                    val liveGoal = (strength * (.35f + .65f * live)).coerceIn(0f, 1f)
-                    val liveNext = vibeLive + (liveGoal - vibeLive) * (1f - kotlin.math.exp(-dt / .35f))
-                    // Rounded so the slider redraws only when it visibly moves.
-                    vibeLive = kotlin.math.round(liveNext * 200f) / 200f
                     screechShake = hsW * when {
                         songPhase.part == SongPart.DROP && effectsOn -> sub.screech * (if (songPhase.dropKind == DropKind.LAST) 1.3f else 1f)
                         songPhase.part == SongPart.DROP -> .5f * sub.screech
@@ -3127,8 +3095,7 @@ class RaveActivity : ComponentActivity() {
             }
         }
         SettingsSection(null) {
-            NavRow(Icons.Rounded.GraphicEq, "Styrke",
-                if (vibeAuto) "Auto" else "${kotlin.math.round(vibeManual * 100f).toInt()} %") { settingsPage = SettingsPage.EFFECTS }
+            NavRow(Icons.Rounded.GraphicEq, "Synk med bilen", "${if (syncMs > 0) "+" else ""}$syncMs ms") { settingsPage = SettingsPage.EFFECTS }
             SettingsDivider()
             NavRow(Icons.Rounded.Visibility, "Party-visning",
                 listOfNotNull("Analyse".takeIf { showAnalysis }, "Koko".takeIf { showKoko }).joinToString(" · ").ifEmpty { "Av" }) {
@@ -3167,14 +3134,7 @@ class RaveActivity : ComponentActivity() {
 
     @Composable
     private fun SettingsEffects() {
-        SettingsSection("Styrke") {
-            SliderRow("Nivå", { if (vibeAuto) vibeLive else vibeManual },
-                if (vibeAuto) "Auto" else "${kotlin.math.round(vibeManual * 100f).toInt()} %", midMark = false, key = "vibe",
-                onDrag = { dragVibe(it) }, onRelease = { setVibe(vibeManual); draggingBar = false })
-            SettingsDivider()
-            ToggleRow("Auto", vibeAuto, Icons.Rounded.AutoMode) { if (vibeAuto) setVibe(vibeLive) else setVibe(null) }
-        }
-        SettingsSection("Synk med bilen") {
+        SettingsSection(null) {
             StepperRow("Lyset", "${if (syncMs > 0) "+" else ""}$syncMs ms",
                 onMinus = { syncMs = (syncMs - SYNC_STEP_MS).coerceAtLeast(-SYNC_LIMIT_MS); saveSync() },
                 onPlus = { syncMs = (syncMs + SYNC_STEP_MS).coerceAtMost(SYNC_LIMIT_MS); saveSync() })
@@ -3276,73 +3236,6 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Én rad: navn | glidebryter (0..1) | tekst. [midMark] = strek på midten (1× = som før). Sidelengs drag eller
-     * trykk flytter den ([onDrag]); [onRelease] når fingeren slipper (lagre). Loddrett drag ruller panelet.
-     */
-    @Composable
-    private fun SliderRow(label: String, position: () -> Float, text: String, midMark: Boolean, key: Any,
-                          onDrag: (Float) -> Unit, onRelease: () -> Unit) {
-        val cream = Color(0xFFF5F2EC)
-        val trackWidth = 6.u
-        Row(Modifier.fillMaxWidth().height(56.u).padding(start = 16.u, end = 12.u), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontSize = 16.us, color = cream, maxLines = 1, softWrap = false, modifier = Modifier.width(96.u))
-            val thumb = 28.u
-            Box(
-                Modifier.weight(1f).fillMaxHeight().pointerInput(key) {
-                    val thumbPx = thumb.toPx()
-                    fun positionAt(x: Float) = ((x - thumbPx / 2f) / (size.width - thumbPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                    // Sidelengs drag eller trykk = glidebryter; drag opp/ned slipper gjennom, så panelet kan rulles
-                    // (viktig på den lave bilskjermen der radene dekker nesten hele panelet).
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        if (!settingsReady()) return@awaitEachGesture
-                        val slop = viewConfiguration.touchSlop
-                        var dragging = false
-                        var changed = false
-                        try {
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (change.isConsumed) break // panelet ruller
-                                if (!change.pressed) {
-                                    if (!dragging) { onDrag(positionAt(change.position.x)); changed = true }
-                                    break
-                                }
-                                val dx = kotlin.math.abs(change.position.x - down.position.x)
-                                val dy = kotlin.math.abs(change.position.y - down.position.y)
-                                if (!dragging) {
-                                    if (dx > slop && dx > dy) dragging = true
-                                    else if (dy > slop) break // loddrett: la rullingen ta den
-                                }
-                                if (dragging) {
-                                    change.consume()
-                                    onDrag(positionAt(change.position.x)); changed = true
-                                }
-                            }
-                        } finally { if (changed) onRelease() }
-                    }
-                }
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val tp = thumb.toPx(); val tw = trackWidth.toPx()
-                    val left = tp / 2f; val right = size.width - tp / 2f; val cy = size.height / 2f
-                    // Read while drawing: the vibe level moves with the song in Auto without recomposing the panel.
-                    val x = left + position().coerceIn(0f, 1f) * (right - left)
-                    val corner = androidx.compose.ui.geometry.CornerRadius(tw / 2f)
-                    drawRoundRect(Color(0x22FFFFFF), Offset(left - tw / 2f, cy - tw / 2f), Size(right - left + tw, tw), corner)
-                    // Midten (1× = som før): en rolig strek.
-                    val mid = (left + right) / 2f
-                    if (midMark) drawRoundRect(Color(0x66FFFFFF), Offset(mid - 1.dp.toPx(), cy - tw * 1.4f), Size(2.dp.toPx(), tw * 2.8f))
-                    drawRoundRect(ST_ACCENT, Offset(left - tw / 2f, cy - tw / 2f), Size(x - left + tw / 2f, tw), corner)
-                    drawCircle(Color.Black.copy(alpha = .3f), tp / 2f + 2.dp.toPx(), Offset(x, cy))
-                    drawCircle(cream, tp / 2f, Offset(x, cy))
-                }
-            }
-            Text(text, fontSize = 15.us, color = Color(0xB3F5F2EC), maxLines = 1, softWrap = false,
-                textAlign = TextAlign.End, modifier = Modifier.width(52.u))
-        }
-    }
-
     /** Én rad: navn | «Av | På»-pille som i Timetracker. Hele raden er trykkflaten. */
     @Composable
     private fun ToggleRow(label: String, on: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, onClick: () -> Unit) {
@@ -3371,8 +3264,6 @@ class RaveActivity : ComponentActivity() {
     }
 
     /** Dragging takes over from auto; saved when the finger lifts. */
-    private var draggingBar = false
-    private fun dragVibe(v: Float) { draggingBar = true; vibeAuto = false; vibeManual = v.coerceIn(0f, 1f) }
 
     @Composable
     private fun LyricsButton() {
@@ -3970,7 +3861,7 @@ internal enum class RaveMode(val label: String) {
 /** The pages of the settings sheet (main overview and its subpages). */
 internal enum class SettingsPage(val title: String, val parentName: String?) {
     MAIN("Innstillinger", null), VIEW("Visning", "MAIN"), LYRICS("Tekst", "MAIN"), PARTY("Party", "MAIN"),
-    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Styrke", "PARTY"), PARTY_VIEW("Party-visning", "PARTY");
+    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Synk med bilen", "PARTY"), PARTY_VIEW("Party-visning", "PARTY");
     /** One level up (‹ / Back); null = close the sheet. */
     val parent: SettingsPage? get() = parentName?.let { valueOf(it) }
 }

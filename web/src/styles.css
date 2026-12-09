@@ -616,7 +616,6 @@ button.chip:active, .chip.sync button:active { transform: scale(0.97); }
 
 .party-controls { display: grid; justify-items: center; gap: calc(10 * var(--u)); margin-top: calc(6 * var(--u)); }
 .party-controls .vibe { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(10 * var(--u)); }
-.party-controls .vibe input { width: calc(160 * var(--u)); accent-color: var(--fg); }
 /* Small chips (the same size as «Auto»), so cover, buttons and Party fit on a 1080 px tall screen. */
 .party-controls { gap: calc(8 * var(--u)); }
 .party-controls .chip { height: calc(32 * var(--u)); padding: 0 calc(12 * var(--u)); font-size: calc(13 * var(--u)); white-space: nowrap; }

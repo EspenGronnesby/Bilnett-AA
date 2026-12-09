@@ -120,14 +120,8 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
         <Toggle label="Koko, det dansende spøkelset i Party" on={settings.koko} onChange={koko => update({ koko })} />
           </div>
           {party.on && <>
-            <h3>Lyd og styrke</h3>
-            <PartyControls party={party} strength={settings.partyStrength[party.engine.genre]} onTrainer={onClose}
-              setStrength={value => {
-                const next = { ...settings.partyStrength }
-                if (value === undefined) delete next[party.engine.genre]; else next[party.engine.genre] = value
-                update({ partyStrength: next })
-                party.engine.setStrength(value ?? null)
-              }} />
+            <h3>Lyd</h3>
+            <PartyControls party={party} onTrainer={onClose} />
           </>}
         </section>}
         {section === 'keys' && <section className="group"><ShortcutList /></section>}

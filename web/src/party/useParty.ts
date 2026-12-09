@@ -39,7 +39,6 @@ interface Options {
   /** 0..1 */
   volume: number
   /** Saved vibe strength for the current genre (undefined = Auto). */
-  strengthFor: (genre: string) => number | undefined
   setEnabled: (on: boolean) => void
   setSource: (kind: PartySource) => void
   /** Demo only: feed a made-up hardstyle track (build-up, then a distorted drop) instead of real sound. */
@@ -207,16 +206,10 @@ export function useParty(o: Options): Party {
     if (!o.enabled) return
     let id = 0
     let last = performance.now()
-    let genre = ''
     const loop = (now: number) => {
       const c = live.current
       const dt = Math.min((now - last) / 1000, 0.1)
       last = now
-      if (engine.genre !== genre) {
-        genre = engine.genre
-        const saved = c.strengthFor(genre)
-        engine.setStrength(saved ?? null)
-      }
       engine.tick(now, dt, c.playing, c.positionMs(), c.track?.durationMs ?? -1, c.volume)
       apprentice.feed(engine, c.positionMs())
       timeline.feed(engine, c.positionMs(), apprentice.p)

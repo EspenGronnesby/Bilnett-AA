@@ -185,7 +185,6 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const party = useParty({
     enabled: settings.party, source: settings.partySource, playing: status === 'playing', track,
     positionMs: now.positionMs, volume: partyVolume,
-    strengthFor: g => settings.partyStrength[g],
     setEnabled: on => updateSettings({ party: on }),
     setSource: kind => updateSettings({ partySource: kind }),
     demoSound: demo,

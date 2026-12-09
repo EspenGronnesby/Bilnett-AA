@@ -242,11 +242,9 @@ export function PartyBanner({ party }: { party: Party }) {
   return text ? <div className="party-banner" key={text}>{text}</div> : null
 }
 
-/** Where Party listens, and the vibe slider (Auto or a fixed strength per genre, as in the app). */
-export function PartyControls({ party, strength, setStrength, onTrainer }: {
+/** Where Party listens. Styrken står fast på Auto (2026-12-09: Lav / Middels / Høy tar over), som i appen. */
+export function PartyControls({ party, onTrainer }: {
   party: Party
-  strength: number | undefined
-  setStrength: (value: number | undefined) => void
   /** «Party-innstillinger» (lysbølger, risting, strobe, hvite blink) er åpne. */
   onTrainer: () => void
 }) {
@@ -256,8 +254,6 @@ export function PartyControls({ party, strength, setStrength, onTrainer }: {
     const id = window.setInterval(() => redraw(n => n + 1), 400)
     return () => clearInterval(id)
   }, [])
-  const e = party.engine
-  const shown = strength ?? e.vibeLive
   // Tilkoblingen vises bare når noe er galt (ikke ved «Mottar lyd» eller pause).
   const status = party.connecting ? 'Kobler til …' : party.listening ? (party.paused ? 'Pause' : party.listening.status()) : 'Ikke tilkoblet'
   const connection = status === 'Mottar lyd' || status === 'Pause' ? '' : status
@@ -268,14 +264,8 @@ export function PartyControls({ party, strength, setStrength, onTrainer }: {
           {(['system', 'tab', 'mic'] as PartySource[]).map(source => <button key={source} className={party.listening?.source === source ? 'chip on' : 'chip'} onClick={() => party.listenTo(source)}>{SOURCE_LABEL[source]}</button>)}
         </div>
       </div>
-      {/* Vibe and (only when something is off) the connection (the name of the shared sound shows on hover). */}
-      <div className="vibe">
-        <button className={strength === undefined ? 'chip small on' : 'chip small'} onClick={() => setStrength(undefined)}>Auto</button>
-        <input type="range" min={0} max={100} step={1} aria-label="Vibe-styrke"
-          value={Math.round(shown * 100)}
-          onChange={ev => setStrength(Number(ev.currentTarget.value) / 100)} />
-        {connection && <span className="chip info" title={party.listening?.label}>{connection}</span>}
-      </div>
+      {/* Only when something is off: the connection (the name of the shared sound shows on hover). */}
+      {connection && <div className="vibe"><span className="chip info" title={party.listening?.label}>{connection}</span></div>}
       {party.error && <p className="notice">{party.error}</p>}
       <AnalysisPanel onTrainer={onTrainer} />
     </div>
