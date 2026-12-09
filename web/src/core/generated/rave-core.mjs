@@ -147,21 +147,21 @@ initMetadataForClass(AbstractCollection, 'AbstractCollection', VOID, VOID, [Coll
 initMetadataForClass(AbstractMutableCollection, 'AbstractMutableCollection', VOID, AbstractCollection, [Collection]);
 initMetadataForClass(IteratorImpl, 'IteratorImpl');
 initMetadataForClass(ListIteratorImpl, 'ListIteratorImpl', VOID, IteratorImpl);
-initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [Collection, KtList]);
+initMetadataForClass(AbstractMutableList, 'AbstractMutableList', VOID, AbstractMutableCollection, [KtList, Collection]);
 initMetadataForInterface(RandomAccess, 'RandomAccess');
 initMetadataForClass(SubList, 'SubList', VOID, AbstractMutableList, [RandomAccess]);
 initMetadataForClass(AbstractMap, 'AbstractMap', VOID, VOID, [KtMap]);
 initMetadataForClass(AbstractMutableMap, 'AbstractMutableMap', VOID, AbstractMap, [KtMap]);
-initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [Collection, KtSet]);
+initMetadataForClass(AbstractMutableSet, 'AbstractMutableSet', VOID, AbstractMutableCollection, [KtSet, Collection]);
 initMetadataForCompanion(Companion_1);
-initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [Collection, KtList, RandomAccess]);
+initMetadataForClass(ArrayList, 'ArrayList', ArrayList_init_$Create$, AbstractMutableList, [KtList, Collection, RandomAccess]);
 initMetadataForClass(HashMap, 'HashMap', HashMap_init_$Create$, AbstractMutableMap, [KtMap]);
-initMetadataForClass(HashMapKeys, 'HashMapKeys', VOID, AbstractMutableSet, [Collection, KtSet]);
-initMetadataForClass(HashMapEntrySetBase, 'HashMapEntrySetBase', VOID, AbstractMutableSet, [Collection, KtSet]);
+initMetadataForClass(HashMapKeys, 'HashMapKeys', VOID, AbstractMutableSet, [KtSet, Collection]);
+initMetadataForClass(HashMapEntrySetBase, 'HashMapEntrySetBase', VOID, AbstractMutableSet, [KtSet, Collection]);
 initMetadataForClass(HashMapEntrySet, 'HashMapEntrySet', VOID, HashMapEntrySetBase);
 initMetadataForClass(HashMapKeysDefault$iterator$1);
 initMetadataForClass(HashMapKeysDefault, 'HashMapKeysDefault', VOID, AbstractMutableSet);
-initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [Collection, KtSet]);
+initMetadataForClass(HashSet, 'HashSet', HashSet_init_$Create$, AbstractMutableSet, [KtSet, Collection]);
 initMetadataForCompanion(Companion_2);
 initMetadataForClass(Itr, 'Itr');
 initMetadataForClass(KeysItr, 'KeysItr', VOID, Itr);
@@ -205,7 +205,7 @@ function containsAllEntries(m) {
 initMetadataForInterface(InternalMap, 'InternalMap');
 initMetadataForClass(InternalHashMap, 'InternalHashMap', InternalHashMap_init_$Create$, VOID, [InternalMap]);
 initMetadataForClass(LinkedHashMap, 'LinkedHashMap', LinkedHashMap_init_$Create$, HashMap, [KtMap]);
-initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [Collection, KtSet]);
+initMetadataForClass(LinkedHashSet, 'LinkedHashSet', LinkedHashSet_init_$Create$, HashSet, [KtSet, Collection]);
 initMetadataForClass(Exception, 'Exception', Exception_init_$Create$, Error);
 initMetadataForClass(RuntimeException, 'RuntimeException', RuntimeException_init_$Create$, Exception);
 initMetadataForClass(UnsupportedOperationException, 'UnsupportedOperationException', UnsupportedOperationException_init_$Create$, RuntimeException);
@@ -6841,6 +6841,24 @@ protoOf(DisplaySpectrum).nb = function (fft, sampleRate) {
      while (inductionVariable < 96);
   this.fb_1 = this.fb_1 + 1 | 0;
 };
+function shakeHit(clockPulse) {
+  var tmp;
+  if (clockPulse == null) {
+    tmp = null;
+  } else {
+    // Inline function 'kotlin.takeIf' call
+    var tmp_0;
+    if (isFinite(clockPulse)) {
+      tmp_0 = clockPulse;
+    } else {
+      tmp_0 = null;
+    }
+    tmp = tmp_0;
+  }
+  var tmp1_safe_receiver = tmp;
+  var tmp2_elvis_lhs = tmp1_safe_receiver == null ? null : coerceIn_0(tmp1_safe_receiver, 0.0, 1.0);
+  return tmp2_elvis_lhs == null ? 0.0 : tmp2_elvis_lhs;
+}
 function BeatClock() {
   this.ob_1 = -1.0;
   this.pb_1 = new Long(0, 0);
@@ -17038,15 +17056,16 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
   this.i12_1 = new HardstyleFrame(tick$blend(mix, this.i12_1.sb_1, target.sb_1), clockOn ? target.tb_1 : tick$blend(mix, this.i12_1.tb_1, target.tb_1), tick$blend(mix, this.i12_1.ub_1, target.ub_1), tick$blend(mix, this.i12_1.vb_1, target.vb_1), clockOn ? target.wb_1 : tick$blend(mix, this.i12_1.wb_1, target.wb_1), tick$blend(mix, this.i12_1.xb_1, target.xb_1), toList(this.j12_1), tick$blend(mix, this.i12_1.zb_1, playing && fresh ? target.zb_1 : 0.0), tick$blend(mix, this.i12_1.ac_1, target.ac_1), tick$blend(mix, this.i12_1.bc_1, target.bc_1), target.cc_1, target.dc_1, target.ec_1, target.fc_1, target.gc_1, tick$blend(mix, this.i12_1.hc_1, target.hc_1), target.ic_1, target.jc_1, target.kc_1, target.lc_1, target.mc_1, VOID, VOID, VOID, VOID, VOID, VOID, tick$blend(mix, this.i12_1.tc_1, target.tc_1), target.uc_1);
   var f = this.i12_1;
   var ramp = loudRamp(volume);
-  var punch = this.dropOn ? this.shakeAmount * f.tb_1 * volumeGain(volume) * f.ac_1 * (5.0 + loudness(volume) * 2.0) * (1.0 + ramp * 0.4) : 0.0;
-  var tremble = this.dropOn ? screechShake * f.hc_1 * 3.5 * volumeGain(volume) * f.tb_1 : 0.0;
-  if (f.tb_1 < 0.3)
+  var hit = shakeHit(clockPulse);
+  var punch = this.dropOn ? this.shakeAmount * hit * volumeGain(volume) * f.ac_1 * (5.0 + loudness(volume) * 2.0) * (1.0 + ramp * 0.4) : 0.0;
+  var tremble = this.dropOn ? screechShake * f.hc_1 * 3.5 * volumeGain(volume) * hit : 0.0;
+  if (hit < 0.3)
     this.q12_1 = 1.0;
-  if (f.tb_1 > 0.55 && this.q12_1 === 1.0) {
+  if (hit > 0.55 && this.q12_1 === 1.0) {
     this.q12_1 = 0.0;
     this.k12_1 = this.f12_1.z8() * 2 * 3.141592653589793;
   }
-  var push = (punch + tremble) * this.b13_1.ts();
+  var push = coerceAtMost_0((punch + tremble) * this.b13_1.ts(), 4.0);
   var big = push > 0.2;
   var tmp_25 = this;
   var tmp_26;
@@ -17068,7 +17087,7 @@ protoOf(WebPartyEngine).tick = function (nowMs, dtS, playing, positionMs, durati
     tmp_28 = 0.0;
   }
   tmp_27.shakeY = tmp_28;
-  this.shakeRotation = big ? f.ac_1 * f.tb_1 * 0.4 * this.b13_1.ts() * (this.k12_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
+  this.shakeRotation = big ? f.ac_1 * hit * 0.4 * this.b13_1.ts() * (this.k12_1 > 3.141592653589793 ? -1.0 : 1.0) : 0.0;
   var split = f.ac_1 * f.tb_1 * this.shakeAmount;
   this.aberration = effectsOn && split > 0.25 ? coerceAtMost_0((split - 0.25) / 0.75, 1.0) * 5.0 : 0.0;
   this.bounceY = -look.f11_1 * 10.0 * strengthMul;

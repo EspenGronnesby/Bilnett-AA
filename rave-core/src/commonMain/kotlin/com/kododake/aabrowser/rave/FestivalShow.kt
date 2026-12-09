@@ -49,6 +49,16 @@ const val SHAKE_PUNCH_LOUD_DP = 2f
 const val SHAKE_ROTATION_DEG = .4f
 /** Risting: ekstra dytt på kick når det skriker (screech), i dp (var 7). */
 const val SHAKE_SCREECH_DP = 3.5f
+/** Risting: aldri lenger enn dette i dp, uansett volum og nivå (Espen 2026-12-09: «noen ganger for mye risting»). */
+const val SHAKE_MAX_DP = 4f
+
+/**
+ * Hvor hardt ristingen slår akkurat nå, 0..1: bare på beaten fra [BeatClock] (1 på slaget, faller på
+ * [BEAT_PULSE_DECAY_MS]). Før drev det rå kick-signalet ristingen, så bass utenfor takten og falske kick ristet
+ * også (Espen 2026-12-09: «for mye risting og utenfor beaten … det er dette som får det til å føles rart»).
+ * Ingen fast takt ennå (starten av sangen, eller takten er mistet) = ingen risting.
+ */
+fun shakeHit(clockPulse: Float?): Float = clockPulse?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
 /** Partikler: antall ved vanlig volum (var 112) og største antall ved fullt volum (var 224). */
 const val PARTICLES_BASE = 60
 const val PARTICLES_MAX = 120

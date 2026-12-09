@@ -619,19 +619,21 @@ class WebPartyEngine(fftSize: Int = 2048) {
         // Roligere (2026-11-20): bare i dropet, bare drevet av heavy, ingen rask skjelving. Hvert tungt
         // kick gir ett mykt dytt i en tilfeldig retning som glir tilbake med kicket.
         val ramp = loudRamp(volume)
-        val punch = if (dropOn) shakeAmount * f.kick * volumeGain(volume) *
+        // Bare på beaten (taktklokka), aldri på et rått kick: ingen risting utenfor takten.
+        val hit = shakeHit(clockPulse)
+        val punch = if (dropOn) shakeAmount * hit * volumeGain(volume) *
             f.heavy * (SHAKE_PUNCH_DP + loudness(volume) * SHAKE_PUNCH_LOUD_DP) * (1f + ramp * SHAKE_LOUD_EXTRA) else 0f
         // Skrik (screech) gir litt hardere dytt på kicket, ikke egen skjelving.
-        val tremble = if (dropOn) screechShake * f.screech * SHAKE_SCREECH_DP * volumeGain(volume) * f.kick else 0f
-        if (f.kick < .3f) shakeArmed = 1f
-        if (f.kick > .55f && shakeArmed == 1f) { shakeArmed = 0f; shakeAngle = (random.nextDouble() * 2 * PI).toFloat() }
+        val tremble = if (dropOn) screechShake * f.screech * SHAKE_SCREECH_DP * volumeGain(volume) * hit else 0f
+        if (hit < .3f) shakeArmed = 1f
+        if (hit > .55f && shakeArmed == 1f) { shakeArmed = 0f; shakeAngle = (random.nextDouble() * 2 * PI).toFloat() }
         // Risting-innstillingen ganger dyttet (0 = ingen risting).
-        val push = (punch + tremble) * fx.shake
+        val push = ((punch + tremble) * fx.shake).coerceAtMost(SHAKE_MAX_DP)
         // The app compares with 0.5 px; ~0.2 dp is the same on a typical screen.
         val big = push > .2f
         shakeX = if (big) cos(shakeAngle) * push else 0f
         shakeY = if (big) sin(shakeAngle) * push else 0f
-        shakeRotation = if (big) (f.heavy * f.kick * SHAKE_ROTATION_DEG * fx.shake * if (shakeAngle > PI) -1f else 1f) else 0f
+        shakeRotation = if (big) (f.heavy * hit * SHAKE_ROTATION_DEG * fx.shake * if (shakeAngle > PI) -1f else 1f) else 0f
         val split = f.heavy * f.kick * shakeAmount
         aberration = if (effectsOn && split > .25f) ((split - .25f) / .75f).coerceAtMost(1f) * 5f else 0f
         bounceY = -look.bounceY * GENRE_BOUNCE_DP * strengthMul

@@ -1738,20 +1738,22 @@ class RaveActivity : ComponentActivity() {
                     with(density) {
                         val f = displayedFrame
                         val ramp = loudRamp(volume)
-                        val punch = if (dropOn) partyProfile.shake * f.kick * volumeGain(volume) *
+                        // On the beat only (beat clock), never on a raw kick: no shake off the beat.
+                        val hit = shakeHit(clockPulse)
+                        val punch = if (dropOn) partyProfile.shake * hit * volumeGain(volume) *
                             f.heavy * (SHAKE_PUNCH_DP.dp.toPx() + loudness(volume) * SHAKE_PUNCH_LOUD_DP.dp.toPx()) * (1f + ramp * SHAKE_LOUD_EXTRA) else 0f
-                        val screechPush = if (dropOn) screechShake * f.screech * SHAKE_SCREECH_DP.dp.toPx() * volumeGain(volume) * f.kick else 0f
+                        val screechPush = if (dropOn) screechShake * f.screech * SHAKE_SCREECH_DP.dp.toPx() * volumeGain(volume) * hit else 0f
                         logFrame.shakePx = (punch + screechPush) / density.density   // in dp, comparable between phones (before Espen's «Risting»)
-                        val push = (punch + screechPush) * partyFx.shake
-                        if (f.kick < .3f) shakeDirection[1] = 1f
-                        if (f.kick > .55f && shakeDirection[1] == 1f) {
+                        val push = ((punch + screechPush) * partyFx.shake).coerceAtMost(SHAKE_MAX_DP.dp.toPx())
+                        if (hit < .3f) shakeDirection[1] = 1f
+                        if (hit > .55f && shakeDirection[1] == 1f) {
                             shakeDirection[1] = 0f
                             shakeDirection[0] = (Math.random() * 2 * PI).toFloat()
                         }
                         val big = push > .5f
                         shakeX = if (big) cos(shakeDirection[0]) * push else 0f
                         shakeY = if (big) sin(shakeDirection[0]) * push else 0f
-                        shakeRotation = if (big) (f.heavy * f.kick * SHAKE_ROTATION_DEG * partyFx.shake * if (shakeDirection[0] > PI) -1f else 1f) else 0f
+                        shakeRotation = if (big) (f.heavy * hit * SHAKE_ROTATION_DEG * partyFx.shake * if (shakeDirection[0] > PI) -1f else 1f) else 0f
                         // Genre motion: reggaeton bounces (scaled by the bar), rounded to whole px. No side-to-side sway (Espen 2026-11-18).
                         bounceY = kotlin.math.round(-look.bounceY * GENRE_BOUNCE_DP.dp.toPx() * strengthMul)
                         if (warmth != look.warmth) warmth = look.warmth
