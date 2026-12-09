@@ -46,7 +46,8 @@ const toB64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(
 
 /** Signeringsnøkkelen, eller null når hemmeligheten mangler / er for kort (da virker ingenting). */
 async function hmacKey(): Promise<CryptoKey | null> {
-  const secret = env.RAVE_SYNC_SECRET ?? ''
+  // Mellomrom og linjeskift rundt verdien (fra innliming i Vercel-skjemaet) regnes ikke med; nettleseren trimmer også.
+  const secret = (env.RAVE_SYNC_SECRET ?? '').trim()
   if (secret.length < 32) return null
   return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
 }

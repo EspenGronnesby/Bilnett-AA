@@ -53,7 +53,7 @@ Knappen lager en kopi av koden i din GitHub. Kopien oppdateres ikke av seg selv 
    din og sendes ingen steder). Ta vare på den.
 3. **Trykk knappen** og fyll inn de to verdiene:
 
-   [![Deploy med Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FEspenGronnesby%2FBilnett-AA&root-directory=web&project-name=rave&env=VITE_SPOTIFY_CLIENT_ID,RAVE_SYNC_SECRET&envDescription=VITE_SPOTIFY_CLIENT_ID%20%3D%20Client%20ID%20fra%20Spotify.%20RAVE_SYNC_SECRET%20%3D%20hemmeligheten%20fra%20steg%202.&envLink=https%3A%2F%2Fgithub.com%2FEspenGronnesby%2FBilnett-AA%23lag-din-egen-rave-nettsiden&stores=%5B%7B%22type%22%3A%22blob%22%7D%5D)
+   [![Deploy med Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FEspenGronnesby%2FBilnett-AA&root-directory=web&project-name=rave&repository-name=rave&env=VITE_SPOTIFY_CLIENT_ID,RAVE_SYNC_SECRET&envDescription=VITE_SPOTIFY_CLIENT_ID%20%3D%20Client%20ID%20fra%20Spotify.%20RAVE_SYNC_SECRET%20%3D%20hemmeligheten%20fra%20steg%202.&envLink=https%3A%2F%2Fgithub.com%2FEspenGronnesby%2FBilnett-AA%23lag-din-egen-rave-nettsiden&stores=%5B%7B%22type%22%3A%22blob%22%7D%5D)
 
    - `VITE_SPOTIFY_CLIENT_ID`: Client ID fra steg 1.
    - `RAVE_SYNC_SECRET`: hemmeligheten fra steg 2.
