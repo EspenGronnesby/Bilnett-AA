@@ -121,4 +121,28 @@ class CloudSyncTest {
         assertEquals("nyere", a.sync.problem); assertEquals(0, server.puts)
         assertEquals(listOf(40_000L), a.drop("Sang en"))
     }
+
+    @Test fun connectionFileWithServerLineAndWithout() {
+        val dir = kotlin.io.path.createTempDirectory("conn").toFile().also { it.deleteOnExit() }
+        assertNull(CloudSync.readConnection(dir))
+        val code = "rave1.$key.enhet-abc123.d.${"A".repeat(43)}"
+        File(dir, "rave-sync.txt").writeText(code)                                     // fra kobling.mjs telefon: bare koden
+        assertEquals(code to CloudSync.HOME, CloudSync.readConnection(dir))
+        CloudSync.writeConnection(dir, code, "https://min-rave.vercel.app")           // fra en lenke: koden + serveren
+        assertEquals(code to "https://min-rave.vercel.app", CloudSync.readConnection(dir))
+        assertFalse(File(dir, "rave-sync.tmp").exists())
+        for (bad in listOf("http://min-rave.vercel.app", "https://min-rave.vercel.app/sti", "https://bruker@x.app", "https://localhost")) {
+            File(dir, "rave-sync.txt").writeText("$code\n$bad\n")
+            assertNull(bad, CloudSync.readConnection(dir))
+        }
+    }
+
+    @Test fun syncUsesTheServerFromTheCodeFile() {
+        val server = FakeServer { clock }
+        val phone = Phone("telefon", server, connected = false)
+        CloudSync.writeConnection(phone.noBackup, "rave1.$key.telefon.d.${"A".repeat(43)}", "https://min-rave.vercel.app")
+        phone.approve("Sang", 60_000)
+        phone.round()
+        assertEquals(1, server.puts)
+    }
 }

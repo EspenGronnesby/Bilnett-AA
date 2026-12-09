@@ -909,3 +909,10 @@ label.tr-link:focus-within { color: var(--fg); }
   min(calc(100dvh * var(--split)), calc(100dvh - var(--party-below) - var(--party-cover-size) / 2))) }
 .screen[data-custom] .stage.tall[data-layout=party] .cover { --cover-max:var(--party-cover-size) }
 .preset-note { margin:calc(8 * var(--u)) calc(16 * var(--u)) 0; font-size:.9em; line-height:1.4 }
+
+/* Deling med lenke (plan B): QR for en ny enhet, og siden som vises når noen åpner en lenke. */
+.row.invite { justify-content: center; padding-block: calc(16 * var(--u)); }
+.qr { width: calc(200 * var(--u)); height: calc(200 * var(--u)); border-radius: calc(8 * var(--u)); }
+.secret { font: calc(13 * var(--u)) / 1.4 ui-monospace, 'SF Mono', Menlo, monospace; overflow-wrap: anywhere; user-select: all; }
+.scrim.landing { position: fixed; z-index: 30; }
+a.row { text-decoration: none; }

@@ -7,7 +7,8 @@ import { getDevices, getMe, transfer, type DeviceInfo, type Me } from '../spotif
 import { logout } from '../spotify/auth'
 import type { NowPlaying } from '../spotify/nowPlaying'
 import { ShortcutList } from './Shortcuts'
-import { cloudSync, type SyncView } from '../party/cloudSync'
+import { cloudSync, type SyncDevice, type SyncView } from '../party/cloudSync'
+import { Qr } from './Qr'
 import { DEFAULTS, LYRICS_STYLES, LANDSCAPE_LAYOUTS, PORTRAIT_LAYOUTS, type Settings as SettingsData } from '../settings'
 
 // Settings sheet, as in Timetracker: a short overview (icon, title, current value, ›). A row swaps the
@@ -173,33 +174,145 @@ function useSyncView(): SyncView {
 const syncLabel = (v: SyncView) => (v.kind === 'off' ? 'Av' : v.kind === 'ok' ? 'Delt' : 'Stoppet')
 const clock = (t: number) => new Date(t).toLocaleTimeString('nb-NO', { hour: '2-digit', minute: '2-digit' })
 
-/** Sangkartene delt med telefonen og Mac-en. Koden lages på Mac-en (kobling.mjs ny) og limes inn her én gang. */
+/**
+ * Sangkartene delt med de andre enhetene. To veier inn: koblingskode fra Mac-en (kobling.mjs ny) eller lenke fra en annen enhet,
+ * eller «Start deling» på en egen Rave (hemmeligheten fra Deploy-skjemaet). Den som startet, legger til og stenger enheter.
+ */
 function Sync() {
   const v = useSyncView()
   const [code, setCode] = useState('')
-  const [wrong, setWrong] = useState(false)
-  if (v.kind === 'off') return (
-    <section className="group">
-      <div className="card">
-        <form className="row sync-row" onSubmit={async e => { e.preventDefault(); setWrong(!(await cloudSync.connect(code))) }}>
-          <input className="grow sync-code" value={code} onChange={e => { setCode(e.target.value); setWrong(false) }}
-            placeholder="Koblingskode fra Mac-en" aria-label="Koblingskode" autoComplete="off" spellCheck={false} />
-          <button className="text-button" disabled={!code.trim()}>Koble til</button>
-        </form>
-      </div>
-      {wrong && <p className="group-hint">Koden stemmer ikke. Lag en ny på Mac-en og lim inn hele.</p>}
-    </section>
+  const [msg, setMsg] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
+  const [secret, setSecret] = useState('')
+  const [busy, setBusy] = useState(false)
+  if (v.kind === 'off') {
+    const connect = async () => {
+      setBusy(true)
+      const link = code.indexOf('#koble=')
+      if (link >= 0) {
+        const r = await cloudSync.join(code.slice(link + '#koble='.length))
+        setMsg(r === 'ok' ? null : r === 'brukt' ? 'Lenken er brukt eller utløpt. Lag en ny.' : r === 'feil' ? 'Lenken hører ikke til denne Rave-siden.' : 'Fikk ikke kontakt. Prøv igjen.')
+      } else setMsg((await cloudSync.connect(code)) ? null : 'Koden stemmer ikke. Lim inn hele.')
+      setBusy(false)
+    }
+    const start = async () => {
+      setBusy(true)
+      const r = await cloudSync.startOwn(secret)
+      setMsg(r === 'ok' ? null : r === 'feil' ? 'Hemmeligheten stemmer ikke, eller den mangler i Vercel.' : r === 'startet' ? 'Delingen er startet fra før. Koble til med en lenke fra den enheten.' : 'Fikk ikke kontakt. Prøv igjen.')
+      if (r === 'ok') setSecret('')
+      setBusy(false)
+    }
+    return (
+      <section className="group">
+        <div className="card">
+          <form className="row sync-row" onSubmit={e => { e.preventDefault(); void connect() }}>
+            <input className="grow sync-code" value={code} onChange={e => { setCode(e.target.value); setMsg(null) }}
+              placeholder="Koblingskode eller lenke" aria-label="Koblingskode eller lenke" autoComplete="off" spellCheck={false} />
+            <button className="text-button" disabled={!code.trim() || busy}>Koble til</button>
+          </form>
+          <div className="divider" />
+          {!starting ? <button className="row choice" onClick={() => { setStarting(true); setMsg(null) }}>Start deling på denne Rave</button> : (
+            <form className="row sync-row" onSubmit={e => { e.preventDefault(); void start() }}>
+              <input className="grow sync-code" type="password" value={secret} onChange={e => { setSecret(e.target.value); setMsg(null) }}
+                placeholder="RAVE_SYNC_SECRET" aria-label="Hemmeligheten fra Vercel" autoComplete="off" spellCheck={false} autoFocus />
+              <button className="text-button" disabled={!secret.trim() || busy}>Start</button>
+            </form>
+          )}
+        </div>
+        {msg && <p className="group-hint">{msg}</p>}
+      </section>
+    )
+  }
+  return (
+    <>
+      <section className="group">
+        <div className="card">
+          <div className="row">
+            <span className="grow">{v.kind === 'ok' ? 'Sangkartene deles' : v.message}</span>
+            {v.kind === 'ok' && v.at && <span className="nav-value">{clock(v.at)}</span>}
+          </div>
+          <div className="divider" />
+          {cloudSync.isAdmin() && <><CopyRow label="Kopier administratorkode" text={() => cloudSync.code() ?? ''} /><div className="divider" /></>}
+          <Disconnect />
+        </div>
+        {cloudSync.isAdmin() && <p className="group-hint">Ta vare på administratorkoden i en passordbehandler. Lim den inn under Deling for å styre delingen fra en annen nettleser.</p>}
+      </section>
+      {cloudSync.isAdmin() && <SyncDevices />}
+    </>
+  )
+}
+
+function CopyRow({ label, text }: { label: string; text: () => string }) {
+  const [copied, setCopied] = useState(false)
+  return <button className="row choice" onClick={() => { void navigator.clipboard.writeText(text()); setCopied(true) }}>{copied ? 'Kopiert' : label}</button>
+}
+
+/** Den som styrer delingen, må bekrefte: uten administratorkoden kan ingen legge til eller stenge enheter mer. */
+function Disconnect() {
+  const [asking, setAsking] = useState(false)
+  if (!asking || !cloudSync.isAdmin()) return (
+    <button className="row choice" onClick={() => (cloudSync.isAdmin() ? setAsking(true) : cloudSync.disconnect())}>Koble fra denne nettleseren</button>
   )
   return (
+    <div className="row confirm">
+      <span className="grow">Kopierte du administratorkoden?</span>
+      <button className="text-button" onClick={() => setAsking(false)}>Avbryt</button>
+      <button className="text-button danger" onClick={() => cloudSync.disconnect()}>Koble fra</button>
+    </div>
+  )
+}
+
+/** Administrator: lenke/QR for en ny enhet, og enhetene med «Steng». */
+function SyncDevices() {
+  const [invite, setInvite] = useState<{ link: string; exp: number } | null>(null)
+  const [devices, setDevices] = useState<SyncDevice[] | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
+  const refresh = () => { void cloudSync.devices().then(setDevices) }
+  useEffect(refresh, [])
+  // Lenken er brukt eller utløpt etter 15 min: ta den bort og se om en ny enhet har kommet til.
+  useEffect(() => {
+    if (!invite) return
+    const t = window.setTimeout(() => { setInvite(null); refresh() }, Math.max(0, invite.exp - Date.now()))
+    return () => window.clearTimeout(t)
+  }, [invite])
+  const add = async () => {
+    setMsg(null); setCopied(false)
+    const r = await cloudSync.invite()
+    if (r) setInvite(r); else setMsg('Fikk ikke laget lenke. Prøv igjen.')
+  }
+  const toggle = async (d: SyncDevice) => {
+    if (await cloudSync.setClosed(d.id, !d.closed)) refresh(); else setMsg('Fikk ikke kontakt. Prøv igjen.')
+  }
+  return (
     <section className="group">
+      <h3>Enheter</h3>
       <div className="card">
-        <div className="row">
-          <span className="grow">{v.kind === 'ok' ? 'Sangkartene deles' : v.message}</span>
-          {v.kind === 'ok' && v.at && <span className="nav-value">{clock(v.at)}</span>}
-        </div>
-        <div className="divider" />
-        <button className="row choice" onClick={() => cloudSync.disconnect()}>Koble fra denne nettleseren</button>
+        {!invite ? <button className="row choice" onClick={add}>Legg til enhet</button> : (
+          <>
+            <div className="row invite"><Qr text={invite.link} label="QR-kode for ny enhet" /></div>
+            <div className="divider" />
+            <button className="row choice" onClick={() => { void navigator.clipboard.writeText(invite.link); setCopied(true) }}>
+              <span className="grow">{copied ? 'Kopiert' : 'Kopier lenke'}</span>
+              <span className="nav-value">til {clock(invite.exp)}</span>
+            </button>
+            <div className="divider" />
+            <button className="row choice" onClick={() => { setInvite(null); refresh() }}>Ferdig</button>
+          </>
+        )}
+        {devices?.map(d => (
+          <div key={d.id}>
+            <div className="divider" />
+            <div className={`row${d.closed ? ' muted-row' : ''}`}>
+              <span className="grow">{d.name}</span>
+              <span className="nav-value">{d.at}</span>
+              <button className={`text-button${d.closed ? '' : ' danger'}`} onClick={() => toggle(d)}>{d.closed ? 'Åpne' : 'Steng'}</button>
+            </div>
+          </div>
+        ))}
       </div>
+      {invite && <p className="group-hint">Lenken gir tilgang til sangkartene. Bruk den selv, og send den bare privat.</p>}
+      {msg && <p className="group-hint">{msg}</p>}
     </section>
   )
 }

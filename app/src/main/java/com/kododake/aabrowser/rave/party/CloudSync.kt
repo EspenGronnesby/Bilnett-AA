@@ -15,7 +15,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Deler sangkartene med Espens andre enheter (Mac, nettsiden) gjennom https://rave-espen.vercel.app/api/sangkart (2026-12-07).
  * Notatboka låses her før den sendes ([SongBox]); serveren ser aldri sangene. Flettingen er kjernens ([SongRecords.sync]) med
- * SERVERENS klokke. Koblingskoden legges i `no_backup/rave-sync.txt` av Mac-en (kobling.mjs telefon), utenfor Googles skykopi.
+ * SERVERENS klokke. Koblingskoden legges i `no_backup/rave-sync.txt` av Mac-en (kobling.mjs telefon), utenfor Googles skykopi,
+ * eller av [KobleActivity] fra en lenke (plan B): da står serverens adresse på linje 2 (`https://…`). Uten den: Espens server.
  *
  * Når (bare mens Rave er åpen, ingen bakgrunnsjobb): ved start og hvert 30. min, 60 s etter et trykk, og når Rave legges bort.
  * Utkast sendes med annet eller høyst hver 5. time. Høyst 12 sendinger i døgnet, 20 min mellom (2 min når Rave legges bort).
@@ -25,9 +26,13 @@ internal class CloudSync(
     private val noBackup: File,
     private val book: SongMapBook,
     private val post: (Runnable) -> Unit,
-    private val http: Http = OkHttpHttp(),
+    http: Http? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    /** Serveren koden hører til (linje 2 i kodefila), satt hver gang koden leses. */
+    @Volatile private var server = URL
+    private val http: Http = http ?: OkHttpHttp { server }
+
     /** Ett kall til serveren: status og svaret som JSON (null ved 304 / tomt svar). Kaster ved nettfeil. */
     fun interface Http { fun call(method: String, token: String, headers: Map<String, String>, body: String?): Pair<Int, JSONObject?> }
 
@@ -40,8 +45,9 @@ internal class CloudSync(
 
     private class Code(val key: ByteArray, val token: String)
     private fun code(): Code? {
-        val text = try { File(noBackup, "rave-sync.txt").takeIf { it.exists() }?.readText()?.trim() } catch (_: Exception) { null } ?: return null
+        val (text, base) = readConnection(noBackup) ?: return null
         val m = CODE.matchEntire(text) ?: return null
+        server = "$base/api/sangkart"
         return SongBox.key(m.groupValues[1])?.let { Code(it, m.groupValues[2]) }
     }
 
@@ -170,8 +176,28 @@ internal class CloudSync(
     internal fun flush() { worker.submit { }.get() }
 
     internal companion object {
-        const val URL = "https://rave-espen.vercel.app/api/sangkart"
-        private val CODE = Regex("""rave1\.([A-Za-z0-9_-]{43})\.([a-z0-9-]{1,24}\.[da]\.[A-Za-z0-9_-]{43})""")
+        const val HOME = "https://rave-espen.vercel.app"
+        const val URL = "$HOME/api/sangkart"
+        /** Bare https og et vanlig vertsnavn (ingen sti, ingen innlogging i adressen). */
+        val SERVER = Regex("""https://([a-z0-9-]+\.)+[a-z]{2,}""")
+
+        /** Koden og serverens adresse (uten /api/…), eller null når appen ikke er koblet til / fila er ødelagt. */
+        fun readConnection(noBackup: File): Pair<String, String>? {
+            val lines = try { File(noBackup, "rave-sync.txt").takeIf { it.exists() }?.readLines() } catch (_: Exception) { null } ?: return null
+            val code = lines.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val base = lines.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() } ?: HOME
+            return if (SERVER.matches(base)) code to base else null
+        }
+
+        /** Lagrer koden og adressen i én operasjon (CloudSync leser aldri en halvskrevet fil). */
+        fun writeConnection(noBackup: File, code: String, base: String) {
+            noBackup.mkdirs()
+            val tmp = File(noBackup, "rave-sync.tmp")
+            tmp.writeText("$code\n$base\n")
+            if (!tmp.renameTo(File(noBackup, "rave-sync.txt"))) { tmp.delete(); throw java.io.IOException("kunne ikke lagre") }
+        }
+
+        val CODE = Regex("""rave1\.([A-Za-z0-9_-]{43})\.([a-z0-9-]{1,24}\.[da]\.[A-Za-z0-9_-]{43})""")
         const val CHECK_MS = 30 * 60_000L
         const val AFTER_CHANGE_MS = 60_000L
         const val SEND_GAP_MS = 20 * 60_000L
@@ -183,10 +209,10 @@ internal class CloudSync(
 }
 
 /** Serveren via OkHttp (som resten av appen). */
-internal class OkHttpHttp(private val url: String = CloudSync.URL) : CloudSync.Http {
+internal class OkHttpHttp(private val url: () -> String = { CloudSync.URL }) : CloudSync.Http {
     private val client = OkHttpClient.Builder().callTimeout(20, TimeUnit.SECONDS).build()
     override fun call(method: String, token: String, headers: Map<String, String>, body: String?): Pair<Int, JSONObject?> {
-        val b = Request.Builder().url(url).header("Authorization", "Bearer $token").header("User-Agent", "Bilnett Rave")
+        val b = Request.Builder().url(url()).header("Authorization", "Bearer $token").header("User-Agent", "Bilnett Rave")
         headers.forEach { (k, v) -> b.header(k, v) }
         b.method(method, body?.toRequestBody("application/json".toMediaType()))
         client.newCall(b.build()).execute().use { r ->

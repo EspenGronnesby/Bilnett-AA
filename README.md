@@ -38,6 +38,39 @@ Rave trenger to tilganger:
 
 ---
 
+## Lag din egen Rave (nettsiden)
+
+Rave finnes også som nettside for PC-skjermen. Du kan lage din egen kopi med ett trykk. Den er din: egen adresse, egen
+Spotify-nøkkel og egen lagring. Ingen andre ser sangkartene dine, heller ikke serveren (de låses i nettleseren før de sendes).
+
+Du trenger **Spotify Premium** og gratis kontoer på [GitHub](https://github.com) og [Vercel](https://vercel.com).
+Knappen lager en kopi av koden i din GitHub. Kopien oppdateres ikke av seg selv når Bilnett endres.
+
+1. **Spotify-nøkkel.** Gå til [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) → *Create app*.
+   Velg *Web API*. Skriv `https://example.com/callback` som Redirect URI foreløpig (den byttes i steg 4). Kopier *Client ID*.
+2. **Hemmelighet til delingen.** Minst 32 tilfeldige tegn. Lag den i passordbehandleren din, eller åpne
+   [rave-espen.vercel.app/#hemmelighet](https://rave-espen.vercel.app/#hemmelighet) og trykk *Kopier* (den lages i nettleseren
+   din og sendes ingen steder). Ta vare på den.
+3. **Trykk knappen** og fyll inn de to verdiene:
+
+   [![Deploy med Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FEspenGronnesby%2FBilnett-AA&root-directory=web&project-name=rave&env=VITE_SPOTIFY_CLIENT_ID,RAVE_SYNC_SECRET&envDescription=VITE_SPOTIFY_CLIENT_ID%20%3D%20Client%20ID%20fra%20Spotify.%20RAVE_SYNC_SECRET%20%3D%20hemmeligheten%20fra%20steg%202.&envLink=https%3A%2F%2Fgithub.com%2FEspenGronnesby%2FBilnett-AA%23lag-din-egen-rave-nettsiden&stores=%5B%7B%22type%22%3A%22blob%22%7D%5D)
+
+   - `VITE_SPOTIFY_CLIENT_ID`: Client ID fra steg 1.
+   - `RAVE_SYNC_SECRET`: hemmeligheten fra steg 2.
+   - Lagringen (Blob) lages av seg selv.
+4. **Spotify-adressen.** Når siden er ute (for eksempel `https://rave-abc.vercel.app`): gå tilbake til Spotify-appen →
+   *Settings* → bytt Redirect URI til `https://rave-abc.vercel.app/callback`. Du trenger ikke legge ut siden på nytt.
+5. **Start delingen.** Åpne siden din → ⚙️ → *Deling* → *Start deling på denne Rave* → lim inn hemmeligheten.
+   Trykk så *Kopier administratorkode* og legg den i passordbehandleren. Med den kan du styre delingen fra en annen nettleser.
+6. **Koble til flere enheter.** *Deling* → *Legg til enhet*. Skann QR-koden med mobilen, eller kopier lenken til en annen PC.
+   Lenken virker i 15 minutter og bare én gang. På Android kan lenken åpne Rave-appen direkte.
+   Mister du en enhet: trykk *Steng* ved den.
+
+Spotify begrenser hvor mange som kan bruke én Spotify-nøkkel i utviklermodus (5 personer i 2026). Kopien passer for deg og husstanden din.
+Gratisnivået hos Vercel holder godt for én person. Lisens: GPL-3.0, som resten av Bilnett.
+
+---
+
 ## Nettleseren
 
 Nettleseren kommer fra AABrowser og er laget for bilskjermer.

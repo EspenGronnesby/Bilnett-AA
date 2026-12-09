@@ -6,6 +6,10 @@
 //          `now` = serverens klokke: alle enheter fletter med den (SongRecords.sync), så feil klokke på én enhet ikke gir sending i ring.
 //   PUT    /api/sangkart  body: { box }        → krever If-Match (eller If-None-Match: * første gang). 412 = noen andre lagret først
 //   POST   /api/sangkart?op=steng|aapne&id=x   → bare Mac (rolle a); op=liste → { closed }
+//   POST   /api/sangkart?op=inviter            → rolle a: { inv, exp } – invitasjon for én ny enhet, gjelder 15 min
+//   POST   /api/sangkart?op=enheter            → rolle a: { devices: [{ id, name, at, closed }], closed }
+//   POST   /api/sangkart?op=bli-med  body: { inv, navn } → { token } – UTEN kode: invitasjonen er adgangen, og den kan brukes én gang
+//          (enheten skrives i lista). Låsnøkkelen står i lenken (#koble=…), aldri hos serveren. Plan: ~/.claude/plans/rave-for-alle.md.
 //   DELETE /api/sangkart                        → sletter notatboka, bare Mac (listen over stengte enheter blir stående)
 //
 // Adgang: `Authorization: Bearer <id>.<rolle>.<sig>`, sig = base64url(HMAC-SHA256(RAVE_SYNC_SECRET, "<id>.<rolle>")).
@@ -16,8 +20,11 @@ import { BlobPreconditionFailedError, del, get, put } from '@vercel/blob'
 const MAX_BODY = 4 * 1024 * 1024
 const MAX_WRITES_PER_DAY = 15
 const ID = /^[a-z0-9-]{1,24}$/
+const INVITE_MS = 15 * 60_000
+const empty = (): Store => ({ v: 1, box: '', closed: [], writes: {} })
 
-interface Store { v: 1; box: string; closed: string[]; writes: Record<string, { day: string; n: number }> }
+interface Device { name: string; at: string }
+interface Store { v: 1; box: string; closed: string[]; writes: Record<string, { day: string; n: number }>; devices?: Record<string, Device> }
 interface Caller { id: string; admin: boolean }
 
 // Uten Node-typer i prosjektet: miljøet leses slik (Vercel kjører Node).
@@ -35,15 +42,36 @@ function reply(status: number, body: unknown = null, headers: Record<string, str
 
 const b64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '='), c => c.charCodeAt(0))
 
-async function caller(request: Request): Promise<Caller | null> {
+const toB64url = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+
+/** Signeringsnøkkelen, eller null når hemmeligheten mangler / er for kort (da virker ingenting). */
+async function hmacKey(): Promise<CryptoKey | null> {
   const secret = env.RAVE_SYNC_SECRET ?? ''
   if (secret.length < 32) return null
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
+}
+const sign = async (key: CryptoKey, text: string) => toB64url(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)))
+// verify sammenligner på konstant tid.
+const verify = (key: CryptoKey, sig: string, text: string) => crypto.subtle.verify('HMAC', key, b64url(sig), new TextEncoder().encode(text))
+
+async function caller(request: Request): Promise<Caller | null> {
+  const key = await hmacKey()
+  if (!key) return null
   const m = /^Bearer ([a-z0-9-]+)\.([da])\.([A-Za-z0-9_-]{43})$/.exec(request.headers.get('authorization') ?? '')
   if (!m || !ID.test(m[1])) return null
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify'])
-  // verify sammenligner på konstant tid.
-  const ok = await crypto.subtle.verify('HMAC', key, b64url(m[3]), new TextEncoder().encode(`${m[1]}.${m[2]}`))
-  return ok ? { id: m[1], admin: m[2] === 'a' } : null
+  return (await verify(key, m[3], `${m[1]}.${m[2]}`)) ? { id: m[1], admin: m[2] === 'a' } : null
+}
+
+/** En ny enhets-id (samme form som kobling.mjs lager). */
+function newId(name: string) {
+  const hex = [...crypto.getRandomValues(new Uint8Array(3))].map(b => b.toString(16).padStart(2, '0')).join('')
+  return `${name}-${hex}`
+}
+
+/** Hvilken enhet, fra nettleserens navn (bare til lista, aldri til adgang). */
+function deviceName(raw: unknown): string {
+  const s = typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 24) : ''
+  return s || 'Enhet'
 }
 
 async function load(ifNoneMatch?: string): Promise<{ store: Store; etag: string } | 'unchanged' | null> {
@@ -118,7 +146,7 @@ export async function PUT(request: Request): Promise<Response> {
   if (r?.store.closed.includes(who.id)) return reply(401, { error: 'stengt' })
   // «Første gang» = ingen fil, eller en fil uten notatbok (etter sletting / stenging før første lagring).
   if (first ? !!r?.store.box : r === null || r.etag !== ifMatch) return reply(412, { error: 'endret', etag: r?.etag ?? null })
-  const old: Store = r?.store ?? { v: 1, box: '', closed: [], writes: {} }
+  const old: Store = r?.store ?? empty()
 
   const day = today()
   const mine = old.writes[who.id]?.day === day ? old.writes[who.id].n : 0
@@ -135,12 +163,51 @@ export async function PUT(request: Request): Promise<Response> {
   }
 }
 
+/** Bytter en invitasjon mot enhetens faste adgang. Falske og utløpte invitasjoner avvises før lageret røres. */
+async function join(request: Request): Promise<Response> {
+  const key = await hmacKey()
+  if (!key) return reply(401, { error: 'adgang' })
+  const text = await body(request)
+  if (text === null || text.length > 1000) return reply(413, { error: 'for stor' })
+  let inv: unknown, navn: unknown
+  try { ({ inv, navn } = JSON.parse(text) as { inv?: unknown; navn?: unknown }) } catch { return reply(400, { error: 'ikke json' }) }
+  const m = typeof inv === 'string' ? /^([a-z0-9-]{1,24})\.([0-9a-z]{1,12})\.([A-Za-z0-9_-]{43})$/.exec(inv) : null
+  if (!m || !(await verify(key, m[3], `inv.${m[1]}.${m[2]}`))) return reply(401, { error: 'adgang' })
+  const exp = parseInt(m[2], 36), now = Date.now()
+  if (!(exp > now && exp <= now + INVITE_MS + 60_000)) return reply(410, { error: 'utløpt' })
+  const id = m[1]
+  for (let i = 0; i < 3; i++) {
+    const r = await load()
+    if (r === 'unchanged') continue
+    const old = r?.store ?? empty()
+    // Én gang: ellers kunne to enheter fått samme id (og blitt stengt sammen).
+    if (old.devices?.[id] || old.closed.includes(id)) return reply(410, { error: 'brukt' })
+    const store: Store = { ...old, devices: { ...old.devices, [id]: { name: deviceName(navn), at: new Date(now).toISOString().slice(0, 10) } } }
+    try { await save(store, r?.etag); return reply(200, { token: `${id}.d.${await sign(key, `${id}.d`)}` }) }
+    catch (e) { if (!(e instanceof BlobPreconditionFailedError || (!r && e instanceof Error && /exist/i.test(e.message)))) throw e }
+  }
+  return reply(412, { error: 'endret' })
+}
+
 export async function POST(request: Request): Promise<Response> {
+  const url = new URL(request.url)
+  const op = url.searchParams.get('op'), id = url.searchParams.get('id') ?? ''
+  if (op === 'bli-med') return join(request)
   const who = await caller(request)
   if (!who) return reply(401, { error: 'adgang' })
   if (!who.admin) return reply(403, { error: 'bare mac' })
-  const url = new URL(request.url)
-  const op = url.searchParams.get('op'), id = url.searchParams.get('id') ?? ''
+  if (op === 'inviter' || op === 'enheter') {
+    const r = await load()
+    const store = r && r !== 'unchanged' ? r.store : empty()
+    if (store.closed.includes(who.id)) return reply(401, { error: 'stengt' })
+    if (op === 'enheter') {
+      const devices = Object.entries(store.devices ?? {}).map(([d, v]) => ({ id: d, name: v.name, at: v.at, closed: store.closed.includes(d) }))
+      return reply(200, { devices, closed: store.closed })
+    }
+    const key = (await hmacKey())!
+    const newDevice = newId('enhet'), exp = (Date.now() + INVITE_MS).toString(36)
+    return reply(200, { inv: `${newDevice}.${exp}.${await sign(key, `inv.${newDevice}.${exp}`)}`, exp: parseInt(exp, 36) })
+  }
   if (op === 'liste') {
     const r = await load()
     const closed = r && r !== 'unchanged' ? r.store.closed : []
@@ -150,7 +217,7 @@ export async function POST(request: Request): Promise<Response> {
   for (let i = 0; i < 3; i++) {
     const r = await load()
     if (r === 'unchanged') continue
-    const old: Store = r?.store ?? { v: 1, box: '', closed: [], writes: {} }
+    const old: Store = r?.store ?? empty()
     if (old.closed.includes(who.id)) return reply(401, { error: 'stengt' })
     const closed = op === 'steng' ? [...new Set([...old.closed, id])] : old.closed.filter(c => c !== id)
     try { await save({ ...old, closed }, r?.etag); return reply(200, { closed }) }
@@ -168,9 +235,10 @@ export async function DELETE(request: Request): Promise<Response> {
     if (r === 'unchanged') continue
     if (!r) return reply(200, { slettet: true })
     if (r.store.closed.includes(who.id)) return reply(401, { error: 'stengt' })
-    // Notatboka og tellerne slettes; stengte enheter forblir stengt (ellers åpner en sletting en lekket kode igjen).
-    if (!r.store.closed.length) { await del(path()); return reply(200, { slettet: true }) }
-    try { await save({ v: 1, box: '', closed: r.store.closed, writes: {} }, r.etag); return reply(200, { slettet: true }) }
+    // Notatboka og tellerne slettes; stengte enheter forblir stengt (ellers åpner en sletting en lekket kode igjen),
+    // og brukte invitasjoner forblir brukt (lista over enheter blir stående).
+    if (!r.store.closed.length && !Object.keys(r.store.devices ?? {}).length) { await del(path()); return reply(200, { slettet: true }) }
+    try { await save({ ...empty(), closed: r.store.closed, devices: r.store.devices }, r.etag); return reply(200, { slettet: true }) }
     catch (e) { if (!(e instanceof BlobPreconditionFailedError)) throw e }
   }
   return reply(412, { error: 'endret' })

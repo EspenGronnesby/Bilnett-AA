@@ -105,6 +105,21 @@
             </intent-filter>
         </service>
 
+        <!-- Sangkart-deling med lenke fra nettsiden («Åpne i Rave-appen»): spør alltid først. -->
+        <activity
+            android:name=".rave.party.KobleActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="bilnett" android:host="koble" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".ShareBookmarkActivity"
             android:description="@string/share_bookmark_activity_description"

@@ -54,10 +54,10 @@ function view(): SyncView {
   return s.problem ? { kind: 'problem', message: s.problem } : { kind: 'ok', at: s.okAt }
 }
 
-async function call(method: 'GET' | 'PUT', token: string, headers: Record<string, string>, body?: string) {
-  const r = await fetch('/api/sangkart', {
+async function call(method: 'GET' | 'PUT' | 'POST', token: string | null, headers: Record<string, string>, body?: string, query = '') {
+  const r = await fetch(`/api/sangkart${query}`, {
     method, body, cache: 'no-store',
-    headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}), ...headers },
     signal: AbortSignal.timeout(20_000),
   })
   let json: Record<string, unknown> | null = null
@@ -79,12 +79,12 @@ async function round(hiding: boolean) {
     s = load()                                               // les på nytt etter hver ventetid (andre faner, nye merker)
     s.checked = Date.now()
     if (got.status === 304) { s.problem = null; s.failed = 0; s.okAt = Date.now(); save(s); tell(); return }
-    if (got.status === 401) return problem(got.json?.error === 'stengt' ? 'Denne enheten er stengt fra Mac-en' : 'Koblingskoden virker ikke')
+    if (got.status === 401) return problem(got.json?.error === 'stengt' ? 'Denne enheten er stengt' : 'Koblingskoden virker ikke')
     if (got.status !== 200 && got.status !== 404) { s.failed = Date.now(); save(s); return }   // serverfeil: prøves om en time
     let fetched: string | null = null
     if (got.status === 200) {
       fetched = await unlock(String(got.json?.box ?? ''), key)
-      if (fetched === null) return problem('Kan ikke låse opp. Er koden fra samme Mac?')
+      if (fetched === null) return problem('Kan ikke låse opp. Koden hører til en annen deling.')
     }
     const now = Date.now()
     const res = songMaps.syncWith(engine, fetched, Number(got.json?.now) || now)
@@ -112,7 +112,7 @@ async function round(hiding: boolean) {
       s.failed = Date.now()
       if (put.status === 429) s.sends = SENDS_PER_DAY
       if (put.status === 413) { s.problem = 'Notatboka er for stor til å deles'; s.mine = 0 }
-      if (put.status === 401) s.problem = 'Denne enheten er stengt fra Mac-en'
+      if (put.status === 401) s.problem = 'Denne enheten er stengt'
       save(s); tell(); return
     }
     s.etag = String(put.json?.etag ?? '') || null
@@ -145,6 +145,35 @@ function tick() {
   const mineDue = s.mine > 0 && now - s.mine >= AFTER_CHANGE_MS && now - s.sent >= SEND_GAP_MS && s.sends < SENDS_PER_DAY
   if (now - s.checked >= CHECK_MS || mineDue) run()
 }
+
+// ---- Egen deling (plan B, ~/.claude/plans/rave-for-alle.md) ----
+// Den som har laget sin egen Rave, starter delingen her med hemmeligheten fra Deploy-skjemaet (RAVE_SYNC_SECRET). Nettleseren lager
+// låsnøkkelen og sin egen administratorkode selv; hemmeligheten lagres ikke. Andre enheter kobles til med en lenke som gjelder
+// 15 min og kan brukes én gang: `<side>/#koble=<låsnøkkel>.<invitasjon>`. Delen etter # sendes aldri til serveren.
+
+const b64url = (b: Uint8Array) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+const hex = (n: number) => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('')
+const LINK = /^([A-Za-z0-9_-]{43})\.([a-z0-9-]{1,24}\.[0-9a-z]{1,12}\.[A-Za-z0-9_-]{43})$/
+
+/** Delen etter `#koble=` i en lenke, eller null. */
+export function parseLink(fragment: string) {
+  const m = LINK.exec(fragment.trim())
+  return m ? { key: m[1], inv: m[2] } : null
+}
+
+/** Enhetens navn i lista (bare for å kjenne den igjen). */
+function thisDevice() {
+  const ua = navigator.userAgent
+  return /Android/.test(ua) ? 'Android' : /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Windows/.test(ua) ? 'Windows'
+    : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Nettleser'
+}
+
+const adminToken = () => {
+  const c = codeParts(localStorage.getItem(CODE_KEY))
+  return c && c.token.split('.')[1] === 'a' ? c : null
+}
+
+export interface SyncDevice { id: string; name: string; at: string; closed: boolean }
 
 export const cloudSync = {
   /** Én gang, når motoren finnes. */
@@ -179,4 +208,74 @@ export const cloudSync = {
     return true
   },
   disconnect() { localStorage.removeItem(CODE_KEY); localStorage.removeItem(STATE_KEY); tell() },
+
+  /** Denne nettleseren kan legge til og stenge enheter. */
+  isAdmin: () => adminToken() !== null,
+  /** Koblingskoden (for «Kopier administratorkode»). */
+  code: () => localStorage.getItem(CODE_KEY),
+
+  /**
+   * Starter delingen på egen Rave med hemmeligheten fra Deploy-skjemaet.
+   * 'feil' = hemmeligheten stemmer ikke · 'startet' = noen har startet allerede (da: koble til med lenke derfra) · 'nett' = serveren svarte ikke.
+   */
+  async startOwn(secret: string): Promise<'ok' | 'feil' | 'startet' | 'nett'> {
+    const s = secret.trim()
+    if (s.length < 32) return 'feil'
+    const id = `nett-${hex(3)}`
+    const hk = await crypto.subtle.importKey('raw', new TextEncoder().encode(s), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    const token = `${id}.a.${b64url(new Uint8Array(await crypto.subtle.sign('HMAC', hk, new TextEncoder().encode(`${id}.a`))))}`
+    try {
+      const got = await call('GET', token, {})
+      if (got.status === 401) return 'feil'
+      if (got.status === 200) return 'startet'
+      if (got.status !== 404) return 'nett'
+      // Tom bok, men enheter kan være koblet til fra før (med en annen låsnøkkel): ikke start på nytt.
+      const list = await call('POST', token, {}, undefined, '?op=enheter')
+      if (list.status !== 200) return 'nett'
+      if ((list.json?.devices as unknown[] | undefined)?.length) return 'startet'
+    } catch { return 'nett' }
+    return (await cloudSync.connect(`rave1.${b64url(crypto.getRandomValues(new Uint8Array(32)))}.${token}`)) ? 'ok' : 'nett'
+  },
+
+  /** Lenke for én ny enhet (gjelder 15 min, én gang). Bare administrator. */
+  async invite(): Promise<{ link: string; exp: number } | null> {
+    const a = adminToken()
+    if (!a) return null
+    try {
+      const r = await call('POST', a.token, {}, undefined, '?op=inviter')
+      if (r.status !== 200 || typeof r.json?.inv !== 'string') return null
+      return { link: `${location.origin}/#koble=${a.key}.${r.json.inv}`, exp: Number(r.json.exp) }
+    } catch { return null }
+  },
+
+  /** Kobler denne nettleseren til med en lenke. 'brukt' = brukt eller utløpt · 'feil' = lenken er ikke fra denne Rave-siden. */
+  async join(fragment: string): Promise<'ok' | 'brukt' | 'feil' | 'nett'> {
+    const l = parseLink(fragment)
+    if (!l || !(await boxKey(l.key))) return 'feil'
+    try {
+      const r = await call('POST', null, {}, JSON.stringify({ inv: l.inv, navn: thisDevice() }), '?op=bli-med')
+      if (r.status === 410) return 'brukt'
+      if (r.status === 401) return 'feil'
+      if (r.status !== 200 || typeof r.json?.token !== 'string') return 'nett'
+      return (await cloudSync.connect(`rave1.${l.key}.${r.json.token}`)) ? 'ok' : 'feil'
+    } catch { return 'nett' }
+  },
+
+  /** Enhetene som er koblet til med lenke. Bare administrator. */
+  async devices(): Promise<SyncDevice[] | null> {
+    const a = adminToken()
+    if (!a) return null
+    try {
+      const r = await call('POST', a.token, {}, undefined, '?op=enheter')
+      return r.status === 200 ? (r.json?.devices as SyncDevice[]) ?? [] : null
+    } catch { return null }
+  },
+
+  /** Stenger (eller åpner) en enhet med en gang. */
+  async setClosed(id: string, closed: boolean): Promise<boolean> {
+    const a = adminToken()
+    if (!a) return false
+    try { return (await call('POST', a.token, {}, undefined, `?op=${closed ? 'steng' : 'aapne'}&id=${encodeURIComponent(id)}`)).status === 200 }
+    catch { return false }
+  },
 }
