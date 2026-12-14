@@ -1,44 +1,35 @@
 package com.kododake.aabrowser.rave
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.util.Log
-import com.kododake.aabrowser.BuildConfig
+import com.kododake.aabrowser.rave.party.CloudSync
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import java.net.URLEncoder
-import java.security.MessageDigest
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
  * Concert and festival footage from YouTube (laser shows, live sets): Apple has almost none.
- * Needs YOUTUBE_API_KEY in local.properties; without it every lookup returns an empty list.
+ * Searches go through Espen's server (/api/youtube, 2026-12-10), which holds the API key: the key is never in the app,
+ * so the app file can be published for «Oppdater appen». Needs the sharing code (no_backup/rave-sync.txt); without it
+ * every lookup returns an empty list.
  */
 internal object YouTubeLookup {
     data class Hit(val id: String, val title: String, val channel: String = "")
 
     private val client = OkHttpClient.Builder().callTimeout(8, TimeUnit.SECONDS).build()
-    private val key = BuildConfig.YOUTUBE_API_KEY
     // Search costs 100 of the 10 000 free daily units, so results are kept for the whole session.
     private val cache = ConcurrentHashMap<String, List<Hit>>()
-    @Volatile private var pkg = ""
-    @Volatile private var cert = ""
+    @Volatile private var noBackup: File? = null
 
-    val enabled get() = key.isNotBlank()
+    /** On only when the phone is connected to the sharing server (its code is the access to the search). */
+    val enabled get() = noBackup?.let { CloudSync.deviceAuth(it) } != null
 
-    /** The key is restricted to this Android app; Google checks these two values on each call. */
-    fun init(context: Context) {
-        if (pkg.isNotEmpty()) return
-        pkg = context.packageName
-        cert = try {
-            val info = context.packageManager.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
-            val sig = info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
-            sig?.let { MessageDigest.getInstance("SHA-1").digest(it).joinToString("") { b -> "%02X".format(b) } }.orEmpty()
-        } catch (_: Exception) { "" }
-    }
+    fun init(context: Context) { if (noBackup == null) noBackup = context.noBackupFilesDir }
 
     private fun norm(s: String) = s.lowercase(Locale.ROOT).replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
 
@@ -123,29 +114,21 @@ internal object YouTubeLookup {
     }
 
     private fun search(query: String): List<Hit> {
-        if (!enabled || System.currentTimeMillis() < blockedUntil) return emptyList()
+        if (System.currentTimeMillis() < blockedUntil) return emptyList()
+        val (base, token) = noBackup?.let { CloudSync.deviceAuth(it) } ?: return emptyList()
         cache[query]?.let { return it }
         val q = URLEncoder.encode(query, "UTF-8")
-        val req = Request.Builder()
-            .url("https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true" +
-                "&videoSyndicated=true&videoCategoryId=10&maxResults=15&safeSearch=moderate&q=$q&key=$key")
-            .header("X-Android-Package", pkg)
-            .header("X-Android-Cert", cert)
-            .build()
+        val req = Request.Builder().url("$base/api/youtube?q=$q").header("Authorization", "Bearer $token").build()
         val hits = try {
             client.newCall(req).execute().use { r ->
-                // 403 = daily quota used up (or key rejected): stop asking for an hour.
-                if (r.code == 403) blockedUntil = System.currentTimeMillis() + 3_600_000
+                // 429 = the day's quota is used up, 503 = no key on the server: stop asking for an hour.
+                if (r.code == 429 || r.code == 503) blockedUntil = System.currentTimeMillis() + 3_600_000
                 if (!r.isSuccessful) { Log.w("RaveVideo", "YouTube search '$query' -> HTTP ${r.code}"); return emptyList() }
                 val items = JSONObject(r.body.string()).optJSONArray("items") ?: return emptyList()
                 (0 until items.length()).mapNotNull { i ->
                     val it = items.getJSONObject(i)
-                    val id = it.optJSONObject("id")?.optString("videoId").orEmpty()
-                    val snippet = it.optJSONObject("snippet")
-                    val title = snippet?.optString("title").orEmpty()
-                    val channel = snippet?.optString("channelTitle").orEmpty()
-                    if (id.isBlank()) null
-                    else Hit(id, android.text.Html.fromHtml(title, 0).toString(), android.text.Html.fromHtml(channel, 0).toString())
+                    val id = it.optString("id")
+                    if (id.isBlank()) null else Hit(id, it.optString("title"), it.optString("channel"))
                 }
             }
         } catch (e: Exception) { Log.w("RaveVideo", "YouTube search '$query' failed: ${e.javaClass.simpleName}"); return emptyList() }

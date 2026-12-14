@@ -93,5 +93,32 @@ r = await join(inv2); ok('utløpt invitasjon → 410', r.status === 410 && r.jso
 Date.now = realNow
 delete globalThis.process.env.RAVE_SYNC_SECRET
 r = await join(inv2); ok('uten hemmelighet på serveren → 401', r.status === 401, r.status)
+
+// ---- /api/youtube (2026-12-10): samme koder, stengte enheter avvises, grense per enhet og døgn ----
+globalThis.process.env.RAVE_SYNC_SECRET = SECRET
+globalThis.process.env.YOUTUBE_API_KEY = 'test-key'
+globalThis.__blob.set('test/sangkart/bok.json', { text: JSON.stringify({ v: 1, box: '', closed: ['telefon-stengt'], writes: {} }), etag: '"yt"' })
+const yt = await import('../api/youtube.ts')
+const realFetch = globalThis.fetch
+let google = 0, sent = null
+globalThis.fetch = async (url, init) => { google++; sent = init.headers
+  return new Response(JSON.stringify({ items: [{ id: { videoId: 'abc' }, snippet: { title: 'Rock &amp; Roll', channelTitle: 'K' } }, { id: {} }] })) }
+const search = (auth, q = 'test') => yt.GET(new Request('https://rave.test/api/youtube?q=' + q, { headers: auth ? { authorization: `Bearer ${auth}` } : {} }))
+ok('youtube: uten kode → 401', (await search(null)).status === 401)
+ok('youtube: falsk kode → 401', (await search('telefon-x.d.' + 'A'.repeat(43))).status === 401)
+ok('youtube: stengt enhet → 401', (await search(tok('telefon-stengt', 'd'))).status === 401)
+ok('youtube: avviste spør ikke Google', google === 0, google)
+r = await search(PHONE); let yj = await r.json()
+ok('youtube: ekte kode → treff', r.status === 200 && yj.items.length === 1 && yj.items[0].title === 'Rock & Roll', JSON.stringify(yj))
+ok('youtube: sender appens avtrykk', sent['X-Android-Package'] === 'no.espen.bilnett.aa' && sent['X-Android-Cert'].length === 40)
+ok('youtube: tomt søk → 400', (await search(PHONE, '')).status === 400)
+for (let i = 0; i < 59; i++) await search(PHONE)
+ok('youtube: søk 60 går', google === 60, google)
+ok('youtube: søk 61 samme døgn → 429', (await search(PHONE)).status === 429)
+ok('youtube: annen enhet har egen grense', (await search(ADMIN)).status === 200)
+globalThis.fetch = async () => new Response('{}', { status: 403 })
+ok('youtube: Googles kvote brukt opp → 429', (await search(ADMIN)).status === 429)
+globalThis.fetch = realFetch
+
 console.log(fails ? `\n${fails} FEIL` : '\nAlt OK')
 process.exit(fails ? 1 : 0)

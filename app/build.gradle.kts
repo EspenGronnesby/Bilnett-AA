@@ -22,17 +22,17 @@ android {
         applicationId = "no.espen.bilnett.aa"
         minSdk = 35
         targetSdk = 37
-        versionCode = 10
+        // One number per commit (2026-12-10): «Oppdater appen» compares it with the newest GitHub release (tools/app-utgivelse.sh).
+        versionCode = providers.exec {
+            commandLine("git", "rev-list", "--count", "HEAD")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 10 }.getOrElse(10)
         versionName = "3.3"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // YouTube Data API key for concert videos in Rave. Lives only in local.properties (gitignored).
-        val youtubeKey = Properties().apply {
-            val file = rootProject.file("local.properties")
-            if (file.exists()) file.inputStream().use { load(it) }
-        }.getProperty("YOUTUBE_API_KEY") ?: System.getenv("YOUTUBE_API_KEY") ?: ""
-        buildConfigField("String", "YOUTUBE_API_KEY", "\"$youtubeKey\"")
+        // The YouTube key is NOT built into the app (2026-12-10): searches go through /api/youtube on Espen's server,
+        // so the app file can be published on GitHub for «Oppdater appen».
     }
 
     signingConfigs {

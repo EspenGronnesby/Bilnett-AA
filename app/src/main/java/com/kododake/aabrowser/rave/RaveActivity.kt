@@ -72,6 +72,7 @@ import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -84,6 +85,7 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -2992,6 +2994,13 @@ class RaveActivity : ComponentActivity() {
             Tile(Icons.Rounded.AutoAwesome, "Party") { settingsPage = SettingsPage.PARTY },
             Tile(Icons.Rounded.DirectionsCar, "Bilen") { settingsPage = null; exitToApps() },
         ))
+        // «Oppdater appen»: henter nyeste versjon fra GitHub (AppUpdater). Sjekker når siden åpnes.
+        val update by AppUpdater.state.collectAsState()
+        LaunchedEffect(Unit) { AppUpdater.check(applicationContext) }
+        Spacer(Modifier.height(16.u))
+        SettingsSection(null) {
+            NavRow(Icons.Rounded.SystemUpdate, "Oppdater appen", AppUpdater.label(update)) { AppUpdater.tap(this@RaveActivity) }
+        }
     }
 
     /** Visning: the four layouts as tiles, and the video. */

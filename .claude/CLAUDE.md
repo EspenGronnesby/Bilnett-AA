@@ -59,6 +59,18 @@ Sangkartene deles mellom Espens enheter gjennom `web/api/sangkart.ts` (Vercel Bl
   `web/src/party/presetMerge.ts` og `app/…/party/PresetShare.kt` med felles testtilfeller `web/scripts/preset-merge-cases.json`.
   Et oppsett kan huske innstillinger (`look`); «Bruk» kopierer dem inn én gang. Plan: `~/.claude/plans/like-innstillinger-oppsett.md`.
 
+## Oppdatering av appen og nettsiden (2026-12-10)
+
+- **Nettsiden:** ⚙️ → «Oppdater Rave». Hvert bygg får en id (`vite.config.ts` → `__BUILD_ID__` + `/version.json`);
+  siden viser «Ny versjon» og laster på nytt. Testet gammel → ny med to bygg.
+- **Bilappen:** Innstillinger → «Oppdater appen» (`rave/AppUpdater.kt`). Henter GitHub-utgivelsen `app-<versionCode>`
+  (fila `rave.apk`) og installerer med PackageInstaller; Android spør på telefonen, første gang må «Installer ukjente apper» tillates.
+  `versionCode` = antall commits (`git rev-list --count HEAD`).
+- **Legge ut ny app:** på `main`, committet og pushet: `tools/app-utgivelse.sh` (stopper hvis appfila har en `AIza`-nøkkel).
+  Kabel (`adb install -r`) virker fortsatt for utvikling.
+- **YouTube-søket går via serveren** (`web/api/youtube.ts`, krever enhetskoden): nøkkelen ligger bare i Vercel (`YOUTUBE_API_KEY`),
+  aldri i appen, fordi appfila er offentlig. Uten sangkart-kobling på telefonen: ingen YouTube-videoer (iTunes virker).
+
 ## Når Espen sier «analyser» (eller «tren appen», «se på rapporten»)
 
 Da mener han Party-analysen av sangene han har spilt. **Telefonen trenger ikke være koblet til.**

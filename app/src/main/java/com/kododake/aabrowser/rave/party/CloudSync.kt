@@ -282,6 +282,15 @@ internal class CloudSync(
             return if (SERVER.matches(base)) code to base else null
         }
 
+        /**
+         * Serverens adresse (uten /api/…) og enhetens adgangskode («<id>.<rolle>.<sig>», uten låsnøkkelen), til andre
+         * kall mot den samme serveren (YouTube-søket). Null når appen ikke er koblet til.
+         */
+        fun deviceAuth(noBackup: File): Pair<String, String>? {
+            val (text, base) = readConnection(noBackup) ?: return null
+            return CODE.matchEntire(text)?.let { base to it.groupValues[2] }
+        }
+
         /** Lagrer koden og adressen i én operasjon (CloudSync leser aldri en halvskrevet fil). */
         fun writeConnection(noBackup: File, code: String, base: String) {
             noBackup.mkdirs()
