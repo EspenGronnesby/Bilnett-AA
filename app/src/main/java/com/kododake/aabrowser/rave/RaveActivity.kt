@@ -33,6 +33,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
@@ -59,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.LinearScale
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -815,6 +818,10 @@ class RaveActivity : ComponentActivity() {
     private var lyricsScale by mutableStateOf(100)
     /** Mørkere bakgrunn i % (0–100, 50 = slik det alltid har vært), som nettsidens «Mørkere bakgrunn». */
     private var dimPct by mutableStateOf(50)
+    /** Coverstørrelse i % (100–160), Espen 2026-12-14: «føles så lite ut i bilen». Mine oppsett bestemmer selv når et oppsett er aktivt. */
+    private var coverPct by mutableStateOf(100)
+    /** Tidslinjen (hvor langt sangen har kommet, trykk/dra for å hoppe) vises sammen med ⏮ ⏯ ⏭. Visning → «Tidslinje». */
+    private var progressOn by mutableStateOf(true)
     private val dimF get() = dimPct / 50f
     private var lyricsToast by mutableStateOf<String?>(null)
     private var lyricsToastAt by mutableLongStateOf(0L)
@@ -842,7 +849,7 @@ class RaveActivity : ComponentActivity() {
 
     private fun saveLyricsPrefs() {
         try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("lyricsStyle", lyricsStyle.name).putBoolean("lyricsGlass", lyricsGlass)
-            .putInt("lyricsScale", lyricsScale).putInt("dim", dimPct).apply() } catch (_: Exception) { }
+            .putInt("lyricsScale", lyricsScale).putInt("dim", dimPct).putInt("coverPct", coverPct).putBoolean("progressOn", progressOn).apply() } catch (_: Exception) { }
     }
 
     // Musikkvideo
@@ -927,6 +934,8 @@ class RaveActivity : ComponentActivity() {
             lyricsGlass = prefs.getBoolean("lyricsGlass", true)
             lyricsScale = prefs.getInt("lyricsScale", 100).coerceIn(LYRICS_SCALE_MIN, LYRICS_SCALE_MAX)
             dimPct = prefs.getInt("dim", 50).coerceIn(0, 100)
+            coverPct = prefs.getInt("coverPct", 100).coerceIn(COVER_PCT_MIN, COVER_PCT_MAX)
+            progressOn = prefs.getBoolean("progressOn", true)
             lyricsOffsetMs = prefs.getInt("lyricsOffsetMs", 0).coerceIn(-LYRICS_OFFSET_LIMIT_MS, LYRICS_OFFSET_LIMIT_MS)
             nextCardSizeCar = prefs.getFloat("nextCardSizeCar", 1f).coerceIn(NEXT_CARD_MIN, NEXT_CARD_MAX)
             nextCardSizePhone = prefs.getFloat("nextCardSizePhone", 1f).coerceIn(NEXT_CARD_MIN, NEXT_CARD_MAX)
@@ -2164,16 +2173,32 @@ class RaveActivity : ComponentActivity() {
                         label = "lyricsShift"
                     )
                     val scale = LocalRaveScale.current
+                    // Tidslinjen under ⏮ ⏯ ⏭ får ekte plass mens knappene vises: coveret viker mykt litt (bare der det trengs)
+                    // og kommer tilbake når de forsvinner (Espen 2026-12-14: «det går greit å flytte på coveret … men retter seg»).
+                    val progressRoom by animateFloatAsState(if (transportVisible && progressOn) 34f else 0f, tween(300), label = "progressRoom")
+                    val pr = progressRoom * scale
                     val mode = raveMode
                     val buttonsInPanel = showLyrics && (mediaTogglesVisible || partyControls)
                     if (mode == RaveMode.PARTY) {
                         // Party-scene (as on the website): title | the cover, big, in the middle | lyrics.
                         // ⏮ ⏯ ⏭ under the cover in a slot that is always kept free (as the website's dock),
                         // so nothing moves when they show; the title column always leaves room for the vibe slider.
-                        val transportSlot = 100f * scale
+                        // Coverstørrelse over 100 % (Espen 2026-12-14: «føles ikke som det skjer en forskjell»): plassen til ⏮ ⏯ ⏭
+                        // holdes bare av mens de vises. Borte = coveret får hele høyden; vises de, krymper coveret mykt tilbake
+                        // (lov: «retter seg da det er vekke igjen»). 100 % og Mine oppsett: plassen holdes alltid, som før.
+                        val bigCover = presetV == null && coverPct > 100
+                        val slotShown by animateFloatAsState(if (!bigCover || transportVisible) 1f else 0f, tween(300), label = "partySlot")
+                        val fullSlot = 100f * scale + pr
+                        val transportSlot = fullSlot * slotShown
                         // Mine oppsett: bigger/smaller cover, never past the free height or half the width.
-                        val partyCover = (minOf(layoutWidth * 0.34f, layoutHeight - transportSlot) * (presetV?.coverF ?: 1f))
-                            .coerceAtMost(minOf(layoutWidth * 0.5f, layoutHeight - transportSlot)).coerceAtLeast(120f).dp
+                        val partyCover = (if (bigCover)
+                            (minOf(layoutWidth * 0.34f, layoutHeight - fullSlot) * coverPct / 100f)
+                                // «Enda større» (Espen 2026-12-14): opptil 62 % av bredden (50 % med tekst, så teksten får plass)
+                                // og helt ut til kanten når knappene er borte («så nærme kanten som mulig»).
+                                .coerceAtMost(minOf(layoutWidth * (if (showLyrics) 0.5f else 0.62f), layoutHeight - transportSlot - 6f * scale * (1f - slotShown)))
+                        else (minOf(layoutWidth * 0.34f, layoutHeight - transportSlot) * (presetV?.coverF ?: 1f))
+                            .coerceAtMost(minOf(layoutWidth * 0.5f, layoutHeight - transportSlot)))
+                            .coerceAtLeast(120f).dp
                         val side = (boxWidth - partyCover - 48.u) / 2
                         val midRoom = if (underClock(side + 24.u, boxWidth - side - 24.u)) room else 0.dp
                         val leftRoom = if (underClock(0.dp, side)) room else 0.dp
@@ -2186,7 +2211,7 @@ class RaveActivity : ComponentActivity() {
                             Column(Modifier.clearOfTop(midRoom, 24.u), horizontalAlignment = Alignment.CenterHorizontally) {
                                 // The reserved transport slot lifts the cover above the screen's center.
                                 // Nudge the cover down while keeping the buttons in their existing slot.
-                                Box(Modifier.offset(y = 32.u)) {
+                                Box(Modifier.offset(y = (32f * slotShown).u)) {
                                     ReactiveCover(partyCover, displayedFrame, showPalette, sceneOrigin) { center, _ ->
                                         coverCenter = center
                                     }
@@ -2242,25 +2267,41 @@ class RaveActivity : ComponentActivity() {
                             tween(350, easing = androidx.compose.animation.core.CubicBezierEasing(.77f, 0f, .175f, 1f)), label = "coverRoom")
                         val panelRoom = if (underClock(boxWidth * left, boxWidth)) room else 0.dp
                         val baseCover = if (mode == RaveMode.LYRICS)
-                            minOf(layoutHeight - 150f * scale, layoutWidth * 0.18f, 200f * scale).coerceAtLeast(80f)
-                        else minOf(layoutHeight - 150f * scale, layoutWidth * 0.4f, 300f * scale).coerceAtLeast(120f)
+                            minOf(layoutHeight - 150f * scale - pr, layoutWidth * 0.18f, 200f * scale).coerceAtLeast(80f)
+                        else minOf(layoutHeight - 150f * scale - pr, layoutWidth * 0.4f, 300f * scale).coerceAtLeast(120f)
                         // Mine oppsett: the cover grows or shrinks, but only into free height (a bigger title takes
                         // more of it), so title and buttons always fit; the split sets the cover column's share.
                         // …and never wider than its own column when the lyrics share the screen.
+                        // Coverstørrelse (2026-12-14): over 100 % får coveret også høyden ⏮ ⏯ ⏭ brukte; de legger seg da
+                        // oppå coverets nedre del når de vises, så ingenting flytter seg. 100 % uten oppsett = helt som før.
+                        // Mine oppsett: som før (taket gir plass til ⏮ ⏯ ⏭ under coveret).
+                        val withTransport = layoutHeight - 150f * scale - pr
                         val coverSize = (presetV?.let { v ->
-                            (baseCover * v.coverF).coerceAtMost(minOf(layoutHeight - (95f + 55f * v.titleF) * scale,
+                            (baseCover * v.coverF).coerceAtMost(minOf(layoutHeight - (95f + 55f * v.titleF) * scale - pr,
                                 if (showLyrics) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)
-                        } ?: baseCover).dp
+                        } ?: if (coverPct == 100) baseCover
+                            else (baseCover * coverPct / 100f).coerceAtMost(minOf(layoutHeight - 95f * scale,
+                                if (showLyrics) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)).dp
+                        val transportOnCover = presetV == null && coverPct > 100 && coverSize.value > withTransport + .5f
                         Column(
                             Modifier.weight(left + (1f - left) * (1f - lyricsShift)).clearOfTop(coverRoom, 24.u),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            ReactiveCover(coverSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
-                                coverCenter = center
+                            Box(Modifier.size(coverSize), contentAlignment = Alignment.BottomCenter) {
+                                ReactiveCover(coverSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
+                                    coverCenter = center
+                                }
+                                if (transportOnCover && transportVisible)
+                                    // Med Party er det synlige coveret 86 % av plassen: pillen løftes inn på bildet. Trykk på pillen
+                                    // går aldri videre til coverets Party-trykk.
+                                    Box(Modifier.wrapContentSize(unbounded = true).padding(bottom = 10.u + if (hardstyleOn) coverSize * .07f else 0.dp).clip(RoundedCornerShape(50))
+                                        .background(Color(0x99000000)).pointerInput(Unit) { detectTapGestures { buttonInteraction() } }.padding(6.u)) {
+                                        TransportRow(::buttonInteraction)
+                                    }
                             }
                             Spacer(Modifier.height(12.u))
-                            Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = transportVisible, mediaTogglesVisible = false, onTransportInteraction = ::buttonInteraction, modeButtonsAllowed = false, compact = true)
+                            Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = transportVisible && !transportOnCover, mediaTogglesVisible = false, onTransportInteraction = ::buttonInteraction, modeButtonsAllowed = false, compact = true)
                         }
                         if (lyricsShift > 0.001f) {
                             Spacer(Modifier.width((24f * lyricsShift).u))
@@ -2288,16 +2329,56 @@ class RaveActivity : ComponentActivity() {
                         Spacer(Modifier.width(40.u))
                         Info(Modifier.widthIn(max = if (showLyrics) 680.u else 520.u), Alignment.Start, transportVisible = transportVisible, mediaTogglesVisible = mediaTogglesVisible, onTransportInteraction = ::buttonInteraction)
                     }
-                } else {
+                } else if ((presetV?.let { LayoutPresets.PORTRAIT_IDS[it.base] } ?: raveMode) == RaveMode.CINEMA) {
                     Column(Modifier.clearOfTop(room, 24.u), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                        if ((presetV?.let { LayoutPresets.PORTRAIT_IDS[it.base] } ?: raveMode) != RaveMode.CINEMA) {
-                            ReactiveCover(artSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
-                                coverCenter = center
-                            }
-                            Spacer(Modifier.height(32.u))
-                        }
                         Info(Modifier, Alignment.CenterHorizontally, transportVisible = transportVisible, mediaTogglesVisible = mediaTogglesVisible, onTransportInteraction = ::buttonInteraction)
                     }
+                } else {
+                    // Telefonen på høykant (Espen 2026-12-14): som Spotifys «spilles nå». Stort cover øverst, tittel og artist
+                    // til venstre, tidslinje du kan dra i, og ⏮ ⏯ ⏭ som alltid vises. Bilen er alltid bred og ser aldri dette.
+                    // Alt står fast ovenfra (som Spotify): coveret i full bredde endrer seg aldri når knappene eller teksten
+                    // kommer og går. Teksten fyller plassen under knappene, bare når sangen har tekst. Visning-knappene
+                    // legger seg oppå nederst mens de vises.
+                    val top = maxOf(room, 56.u)
+                    val withLyrics = showLyrics && lyricsState == "ok"
+                    // Tittel og artist, pluss tidslinje og ⏮ ⏯ ⏭ når de vises: skjult får coveret plassen (der skjermen har den).
+                    val below by androidx.compose.animation.core.animateDpAsState(if (transportVisible) 250.u else 110.u, tween(300), label = "phoneBelow")
+                    // Uten tekst (Espen 2026-12-14): ingen død plass der teksten ville stått. Coveret står midt i plassen over,
+                    // tittel, tidslinje og ⏮ ⏯ ⏭ står nederst, som Spotify. Med tekst: som før (alt ovenfra, teksten under).
+                    val side = (if (withLyrics) minOf(maxWidth, maxHeight - top - below) else minOf(maxWidth, maxHeight - top - 250.u - 96.u))
+                        .coerceAtLeast(120.u) * (presetV?.coverF ?: 1f).coerceAtMost(1f)
+                    Column(Modifier.fillMaxSize().padding(top = top), horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (withLyrics) ReactiveCover(side, displayedFrame, showPalette, sceneOrigin) { center, _ ->
+                            coverCenter = center
+                        } else BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                            // «Bruk enda mer plass» (Espen 2026-12-14): all høyden som er igjen (målt, ikke anslått), og i
+                            // bredden nesten ut til skjermkanten (4 luft i stedet for 24). Står fast når knappene kommer og går.
+                            val big = minOf(maxWidth + 40.u, maxHeight + 24.u).coerceAtLeast(120.u) * (presetV?.coverF ?: 1f).coerceAtMost(1f)
+                            Box(Modifier.wrapContentSize(unbounded = true)) {
+                                ReactiveCover(big, displayedFrame, showPalette, sceneOrigin) { center, _ ->
+                                    coverCenter = center
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(20.u))
+                        Info(Modifier.fillMaxWidth(), Alignment.Start, includeLyrics = false, transportVisible = false, mediaTogglesVisible = false, modeButtonsAllowed = false, compact = true)
+                        // Tidslinje og ⏮ ⏯ ⏭ følger samme regel som ellers: borte etter noen sekunder, et trykk henter dem.
+                        // Plassen står, så ingenting flytter seg; skjult tar de ikke imot trykk.
+                        val shown by animateFloatAsState(if (transportVisible) 1f else 0f, tween(250), label = "phoneControls")
+                        Column(Modifier.graphicsLayer { alpha = shown }) {
+                            if (progressOn) {
+                                Spacer(Modifier.height(14.u))
+                                SongProgress(::buttonInteraction, enabled = transportVisible)
+                            }
+                            Spacer(Modifier.height(if (progressOn) 6.u else 20.u))
+                            PhoneTransport(::buttonInteraction, enabled = transportVisible)
+                        }
+                        if (withLyrics) {
+                            Spacer(Modifier.height(16.u))
+                            LyricsPanel(Modifier.fillMaxWidth().weight(1f), 1f, false, mediaTogglesVisible)
+                        } else Spacer(Modifier.height(96.u))   // fri plass til Tekst/Video-knappene nederst
+                    }
+                    if (mediaTogglesVisible || partyControls) Box(Modifier.align(Alignment.BottomStart)) { ModeButtons(mediaTogglesVisible) }
                 }
                 }
                 }
@@ -2684,9 +2765,114 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
-    /** ⏮ ⏯ ⏭ */
+    /**
+     * Tidslinjen i telefonens Spotify-oppsett: spilt del hvit, resten svak, en prikk der sangen er. Trykk eller dra for å hoppe
+     * (Spotify får seekTo). Etter et hopp vises målet en liten stund, til Spotify har meldt den nye posisjonen.
+     */
+    @Composable
+    private fun SongProgress(onInteraction: () -> Unit, enabled: Boolean = true, compact: Boolean = false) {
+        val song = trackChangedAt   // ny sang → ny lengde (songDurationMs er ikke Compose-tilstand)
+        val pos by androidx.compose.runtime.produceState(positionMs(), song) { while (true) { value = positionMs(); delay(250) } }
+        val dur = songDurationMs
+        var drag by remember { mutableStateOf<Float?>(null) }
+        var held by remember(song) { mutableStateOf<Pair<Float, Long>?>(null) }
+        // Etter et hopp: målet vises til Spotify melder en posisjon nær det (eller i høyst 3 s).
+        val heldNow = held?.takeIf { (f, at) -> SystemClock.uptimeMillis() - at < 3000L && dur > 0 && kotlin.math.abs(pos - f * dur) > 1000f }?.first
+        val frac = drag ?: heldNow ?: if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
+        fun seek(f: Float) {
+            onInteraction()
+            val d = songDurationMs
+            if (d <= 0) return
+            held = f to SystemClock.uptimeMillis()
+            controller?.transportControls?.seekTo((f * d).toLong())
+        }
+        fun clock(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
+        val line = (if (compact) 3 else 4).u; val dot = (if (compact) 5 else 6).u; val dotDrag = (if (compact) 7 else 8).u
+        val touch = if (enabled) Modifier
+            .pointerInput(song) { detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) } }
+            .pointerInput(song) {
+                detectHorizontalDragGestures(
+                    onDragStart = { onInteraction(); drag = (it.x / size.width).coerceIn(0f, 1f) },
+                    onDragEnd = { drag?.let { seek(it) }; drag = null },
+                    onDragCancel = { drag = null }
+                ) { change, _ -> onInteraction(); drag = (change.position.x / size.width).coerceIn(0f, 1f) }
+            } else Modifier
+        @Composable fun time(text: String) = Text(text, fontSize = (if (compact) 11 else 12).us, color = Color(0xB3F5F2EC), fontFamily = BodyFont, maxLines = 1)
+        // Bilen og liggende: én linje (tid · linje · lengde) rett under ⏮ ⏯ ⏭.
+        if (compact) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                time(clock((frac * dur).toLong()))
+                Spacer(Modifier.width(8.u))
+                androidx.compose.foundation.Canvas(Modifier.weight(1f).height(20.u).then(touch)) {
+                    val r = dotDrag.toPx(); val y = size.height / 2; val h = line.toPx(); val x = r + (size.width - 2 * r) * frac
+                    drawLine(Color(0x40F5F2EC), Offset(r, y), Offset(size.width - r, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawLine(Color(0xFFF5F2EC), Offset(r, y), Offset(x, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawCircle(Color(0xFFF5F2EC), (if (drag != null) dotDrag else dot).toPx(), Offset(x, y))
+                }
+                Spacer(Modifier.width(8.u))
+                time(if (dur > 0) clock(dur) else "0:00")
+            }
+            return
+        }
+        Column(Modifier.fillMaxWidth()) {
+            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(32.u).then(touch)) {
+                // Linja starter og slutter en prikk inn, så prikken aldri klippes i endene.
+                val r = dotDrag.toPx(); val y = size.height / 2; val h = line.toPx(); val x = r + (size.width - 2 * r) * frac
+                drawLine(Color(0x40F5F2EC), Offset(r, y), Offset(size.width - r, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(Color(0xFFF5F2EC), Offset(r, y), Offset(x, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawCircle(Color(0xFFF5F2EC), (if (drag != null) dotDrag else dot).toPx(), Offset(x, y))
+            }
+            Row(Modifier.fillMaxWidth()) {
+                time(clock((frac * dur).toLong()))
+                Spacer(Modifier.weight(1f))
+                time(if (dur > 0) clock(dur) else "")
+            }
+        }
+    }
+
+    /** ⏮ ⏯ ⏭ i telefonens Spotify-oppsett: stor hvit spill-knapp i midten. Skjult: ingen klikk-flate, så et trykk der henter knappene. */
+    @Composable
+    private fun PhoneTransport(onInteraction: () -> Unit, enabled: Boolean = true) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.SkipPrevious, "Forrige", tint = Color(0xFFF5F2EC), modifier = Modifier.size(56.u).clip(RoundedCornerShape(50))
+                .then(if (enabled) Modifier.clickable { onInteraction(); controller?.transportControls?.skipToPrevious() } else Modifier).padding(8.u))
+            Box(Modifier.size(68.u).clip(RoundedCornerShape(50)).background(Color(0xFFF5F2EC)).then(if (enabled) Modifier.clickable {
+                onInteraction()
+                val tc = controller?.transportControls
+                if (playing) tc?.pause() else tc?.play()
+            } else Modifier), contentAlignment = Alignment.Center) {
+                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Spill",
+                    tint = Color(0xFF0B0B0F), modifier = Modifier.size(38.u))
+            }
+            Icon(Icons.Rounded.SkipNext, "Neste", tint = Color(0xFFF5F2EC), modifier = Modifier.size(56.u).clip(RoundedCornerShape(50))
+                .then(if (enabled) Modifier.clickable { onInteraction(); controller?.transportControls?.skipToNext() } else Modifier).padding(8.u))
+        }
+    }
+
+    /**
+     * ⏮ ⏯ ⏭, med tidslinjen (Visning → «Tidslinje») rett under, like bred som knappene. Oppsettene gir plass til den
+     * mens knappene vises (`progressRoom`), og tar plassen tilbake når de forsvinner.
+     */
     @Composable
     private fun TransportRow(onInteraction: () -> Unit) {
+        if (!progressOn) { TransportButtons(onInteraction); return }
+        val gap = 2.u
+        androidx.compose.ui.layout.Layout(content = {
+            TransportButtons(onInteraction)
+            SongProgress(onInteraction, compact = true)
+        }) { parts, constraints ->
+            val buttons = parts[0].measure(constraints.copy(minWidth = 0, minHeight = 0))
+            val bar = parts[1].measure(androidx.compose.ui.unit.Constraints.fixedWidth(buttons.width))
+            val g = gap.roundToPx()
+            layout(buttons.width, buttons.height + g + bar.height) {
+                buttons.place(0, 0)
+                bar.place(0, buttons.height + g)
+            }
+        }
+    }
+
+    @Composable
+    private fun TransportButtons(onInteraction: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Control(Icons.Rounded.SkipPrevious, 44.u, onInteraction) { controller?.transportControls?.skipToPrevious() }
             Spacer(Modifier.width(28.u))
@@ -3022,11 +3208,17 @@ class RaveActivity : ComponentActivity() {
         SettingsSection(null) {
             ToggleRow("Video", videoOn, Icons.Rounded.Videocam) { videoOn = !videoOn; videoPlaying = false }
             SettingsDivider()
+            ToggleRow("Tidslinje", progressOn, Icons.Rounded.LinearScale) { progressOn = !progressOn; saveLyricsPrefs() }
+            SettingsDivider()
             val car = onCarScreen()
             StepperRow(if (car) "NESTE-kort i bilen" else "NESTE-kort på telefonen",
                 "${kotlin.math.round((if (car) nextCardSizeCar else nextCardSizePhone) * 100f).toInt()} %",
                 onMinus = { stepNextCardSize(-1) }, onPlus = { stepNextCardSize(1) })
             SettingsDivider()
+            if (wideScreen(androidx.compose.ui.platform.LocalConfiguration.current)) StepperRow("Coverstørrelse", if (layoutPreset != null) "Oppsett" else "$coverPct %",
+                onMinus = { if (layoutPreset == null) { coverPct = (coverPct - COVER_PCT_STEP).coerceAtLeast(COVER_PCT_MIN); saveLyricsPrefs() } },
+                onPlus = { if (layoutPreset == null) { coverPct = (coverPct + COVER_PCT_STEP).coerceAtMost(COVER_PCT_MAX); saveLyricsPrefs() } })
+            if (wideScreen(androidx.compose.ui.platform.LocalConfiguration.current)) SettingsDivider()
             NavRow(Icons.Rounded.Dashboard, "Mine oppsett", layoutPreset?.name ?: "Av") { settingsPage = SettingsPage.LAYOUTS }
             layoutPreset?.let { p ->
                 SettingsDivider()
@@ -3825,6 +4017,10 @@ internal const val LYRICS_SCALE_MIN = 80
 internal const val LYRICS_SCALE_MAX = 150
 internal const val LYRICS_SCALE_STEP = 10
 internal const val DIM_STEP = 10
+/** Coverstørrelse (Visning): 100 % = som før, opp til 160 % (begrenset av skjermens høyde). */
+internal const val COVER_PCT_MIN = 100
+internal const val COVER_PCT_MAX = 200
+internal const val COVER_PCT_STEP = 10
 internal const val NEXT_CARD_MIN = .5f
 internal const val NEXT_CARD_MAX = 3f
 

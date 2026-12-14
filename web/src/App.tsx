@@ -11,7 +11,7 @@ import { accentOf, css, useCoverColors, useSmoothColors, type Rgb } from './ui/c
 import { ColorWave, useCoverFlight } from './ui/SongSwap'
 import { useVideos } from './video/useVideos'
 import { VideoLayer } from './video/VideoLayer'
-import { Controls, playerProblemText } from './ui/Controls'
+import { Controls, SongProgress, playerProblemText } from './ui/Controls'
 import { useLayoutPreset } from './ui/useLayoutPreset'
 import { useScreen } from './ui/scale'
 import { LydTest } from './party/LydTest'
@@ -354,7 +354,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       )}
       <div ref={dockHeight} className="dock">
         <Zone className="dock-zone">
-          <div className="hideable dock-controls"><Controls now={now} /></div>
+          <div className="hideable dock-controls"><Controls now={now} />{settings.progress && <SongProgress now={now} />}</div>
         </Zone>
       </div>
       {now.playerProblem === 'autoplay' && (

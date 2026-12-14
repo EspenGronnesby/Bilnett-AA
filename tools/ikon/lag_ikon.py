@@ -42,8 +42,10 @@ def svg(rounded=True, scale=1.0):
 
 
 def android(mono=False):
-    """Forgrunnen i bilappen: 108 dp, alt innenfor den trygge sirkelen (66 dp), som Android krever."""
-    s = 31.0 / (RINGS[-1][0] + RING_W / 2)          # ytterste ring ender 31 dp fra midten
+    """Forgrunnen i bilappen: 108 dp. Stolpene og den indre ringen innenfor den trygge sirkelen (66 dp).
+    Espen 2026-12-14: «føles så lite ut i bilen» → den svake ytterringen får gå ut over kanten (kuttes av bilens sirkel),
+    så stolpene blir ~35 % større."""
+    s = 33.0 / (RINGS[0][0] + RING_W / 2)           # indre ring ender 33 dp fra midten (kanten av den trygge sirkelen)
     P = lambda v: 54 + (v - 512) * s
     def circle(r):
         return f'M{54 - r * s:.2f},54a{r * s:.2f},{r * s:.2f} 0 1,0 {2 * r * s:.2f},0a{r * s:.2f},{r * s:.2f} 0 1,0 {-2 * r * s:.2f},0z'
@@ -55,6 +57,7 @@ def android(mono=False):
                 f'android:endX="{x2:.2f}" android:endY="{y2:.2f}" android:startColor="#FF{PURPLE[1:]}" android:endColor="#FF{PINK[1:]}" /></aapt:attr>')
     out = []
     for r, o in RINGS:
+        if (r - RING_W / 2) * s >= 36: continue   # helt utenfor det synlige (72 dp): tas ikke med
         if mono:
             out.append(f'<path android:pathData="{circle(r)}" android:fillColor="#00000000" android:strokeWidth="{RING_W * s:.2f}" android:strokeColor="#FFFFFFFF" android:strokeAlpha="{o}" />')
         else:

@@ -17,7 +17,8 @@ const PAUSE_BEFORE_NEXT_MS = 1_500
 
 const lineText = (lines: LyricLine[], i: number) => {
   const l = lines[i]
-  return l ? (l.text.trim() ? l.text : '♪') : null
+  // A pause shows nothing (Espen 2026-12-14: no music note, just no text).
+  return l ? (l.text.trim() && l.text !== '♪' ? l.text : '') : null
 }
 
 interface Props {
@@ -106,7 +107,6 @@ export function LyricsView({ lyrics, positionMs, offsetMs, style, accent, pulse,
   const intro = now + LINE_LEAD_MS < lines[0].startMs
   const pause = intro ? true
     : farFromNext && (cur.words.length === 0 || now > cur.endMs + after)
-  const upcoming = intro ? null : lines[idx + 1]?.text
   // Even the scrolling layout waits for the first voice; later pauses keep its context.
   const showPause = pause && (style !== 'scroll' || intro)
   const vars = { '--accent-ly': css(accent) } as CSSProperties
@@ -121,7 +121,7 @@ export function LyricsView({ lyrics, positionMs, offsetMs, style, accent, pulse,
             transform: `translateY(${fit.y}px) scale(${fit.scale})`,
             transformOrigin: align === 'center' ? 'top center' : 'top left',
           } : undefined}>
-            {showPause ? <PauseNote upcoming={upcoming && upcoming !== '♪' ? upcoming : null} pulse={pulse} />
+            {showPause ? <div className="ly-pause" />
               : style === 'words' ? <Words lines={lines} idx={idx} now={now} pulse={pulse} />
               : style === 'karaoke' ? <Karaoke lines={lines} idx={idx} now={now} />
               : style === 'big' ? <Big lines={lines} idx={idx} />
@@ -129,20 +129,6 @@ export function LyricsView({ lyrics, positionMs, offsetMs, style, accent, pulse,
           </div>
         )}
       </div>
-    </div>
-  )
-}
-
-/** A pause in the singing: a music note that breathes (and bounces gently with the beat). */
-function PauseNote({ upcoming, pulse }: { upcoming: string | null; pulse: () => number }) {
-  const k = Math.min(Math.max(pulse(), 0), 1)
-  return (
-    <div className="ly-pause">
-      <svg className="ly-note" viewBox="0 0 24 24" aria-hidden
-        style={{ transform: `translateY(${-k * 10}px) scale(${1 + k * 0.12})` }}>
-        <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
-      </svg>
-      {upcoming && <p className="ly-next faint">{upcoming}</p>}
     </div>
   )
 }
@@ -192,7 +178,7 @@ const Scroll = memo(function Scroll({ lines, idx }: { lines: LyricLine[]; idx: n
  */
 function Words({ lines, idx, now, pulse }: { lines: LyricLine[]; idx: number; now: number; pulse: () => number }) {
   const timed = lines[idx]?.words ?? []
-  const ws = timed.length ? timed.map(w => w.text) : ['♪']
+  const ws = timed.length ? timed.map(w => w.text) : ['']
   const longest = Math.max(...ws.map(w => w.length))
   // Loudness when each word appeared (-1 = not yet), and a slow average so «hard» is relative.
   const hits = useRef<{ idx: number; v: number[]; avg: number }>({ idx: -1, v: [], avg: 0.4 })

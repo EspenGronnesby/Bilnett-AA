@@ -191,6 +191,19 @@ Appen og nettsiden leser de samme tallene fra kjernen: juster ett sted, kjør `s
 - **Drop-effekter bare for EDM og hardstyle** (`Genre.hasDrops`): drop-treff, strobe, risting, «tar av». Rap/pop/rock aldri.
 - **Ikonet** (2026-12-09): lydstolper i en bølge med ringer, på svart. Lages av `tools/ikon/lag_ikon.py` + `png.mjs` for både
   app og nettside; ikke rediger ikonfilene for hånd. Endres ikonet: bump `?v=` i `web/public/manifest.webmanifest` og `web/index.html`.
+- **Større i bilen** (2026-12-14): app-ikonets stolper fyller mer (ytterringen kuttes, `lag_ikon.py`), og Visning →
+  «Coverstørrelse» 100–200 % (`coverPct`, bare bred skjerm). Over 100 % legger ⏮ ⏯ ⏭ seg oppå coveret. Mine oppsett er urørt.
+- **Telefonen på høykant = Spotify-oppsett** (2026-12-14): stort cover, tittel/artist til venstre, tidslinje med hopp
+  (`SongProgress`), stor hvit spill-knapp (`PhoneTransport`). Tidslinje og knapper forsvinner etter 3 s som ellers (ett trykk
+  henter dem); coveret får plassen mens de er borte. Tekst av (eller ingen tekst): ingen død plass, coveret midt i plassen og
+  tittel/tidslinje/knapper nederst som Spotify. Tekst på: teksten fyller plassen under knappene.
+- **Tidslinje overalt** (2026-12-14): under ⏮ ⏯ ⏭ i alle visninger (`TransportRow`), trykk/dra for å hoppe. Av/på: Visning →
+  «Tidslinje» (`progressOn`). Følger samme 3 s-regel som knappene. Nettsiden: `SongProgress` i `ui/Controls.tsx`, i bunnraden
+  (`settings.progress`, Skjerm → «Tidslinje»).
+- **Coverstørrelse over 100 % i Party-scene:** plassen til ⏮ ⏯ ⏭ holdes bare av mens de vises; skjult får coveret hele høyden.
+- **Coveret kan vike for kontroller** (Espen 2026-12-14): når knapper/tidslinje vises kan coveret krympe/flytte seg mykt for å
+  gi plass (`progressRoom`), og går tilbake når de forsvinner. Det er ikke «uønsket bevegelse».
+- **Ingen ♪ i teksten:** pauser i sangteksten viser ingenting (ikke noteikon), i app og nettside.
 - **Nettsiden er installerbar** (PWA) på rave-espen.vercel.app. Kort adresse (vibsa) ble prøvd og fjernet: ny adresse = ny innlogging og ny kobling.
 - **Party-auraen skal være en aura** (2026-11-20): fylt, glødende lys i coverfargene, halo/engel/nordlys,
   ikke aggressiv, ingen tynne streker. Kanten viser lydspekteret (bass øverst). Strobe og hvite blink

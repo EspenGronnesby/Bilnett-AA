@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { NowPlaying } from '../spotify/nowPlaying'
 
 // Previous / play-pause / next, volume, where it plays, and «Spill her».
@@ -35,6 +35,46 @@ export function Controls({ now }: { now: NowPlaying }) {
       <IconButton label={playing ? 'Pause' : 'Spill'} icon={playing ? Icon.pause : Icon.play} onClick={controls.toggle} big />
       <IconButton label="Neste" icon={Icon.next} onClick={controls.next} />
       <VolumeControl now={now} />
+    </div>
+  )
+}
+
+const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
+/** Keys that move a range input: only these commit a jump from the keyboard. */
+const SEEK_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
+
+/**
+ * Tidslinjen under ⏮ ⏯ ⏭ (as the app's SongProgress): how far the song has come; click or drag to jump.
+ * It sits in the bottom bar, so it shows and hides with the buttons. After a jump the target is shown
+ * until Spotify reports a position near it (at most 3 s), so the dot doesn't snap back.
+ */
+export function SongProgress({ now }: { now: NowPlaying }) {
+  const dur = now.track?.durationMs ?? 0
+  const [, tick] = useState(0)
+  useEffect(() => { const t = window.setInterval(() => tick(n => n + 1), 250); return () => clearInterval(t) }, [])
+  const [drag, setDrag] = useState<number | null>(null)
+  const held = useRef<{ ms: number; at: number } | null>(null)
+  const id = now.track?.id
+  useEffect(() => { held.current = null; setDrag(null) }, [id])
+  if (dur <= 0) return null
+  const pos = now.positionMs()
+  const h = held.current
+  const heldMs = h && performance.now() - h.at < 3_000 && Math.abs(pos - h.ms) > 1_000 ? h.ms : null
+  const value = Math.min(Math.max(drag ?? heldMs ?? pos, 0), dur)
+  const commit = (ms: number) => {
+    held.current = { ms, at: performance.now() }
+    now.controls.seek(ms)
+    setDrag(null)
+  }
+  return (
+    <div className="progress">
+      <span className="progress-time">{clock(value)}</span>
+      <input className="progress-bar" type="range" min={0} max={dur} step={1000} value={value} aria-label="Hvor langt sangen har kommet"
+        style={{ '--p': `${(value / dur) * 100}%` } as CSSProperties}
+        onChange={e => setDrag(Number(e.currentTarget.value))}
+        onPointerUp={e => { if (drag !== null) commit(Number(e.currentTarget.value)); e.currentTarget.blur() /* else it keeps the bar showing (focus-within) */ }}
+        onKeyUp={e => { if (drag !== null && SEEK_KEYS.has(e.key)) commit(Number(e.currentTarget.value)) }} />
+      <span className="progress-time">{clock(dur)}</span>
     </div>
   )
 }

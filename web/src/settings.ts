@@ -55,6 +55,8 @@ export interface Settings {
   dim: number
   /** Seconds before the mouse pointer hides (3, 6 or 10); the buttons stay half that after the mouse leaves. */
   hideAfter: number
+  /** «Tidslinje»: how far the song has come, under ⏮ ⏯ ⏭; click or drag to jump (as the app, 2026-12-14). */
+  progress: boolean
   /** «Ren visning»: only the cover and the visuals (title, buttons and lyrics hidden). Key H. Not saved. */
   clean: boolean
   /** The clock on/off (without «Mine oppsett»; an active layout decides it itself). */
@@ -88,7 +90,7 @@ const KEY = 'rave.settings'
 export const DEFAULTS: Settings = {
   portraitLayoutVersion: 1, portraitLayout: 'poster', landscapeLayout: 'standard', orientation: 'auto', keepAwake: true, autoHide: true, autoFullscreen: false, volume: 80, player: true,
   showLyrics: true, lyricsStyle: 'scroll', lyricsGlass: true, lyricsOffsets: {}, videoOn: true,
-  party: false, partySource: 'system', partyFx: {}, koko: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, clean: false, clock: false, clockCorner: 'tl', clockSize: 'small', nextCardSize: 1, lyricsStyleByLayout: {},
+  party: false, partySource: 'system', partyFx: {}, koko: false, trainerAuto: true, trainerReaction: 1, lyricsScale: 100, dim: 50, hideAfter: 3, progress: true, clean: false, clock: false, clockCorner: 'tl', clockSize: 'small', nextCardSize: 1, lyricsStyleByLayout: {},
 }
 
 function read(): Settings {

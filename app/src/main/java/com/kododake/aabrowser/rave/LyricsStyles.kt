@@ -84,8 +84,9 @@ private val Dim = Color(0x66F5F2EC)
 private val Faint = Color(0x40F5F2EC)
 private val TextShadow = Shadow(Color(0xA6000000), Offset(0f, 2f), 12f)
 
+/** Espen 2026-12-14: ingen musikknote; en tom linje (pause) viser bare ingenting. */
 private fun lineText(lines: List<LyricLine>, i: Int): String? =
-    lines.getOrNull(i)?.text?.let { it.ifBlank { "♪" } }
+    lines.getOrNull(i)?.text?.let { if (it.isBlank() || it == "♪") "" else it }
 
 /**
  * Synced lyrics in the chosen style.
@@ -117,7 +118,8 @@ internal fun StyledLyrics(
             // The scrolling list keeps context during pauses, but waits for the first voice.
             val showPause = pause && (style != LyricsStyle.SCROLL || intro)
             AnimatedContent(showPause, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) }, label = "pause") { p ->
-                if (p) PauseNote(upcoming, align, ta, accent, pulse)
+                // Pause i sangen: ingenting vises (Espen 2026-12-14: ingen musikknote).
+                if (p) Box(Modifier.fillMaxWidth())
                 else when (style) {
                     LyricsStyle.SCROLL -> ScrollLyrics(lines, idx, align, ta)
                     LyricsStyle.WORDS -> WordLyrics(lines, idx, nowMs, align, ta, accent, pulse)
@@ -126,30 +128,6 @@ internal fun StyledLyrics(
                     LyricsStyle.BASS -> BassLyrics(lines, idx, accent, pulse)
                 }
             }
-        }
-    }
-}
-
-/** A pause in the singing: a music note that breathes and bounces gently with the beat. */
-@Composable
-private fun PauseNote(upcoming: String?, align: Alignment.Horizontal, ta: TextAlign, accent: Color, pulse: () -> Float) {
-    val breath = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath")
-    val b by breath.animateFloat(.55f, 1f, androidx.compose.animation.core.infiniteRepeatable(tween(1400), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = align) {
-        androidx.compose.material3.Icon(
-            androidx.compose.material.icons.Icons.Rounded.MusicNote, null, tint = accent,
-            modifier = Modifier.height(72.u).width(72.u).graphicsLayer {
-                val k = pulse().coerceIn(0f, 1f)
-                val s = 1f + k * .12f
-                scaleX = s; scaleY = s
-                alpha = b
-                translationY = -k * 10f
-            }
-        )
-        if (!upcoming.isNullOrBlank()) {
-            Spacer(Modifier.height(30.u))
-            Text(upcoming, color = Faint, fontSize = 22.us, fontWeight = FontWeight.SemiBold, textAlign = ta,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, fontFamily = FontFamily.Default)
         }
     }
 }
@@ -217,7 +195,7 @@ private fun ScrollLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Hori
 @Composable
 private fun WordLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: Alignment.Horizontal, ta: TextAlign, accent: Color, pulse: () -> Float) {
     val timed = remember(idx, lines) { lines.getOrNull(idx)?.words.orEmpty() }
-    val words = remember(timed) { timed.map { it.text }.ifEmpty { listOf("♪") } }
+    val words = remember(timed) { timed.map { it.text }.ifEmpty { listOf("") } }
     val longest = words.maxOfOrNull { it.length } ?: 0
     // Loudness when each word appeared (-1 = not yet), and a slow average so «hard» is relative to the song.
     val hit = remember(idx, lines) { FloatArray(words.size) { -1f } }

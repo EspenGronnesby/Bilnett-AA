@@ -432,6 +432,8 @@ function Screen({ settings, update }: Pick<Props, 'settings' | 'update'>) {
         <div className="divider" />
         <Toggle label="Hold skjermen våken" on={settings.keepAwake} onChange={keepAwake => update({ keepAwake })} />
         <div className="divider" />
+        <Toggle label="Tidslinje (hvor langt sangen har kommet)" on={settings.progress} onChange={progress => update({ progress })} />
+        <div className="divider" />
         <Toggle label="Vis knappene bare når musa er over dem" on={settings.autoHide} onChange={autoHide => update({ autoHide })} />
         <div className="divider" />
         <div className={settings.autoHide ? 'row' : 'row disabled'}><span className="grow">Skjul knapper og musepeker etter</span>

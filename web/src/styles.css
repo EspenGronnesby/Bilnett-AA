@@ -757,6 +757,14 @@ select option { background: #211827; color: white; }
 .dock .volume { width: min(25vw, calc(160 * var(--u))); }
 .dock .icon-pill { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .dock .icon-pill.big { width: calc(52 * var(--u)); height: calc(52 * var(--u)); }
+/* Tidslinjen under ⏮ ⏯ ⏭: spilt del hvit, resten svak, en prikk der sangen er (som appen). */
+.progress { display: flex; align-items: center; gap: calc(10 * var(--u)); width: min(100%, calc(560 * var(--u))); margin: calc(6 * var(--u)) auto 0; }
+.progress-time { flex: none; min-width: 3.2em; font-size: calc(13 * var(--u)); color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
+.progress-bar { flex: 1; min-width: 0; height: calc(20 * var(--u)); margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.progress-bar::-webkit-slider-runnable-track { height: calc(4 * var(--u)); border-radius: 99px; background: linear-gradient(to right, var(--fg) var(--p), hsl(40 27% 94% / 0.25) var(--p)); }
+.progress-bar::-moz-range-track { height: calc(4 * var(--u)); border-radius: 99px; background: linear-gradient(to right, var(--fg) var(--p), hsl(40 27% 94% / 0.25) var(--p)); }
+.progress-bar::-webkit-slider-thumb { -webkit-appearance: none; width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin-top: calc(-4 * var(--u)); border: 0; border-radius: 50%; background: var(--fg); }
+.progress-bar::-moz-range-thumb { width: calc(12 * var(--u)); height: calc(12 * var(--u)); border: 0; border-radius: 50%; background: var(--fg); }
 .screen.clean .dock { visibility: hidden; pointer-events: none; }
 .sheet details > summary { cursor: pointer; padding: .8em; }
 .sheet .party-controls { justify-items: start; padding: .75em; }
