@@ -34,7 +34,7 @@ Ferdig og på `main`:
 
 Ikke testet i bil ennå: om bilens volumknapp påvirker telefonens medievolum.
 
-**2026-11-06: Party-analyse og trening.** Espen merker sangdelene i Party → Analyse, og appen
+**2026-11-06: Party-analyse og trening.** Espen merker sangdelene i tannhjul → Analyse → Sangdeler (eget kort siden 2026-12-17, ingenting på Party-skjermen), og appen
 logger fasit mot sin egen gjetning. Les `.claude/docs/party-analyse.md` før du rører
 sangstruktur, drop-deteksjon eller sjangerregler. Planen for sjangre: `~/.claude/plans/jeg-har-lagt-mere-happy-sunset.md`.
 
@@ -101,7 +101,7 @@ Gjør dette, i rekkefølge:
    `…/venv/bin/python tools/party-analyse/train_parts.py` (leave-one-song-out mot reglene, lagrer `parts-model.json`).
    Tas i bruk i appen **bare** når den slår reglene uten at drop blir dårligere. 2026-11-10 (9 sanger): modell 59 %,
    regler 69 %; men build-up 47 % mot 13 %. Hybrid (regler + modell for build-up ved ≥ 0,6) 68 %, build-up 31 %, drop 83 %.
-   Trenger ~30 sanger merket med AUTO: AV, særlig build-ups.
+   Trenger ~30 sanger merket med «AI velger sangdelene» av, særlig build-ups.
 7. **Drop-fingeravtrykk (fase D, eksperiment):** `…/venv/bin/python tools/party-analyse/preview_fft.py` (smakebit → FFT),
    så `--tests '*PartyReplayTest.dropFingerprint'` og `'*PartyReplayTest.dropPrintHelps'`. 2026-11-10: avtrykket topper ved
    Espens drop (AUC 78–90 %, 4/4 sanger), men gir ingen gevinst over fylde-reglene (69 % med/uten). Av (`PartyTuning.usePrint`).

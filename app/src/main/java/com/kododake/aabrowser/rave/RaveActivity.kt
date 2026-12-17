@@ -223,23 +223,18 @@ class RaveActivity : ComponentActivity() {
     private fun tuneOf(g: Genre, p: SongPart): Float = partTune.getOrPut(tuneKey(g, p)) {
         try { getSharedPreferences("rave", MODE_PRIVATE).getFloat(tuneKey(g, p), 1f) } catch (_: Exception) { 1f }
     }
-    /** One step more (or less) for the current genre and song part; returns the new level. */
-    private fun adjustTune(more: Boolean): Float {
-        val k = tuneKey(genre, songPhase.part)
-        val v = (tuneOf(genre, songPhase.part) * if (more) TUNE_STEP_UP else TUNE_STEP_DOWN).coerceIn(TUNE_MIN, TUNE_MAX)
-        partTune[k] = v
+    /** One step more (or less) for the current genre in [part]; returns the new level. */
+    private fun stepTune(part: SongPart, more: Boolean): Float {
+        val k = tuneKey(genre, part)
+        val v = (tuneOf(genre, part) * if (more) TUNE_STEP_UP else TUNE_STEP_DOWN).coerceIn(TUNE_MIN, TUNE_MAX)
+        partTune[k] = v; tuneVersion++
         try { getSharedPreferences("rave", MODE_PRIVATE).edit().putFloat(k, v).apply() } catch (_: Exception) { }
         return v
     }
-    /** Genres Espen rejected with «FEIL SJANGER» for this song (the next guess skips them). */
-    private val wrongGenres = mutableSetOf<Genre>()
-    /** The genre Espen landed on with «FEIL SJANGER» (saved for the song when it ends). */
+    private var tuneVersion by mutableIntStateOf(0)
+    /** The genre Espen picked for this song on the Analyse page (saved for the song when it ends). */
     private var handGenre: Genre? = null
 
-    /**
-     * «FEIL SJANGER»: guess again until it's right. Order: what the Mac's style teacher heard (strongest
-     * family first), Apple, Deezer, then the rest. The current genre and earlier wrong ones are skipped.
-     */
     /** Every genre, most likely first: the style teacher (strongest family), Apple, Deezer, then the rest. */
     private fun genreOrder(): List<Genre> {
         val teacher = styleBook.lookup(GenreBook.key(title, artist))?.styles.orEmpty()
@@ -251,7 +246,6 @@ class RaveActivity : ComponentActivity() {
 
     /** Espen picked the genre for this song: switch now, remember it for the song. */
     private fun pickGenre(g: Genre) {
-        wrongGenres += genre
         genreDetector.lockByHand(g, SystemClock.uptimeMillis())
         genre = g
         handGenre = g
@@ -259,11 +253,9 @@ class RaveActivity : ComponentActivity() {
         try { GenreBook.setOverride(this, GenreBook.key(title, artist), g); songListVersion++ } catch (_: Exception) { }
     }
 
-    /** Analysis panel: AUTO = the app picks song parts itself (to watch it), off = only Espen decides. */
-    private var autoParts by mutableStateOf(false)
+    /** Analyse page: on = the app picks the song parts and Espen corrects it, off = only Espen decides (while the page is open). */
+    private var autoParts by mutableStateOf(true)
 
-    /** «FEIL SJANGER» opens a row with every genre (most likely first, rejected ones last). */
-    private var genrePickerOpen by mutableStateOf(false)
     /** AI-trener (Analyse): the brains' history for the small live timeline, and «started N s ago» for the next part tap. */
     private val trainer = TrainerTimeline()
     private var trainerTick by mutableLongStateOf(0L)
@@ -277,11 +269,10 @@ class RaveActivity : ComponentActivity() {
     private var partLabelAt by mutableLongStateOf(0L)
     private var subChangedAt by mutableLongStateOf(0L)
     private var lastStrobeAt = 0L
-    /** Live analysis panel (HUD): what the structure engine sees right now. */
-    private var showAnalysis by mutableStateOf(true)
+    /** Innstillinger → Analyse is open. The only place the analysis shows (Espen 2026-12-17); the analysis itself always runs with Party. */
+    private val analysisOpen: Boolean get() = settingsPageState == SettingsPage.ANALYSIS
     /** Koko the ghost dancing in a corner now and then (Party). Off until Espen wants him. */
     private var showKoko by mutableStateOf(false)
-    private var lastHudAt = 0L
     private var lastHeavyFlashAt = 0L
     private var strobeColorIndex = 0
     // Party camera shake, computed once per frame; only the scene (background, particles, cover)
@@ -338,6 +329,7 @@ class RaveActivity : ComponentActivity() {
         get() = settingsPageState
         set(v) {
             if (v != settingsPageState) settingsPageAt = SystemClock.uptimeMillis()
+            if (v != SettingsPage.EFFECTS && tapMode) stopTapTest()
             // The sheet hides the «NESTE» card: after a size change, show it for a moment when the sheet closes.
             if (v == null && nextCardSizeChanged) { nextCardSizeChanged = false; nextCardPreviewUntil = SystemClock.uptimeMillis() + 5_000L }
             settingsPageState = v
@@ -590,8 +582,6 @@ class RaveActivity : ComponentActivity() {
     }
 
     private var controls by mutableStateOf(RaveControls())
-    /** Party extras (vibe slider, synk, analyse) show with the other buttons while Party is on. */
-    private val partyControls: Boolean get() = hardstyleOn && controls.transport
     private fun buttonInteraction() { controls = controls.button(SystemClock.elapsedRealtime()) }
     private fun setHardstyle() {
         if (hardstyleOn) newMapPlay()   // Party off: keep what was heard
@@ -797,7 +787,6 @@ class RaveActivity : ComponentActivity() {
     /** Deezer's album genres for the song (e.g. "Rap/Hip Hop") — second opinion, for the genre list. */
     private var songDeezerGenres by mutableStateOf(emptyList<String>())
     /** The genre list (songs → genre → why), opened from the analysis buttons. */
-    private var showSongList by mutableStateOf(false)
     private var songListVersion by mutableIntStateOf(0)
     /** Song singing speed (syllables per second while singing), from the word timing. */
     private var vocalSylPerSec by mutableFloatStateOf(0f)
@@ -938,8 +927,8 @@ class RaveActivity : ComponentActivity() {
         lifecycleScope.launch(Dispatchers.IO) { RaveVideoCache.warmUp(app) }
         // Skjermen skal aldri slukke mens Rave vises (gjelder bare mens vinduet er synlig).
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        showAnalysis = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("analysis", true) } catch (_: Exception) { true }
-        autoParts = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("autoParts", false) } catch (_: Exception) { false }
+        // A new key: the old «autoParts» was off by default, and opening the page must not stop the AI.
+        autoParts = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("partsByAi", true) } catch (_: Exception) { true }
         showKoko = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("koko", false) } catch (_: Exception) { false }
         syncMs = try { getSharedPreferences("rave", MODE_PRIVATE).getInt("syncMs", 0) } catch (_: Exception) { 0 }
             .coerceIn(-SYNC_LIMIT_MS, SYNC_LIMIT_MS)
@@ -1163,7 +1152,7 @@ class RaveActivity : ComponentActivity() {
             val t = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
             val a = cleanArtist(m?.getString(MediaMetadata.METADATA_KEY_ARTIST)).orEmpty()
             analysisLog.startSong(t, a)
-            wrongGenres.clear(); handGenre = null; genrePickerOpen = false
+            handGenre = null
             // The Mac's style teacher: genre/BPM only logged (phase B decides); the mood shapes the motion.
             // Songs first listed with the player's badge («Artist • Lossless») are stored under that key.
             val rawArtist = m?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
@@ -1585,11 +1574,10 @@ class RaveActivity : ComponentActivity() {
                     // Song structure (hardstyle/EDM): calm intro, rising build-up, max chaos on the drop.
                     val phaseIntensity = if (playing && fresh)
                         songPhase.update(rawTarget, nowMs, framePosition, duration) else 1f
-                    // Manual mode while «Analyse» is on: Espen decides the song part; the automatic guess
-                    // keeps running in the shadow instance only for the log.
-                    // AUTO on in the analysis panel: the app picks the parts itself (Espen's taps still
-                    // correct it for a while); AUTO off: only Espen decides.
-                    val manualParts = showAnalysis && !autoParts
+                    // «AI velger sangdelene» off, and only while the Analyse page is open: Espen decides the song part,
+                    // and the automatic guess keeps running in the shadow instance for the log. Otherwise the app
+                    // picks the parts itself (Espen's taps still correct it for a while).
+                    val manualParts = analysisOpen && !autoParts
                     if (songPhase.manual != manualParts) {
                         songPhase.manual = manualParts
                         // Switching manual on mid-song: start from what the automatic analysis says now.
@@ -1606,8 +1594,6 @@ class RaveActivity : ComponentActivity() {
                     if (playing && fresh) mapRecorder.feed(rawTarget, listener, autoPhase.part, framePosition)
                     if (shownPart != songPhase.part) shownPart = songPhase.part
                     partLabelAt = songPhase.labelAt
-                    // HUD: only while shown, at most ~7 times a second (no needless recomposition).
-                    if (showAnalysis && hardstyleOn && nowMs - lastHudAt >= 150L) { trainerTick = nowMs; lastHudAt = nowMs }
                     if (playing && fresh && hardW > 0f) { hardSub = hardSubDetector.update(rawTarget, nowMs); subChangedAt = hardSubDetector.changedAt }
                     // How much the song structure holds the effects back: full from EDM up, but live
                     // drums (rock) don't build to drops, so rockness lets go of it at the top.
@@ -2230,7 +2216,7 @@ class RaveActivity : ComponentActivity() {
                     val progressRoom by animateFloatAsState(if (transportVisible && progressOn) barRoom else 0f, tween(300), label = "progressRoom")
                     val pr = progressRoom * scale
                     val mode = raveMode
-                    val buttonsInPanel = lyricsPanel && (mediaTogglesVisible || partyControls)
+                    val buttonsInPanel = lyricsPanel && mediaTogglesVisible
                     if (mode == RaveMode.PARTY) {
                         // Party-scene (as on the website): title | the cover, big, in the middle | lyrics.
                         // ⏮ ⏯ ⏭ under the cover in a slot that is always kept free (as the website's dock),
@@ -2280,7 +2266,7 @@ class RaveActivity : ComponentActivity() {
                             // The buttons get the whole column while they show (3 s), then the lyrics come back.
                             // Anchored at the top with Tekst/Video last, so nothing moves when those come or go.
                             Box(Modifier.weight(1f).fillMaxHeight().padding(top = rightRoom), contentAlignment = Alignment.Center) {
-                                if (mediaTogglesVisible || partyControls) Box(Modifier.align(Alignment.TopStart).padding(top = 8.u).verticalScroll(rememberScrollState())) { ModeButtons(mediaTogglesVisible, mediaLast = true) }
+                                if (mediaTogglesVisible) Box(Modifier.align(Alignment.TopStart).padding(top = 8.u).verticalScroll(rememberScrollState())) { ModeButtons(mediaTogglesVisible, mediaLast = true) }
                                 else if (lyricsShift > 0.001f)
                                     LyricsPanel(Modifier.fillMaxWidth().heightIn(max = partyCover), lyricsShift, false, mediaTogglesVisible)
                             }
@@ -2308,7 +2294,7 @@ class RaveActivity : ComponentActivity() {
                                 if (transportVisible) TransportRow(::buttonInteraction)
                                 Spacer(Modifier.width(16.u))
                                 Box(Modifier.weight(1f), contentAlignment = Alignment.BottomEnd) {
-                                    if (!lyricsPanel && (mediaTogglesVisible || partyControls)) ModeButtons(mediaTogglesVisible, stackGenres = true)
+                                    if (!lyricsPanel && mediaTogglesVisible) ModeButtons(mediaTogglesVisible)
                                 }
                             }
                             if (lyricsShift > 0.001f)
@@ -2384,9 +2370,9 @@ class RaveActivity : ComponentActivity() {
                     // Without lyrics the mode buttons sit in the top-right corner: always free,
                     // so they never cover the play buttons, even on the small Kenwood screen.
                     // (Party-scene and Filmvisning place them in their own layout.)
-                    if (!carPlayer && raveMode != RaveMode.PARTY && raveMode != RaveMode.CINEMA && !lyricsPanel && (mediaTogglesVisible || partyControls)) {
+                    if (!carPlayer && raveMode != RaveMode.PARTY && raveMode != RaveMode.CINEMA && !lyricsPanel && mediaTogglesVisible) {
                         Box(Modifier.align(Alignment.TopEnd).padding(top = if (underClock(boxWidth - 220.u, boxWidth)) room else 0.dp)) {
-                            ModeButtons(mediaTogglesVisible, stackGenres = true)
+                            ModeButtons(mediaTogglesVisible)
                         }
                     }
                 } else {
@@ -2451,7 +2437,7 @@ class RaveActivity : ComponentActivity() {
                             LyricsPanel(Modifier.fillMaxWidth().weight(1f), 1f, false, mediaTogglesVisible)
                         } else Spacer(Modifier.height(96.u))   // fri plass til Tekst/Video-knappene nederst
                     }
-                    if (mediaTogglesVisible || partyControls) Box(Modifier.align(Alignment.BottomStart)) { ModeButtons(mediaTogglesVisible) }
+                    if (mediaTogglesVisible) Box(Modifier.align(Alignment.BottomStart)) { ModeButtons(mediaTogglesVisible) }
                 }
                 }
                 }
@@ -2470,26 +2456,12 @@ class RaveActivity : ComponentActivity() {
             }
 
             // Keep the upcoming track beside the lower player area, away from the song title and cover.
-            // In every mode, not only Party (Espen 2026-12-02); Party's song list takes the place when open.
-            if (!carPlayer && foreground && !(hardstyleOn && showSongList) && !(LocalCarScreen.current && transportVisible)) {
+            // In every mode, not only Party (Espen 2026-12-02).
+            if (!carPlayer && foreground && !(LocalCarScreen.current && transportVisible)) {
                 NextSongPreview(Modifier.align(Alignment.BottomEnd)
                     .padding(end = 16.u, bottom = if (clockCorner == "br") clockReach + 8.u else 16.u))
             }
             CoverFlightLayer()
-            if (hardstyleOn && showSongList)
-                SongList(Modifier.align(Alignment.TopStart).padding(start = 12.u, end = 12.u, bottom = 12.u,
-                    top = maxOf(if (transportVisible) 96.u else 12.u, if (clockTop) clockReach + 8.u else 0.dp)))
-            // Hidden while the controls show: they sit in the same corner (Analyse/Sanger/Synk).
-            else if (hardstyleOn && showAnalysis && !partyControls)
-                // Analysis panel on the right, feedback buttons on the left (Espen 2026-11-06: swapped).
-                AnalysisHud(Modifier.align(Alignment.TopEnd).padding(start = 12.u, end = 12.u, bottom = 12.u,
-                    top = maxOf(if (transportVisible) 96.u else 12.u, if (clockTop) clockReach + 8.u else 0.dp)))
-            // Feedback buttons (with the analysis): Espen's answer key for training the genre rules.
-            // Left side.
-            // Not while the song list is open: both sit on the left and covered each other (test 2026-11-26).
-            if (hardstyleOn && showAnalysis && !showSongList)
-                FeedbackPanel(Modifier.align(Alignment.BottomStart).padding(start = 16.u, bottom = if (clockCorner == "bl") clockReach + 8.u else 16.u),
-                    compact = transportVisible)
             // Vibe slider: shown with the other buttons (one tap) while Party is on.
             // (The vibe slider lives in Party-innstillinger → Styrke since 2026-11-26.)
             if (announcement != null) Text(announcement!!, color=Color.White,
@@ -2503,7 +2475,14 @@ class RaveActivity : ComponentActivity() {
                 Control(Icons.Rounded.Settings, "Innstillinger", 44.u, ::buttonInteraction) { settingsPage = SettingsPage.MAIN }
             }
             // Innstillinger: over alt annet (dark scrim; a tap outside closes it).
-            settingsPage?.let { page -> SettingsSheet(page) }
+            settingsPage?.let { page ->
+                if (page == SettingsPage.ANALYSIS) {
+                    // ~7 times a second, also with Party off or on pause (then the frame loop rests, but the position must still follow).
+                    LaunchedEffect(Unit) { while (true) { trainerTick = SystemClock.uptimeMillis(); delay(150L) } }
+                    AnalysisDashboard(analysisDesk) { SongProgress({}, compact = true) }
+                }
+                else SettingsSheet(page)
+            }
         }
     }
 
@@ -2842,7 +2821,7 @@ class RaveActivity : ComponentActivity() {
                 BoxWithConstraints(Modifier.weight(1f, fill = false), contentAlignment = Alignment.BottomCenter) {
                     val side = minOf(maxWidth, maxHeight, 260.u * (coverPct / 100f))
                     ReactiveCover(side, frame, palette, origin) { center, _ -> onCenter(center) }
-                    if (media || partyControls) {
+                    if (media) {
                         Box(Modifier.width(width).clip(RoundedCornerShape(18.u)).background(Color(0xCC050505))
                             .heightIn(max = maxHeight).verticalScroll(rememberScrollState()).padding(8.u),
                             contentAlignment = Alignment.Center) { ModeButtons(media) }
@@ -2863,7 +2842,7 @@ class RaveActivity : ComponentActivity() {
                 if (transport) {
                     Spacer(Modifier.height(if (withLyrics) 8.u else 16.u))
                     TransportRow(::buttonInteraction)
-                } else if (foreground && !(hardstyleOn && showSongList)) {
+                } else if (foreground) {
                     // Share the controls' slot so even a large preview cannot cover a lyric or title.
                     NextSongPreview(Modifier.padding(top = 8.u))
                 }
@@ -3097,15 +3076,15 @@ class RaveActivity : ComponentActivity() {
                 Spacer(Modifier.height(18.u))
                 LyricsView(align)
             }
-            if (transportVisible || mediaTogglesVisible || (modeButtonsAllowed && partyControls)) {
+            if (transportVisible || mediaTogglesVisible) {
                 Spacer(Modifier.height(if (compact) 18.u else 28.u))
                 FlowRow(verticalArrangement = Arrangement.spacedBy(12.u), horizontalArrangement = Arrangement.spacedBy(28.u)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                     if (transportVisible) TransportRow(onTransportInteraction)
                     }
-                    if (modeButtonsAllowed && !narrow && (mediaTogglesVisible || (modeButtonsAllowed && partyControls))) ModeButtons(mediaTogglesVisible)
+                    if (modeButtonsAllowed && !narrow && mediaTogglesVisible) ModeButtons(mediaTogglesVisible)
                 }
-                if (modeButtonsAllowed && narrow && (mediaTogglesVisible || (modeButtonsAllowed && partyControls))) {
+                if (modeButtonsAllowed && narrow && mediaTogglesVisible) {
                     Spacer(Modifier.height(12.u))
                     ModeButtons(mediaTogglesVisible)
                 }
@@ -3116,7 +3095,7 @@ class RaveActivity : ComponentActivity() {
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun ModeButtons(mediaVisible: Boolean, stackGenres: Boolean = false, mediaLast: Boolean = false) {
+    private fun ModeButtons(mediaVisible: Boolean, mediaLast: Boolean = false) {
         @OptIn(ExperimentalLayoutApi::class)
         @Composable
         fun media() {
@@ -3125,82 +3104,17 @@ class RaveActivity : ComponentActivity() {
             if (title.isNotBlank()) VideoButton()
             if (videoOn && videoClips.size > 1) NextVideoButton()
         }
-        Column(horizontalAlignment = if (stackGenres) Alignment.End else Alignment.Start) {
+        Column {
         FlowRow(horizontalArrangement=Arrangement.spacedBy(10.u), verticalArrangement=Arrangement.spacedBy(8.u)) {
             // (Modus is chosen in Innstillinger → Visning since 2026-11-26: nothing extra on the screen.)
             if (mediaVisible && !mediaLast) media()
             // No Party button: 5 quick taps switch Party on/off.
-        }
-        // With Party on and Analyse on: the sync pills (everything else is in the settings sheet).
-        if (partyControls) {
-            Spacer(Modifier.height(10.u))
-            if (stackGenres) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.u)) { GenreChips() }
-            else FlowRow(horizontalArrangement = Arrangement.spacedBy(8.u), verticalArrangement = Arrangement.spacedBy(6.u)) { GenreChips() }
         }
         // mediaLast: Tekst/Video come and go at the bottom, so the buttons above them never move.
         if (mediaVisible && mediaLast) {
             Spacer(Modifier.height(10.u))
             FlowRow(horizontalArrangement=Arrangement.spacedBy(10.u), verticalArrangement=Arrangement.spacedBy(8.u)) { media() }
         }
-        }
-    }
-
-    @Composable
-    private fun GenreChips() {
-        // Analyse, Koko og Sangliste ligger i Innstillinger → Party-visning (2026-11-26), så skjermen er ren.
-        // (Party-innstillinger live in the settings sheet: the gear top left.)
-        // Car sync (shown with the analysis): nudge the visuals earlier/later, or tap along to measure.
-        if (showAnalysis) {
-            @Composable
-            fun pill(text: String, on: Boolean = false, onClick: () -> Unit) = Box(
-                Modifier.height(42.u).clip(RoundedCornerShape(50))
-                    .background(if (on) Color(0xFFF5F2EC) else Color(0x22FFFFFF))
-                    .clickable { buttonInteraction(); onClick() }
-                    .padding(horizontal = 16.u),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(text, maxLines = 1, softWrap = false, fontSize = 15.us, fontWeight = FontWeight.SemiBold,
-                    color = if (on) Color(0xFF0A0A0A) else Color(0xFFF5F2EC))
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.u), verticalAlignment = Alignment.CenterVertically) {
-                pill("−") { syncMs = (syncMs - SYNC_STEP_MS).coerceAtLeast(-SYNC_LIMIT_MS); saveSync() }
-                Text("Synk ${if (syncMs > 0) "+" else ""}$syncMs ms", maxLines = 1, softWrap = false,
-                    fontSize = 15.us, color = Color(0xFFF5F2EC))
-                pill("+") { syncMs = (syncMs + SYNC_STEP_MS).coerceAtMost(SYNC_LIMIT_MS); saveSync() }
-            }
-            // Measured on finger DOWN (a normal click fires on release, ~100 ms late).
-            Box(
-                Modifier.height(42.u).clip(RoundedCornerShape(50))
-                    .background(if (tapMode) Color(0xFFF5F2EC) else Color(0x22FFFFFF))
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown()
-                            down.consume()
-                            buttonInteraction()
-                            when {
-                                // The calibration only matters where the beat clock is used.
-                                vibe < BEAT_CLOCK_FROM_VIBE -> stopTapTest()
-                                !tapMode -> { tapMode = true; syncTapper.reset(); tapCount = 0 }
-                                // No beat found yet: a tap cancels instead of hanging forever.
-                                !beatClock.active -> stopTapTest()
-                                else -> {
-                                syncTapper.tap(down.uptimeMillis, hardstyleFrame)?.let { syncMs = it; saveSync(); tapMode = false }
-                                tapCount = syncTapper.taps
-                                }
-                            }
-                        }
-                    }
-                    .padding(horizontal = 16.u),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(when {
-                    vibe < BEAT_CLOCK_FROM_VIBE -> "Synk: skru opp vibe"
-                    !tapMode -> "Trykk i takt"
-                    !beatClock.active -> "Venter på takt (trykk = avbryt)"
-                    else -> "Trykk på slaget $tapCount/$SYNC_TAPS"
-                }, maxLines = 1, softWrap = false, fontSize = 15.us, fontWeight = FontWeight.SemiBold,
-                    color = if (tapMode) Color(0xFF0A0A0A) else Color(0xFFF5F2EC))
-            }
         }
     }
 
@@ -3243,7 +3157,7 @@ class RaveActivity : ComponentActivity() {
                 else Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(androidx.compose.runtime.key(page) { rememberScrollState() })
                     .padding(horizontal = 16.u, vertical = 14.u)) {
                     when (page) {
-                        SettingsPage.LAYOUTS -> Unit
+                        SettingsPage.LAYOUTS, SettingsPage.ANALYSIS -> Unit   // Analyse: AnalysisDashboard, full screen
                         SettingsPage.MAIN -> SettingsMain()
                         SettingsPage.VIEW -> SettingsView()
                         SettingsPage.PARTY -> SettingsParty()
@@ -3256,13 +3170,14 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
-    /** The overview: four big tiles, nothing else (Espen 2026-11-26: always clean, easy in the car). */
+    /** The overview: five big tiles, nothing else (Espen 2026-11-26: always clean, easy in the car). */
     @Composable
     private fun SettingsMain() {
         TileGrid(listOf(
             Tile(Icons.Rounded.Dashboard, "Visning") { settingsPage = SettingsPage.VIEW },
             Tile(Icons.Rounded.Subtitles, "Tekst") { settingsPage = SettingsPage.LYRICS },
             Tile(Icons.Rounded.AutoAwesome, "Party") { settingsPage = SettingsPage.PARTY },
+            Tile(Icons.Rounded.Insights, "Analyse") { settingsPage = SettingsPage.ANALYSIS },
             Tile(Icons.Rounded.DirectionsCar, "Bilen") { settingsPage = null; exitToApps() },
         ))
         // «Oppdater appen»: henter nyeste versjon fra GitHub (AppUpdater). Sjekker når siden åpnes.
@@ -3385,8 +3300,7 @@ class RaveActivity : ComponentActivity() {
         SettingsSection(null) {
             NavRow(Icons.Rounded.GraphicEq, "Synk med bilen", "${if (syncMs > 0) "+" else ""}$syncMs ms") { settingsPage = SettingsPage.EFFECTS }
             SettingsDivider()
-            NavRow(Icons.Rounded.Visibility, "Party-visning",
-                listOfNotNull("Analyse".takeIf { showAnalysis }, "Koko".takeIf { showKoko }).joinToString(" · ").ifEmpty { "Av" }) {
+            NavRow(Icons.Rounded.Visibility, "Party-visning", if (showKoko) "Koko" else "Av") {
                 settingsPage = SettingsPage.PARTY_VIEW
             }
         }
@@ -3402,7 +3316,7 @@ class RaveActivity : ComponentActivity() {
         val carRow = LocalCarScreen.current && wideScreen(cfg) &&
             cfg.screenWidthDp * .92f >= 550.u.value * androidx.compose.ui.platform.LocalDensity.current.fontScale
         Column(verticalArrangement = Arrangement.spacedBy(12.u)) {
-            tiles.chunked(if (carRow) 4 else 2).forEach { row ->
+            tiles.chunked(if (!carRow) 2 else if (tiles.size == 5) 5 else 4).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.u)) {
                     row.forEach { t ->
                         Column(
@@ -3418,7 +3332,6 @@ class RaveActivity : ComponentActivity() {
                                 color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
@@ -3430,23 +3343,53 @@ class RaveActivity : ComponentActivity() {
             StepperRow("Lyset", "${if (syncMs > 0) "+" else ""}$syncMs ms",
                 onMinus = { syncMs = (syncMs - SYNC_STEP_MS).coerceAtLeast(-SYNC_LIMIT_MS); saveSync() },
                 onPlus = { syncMs = (syncMs + SYNC_STEP_MS).coerceAtMost(SYNC_LIMIT_MS); saveSync() })
+            // Measured from the music Party hears, so only with Party on.
+            if (hardstyleOn) { SettingsDivider(); TapSyncRow() }
+        }
+    }
+
+    /** Tap along with the beat and the app finds the sync itself. On finger DOWN (a normal click fires on release, ~100 ms late). */
+    @Composable
+    private fun TapSyncRow() {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.u).background(if (tapMode) ST_TEXT else Color.Transparent)
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        down.consume()
+                        if (!settingsReady()) return@awaitEachGesture
+                        when {
+                            // The calibration only matters where the beat clock is used.
+                            vibe < BEAT_CLOCK_FROM_VIBE -> stopTapTest()
+                            !tapMode -> { tapMode = true; syncTapper.reset(); tapCount = 0 }
+                            // No beat found yet: a tap cancels instead of hanging forever.
+                            !beatClock.active -> stopTapTest()
+                            else -> {
+                                syncTapper.tap(down.uptimeMillis, hardstyleFrame)?.let { syncMs = it; saveSync(); tapMode = false }
+                                tapCount = syncTapper.taps
+                            }
+                        }
+                    }
+                }
+                .padding(horizontal = 16.u),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(when {
+                vibe < BEAT_CLOCK_FROM_VIBE -> "Trykk i takt: skru opp vibe"
+                !tapMode -> "Trykk i takt"
+                !beatClock.active -> "Venter på takt (trykk = avbryt)"
+                else -> "Trykk på slaget $tapCount/$SYNC_TAPS"
+            }, fontSize = 16.us, fontWeight = FontWeight.Medium, color = if (tapMode) ST_ON else ST_TEXT, maxLines = 1)
         }
     }
 
     @Composable
     private fun SettingsPartyView() {
         SettingsSection(null) {
-            ToggleRow("Analyse", showAnalysis, Icons.Rounded.Insights) {
-                showAnalysis = !showAnalysis; if (!showAnalysis) stopTapTest()
-                try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("analysis", showAnalysis).apply() } catch (_: Exception) { }
-            }
-            SettingsDivider()
             ToggleRow("Koko", showKoko, Icons.Rounded.Face) {
                 showKoko = !showKoko
                 try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("koko", showKoko).apply() } catch (_: Exception) { }
             }
-            SettingsDivider()
-            ToggleRow("Sangliste", showSongList, Icons.AutoMirrored.Rounded.QueueMusic) { showSongList = !showSongList }
         }
     }
 
@@ -3623,60 +3566,15 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * The genre list: the song playing now and the last songs, each with its genre and why
-     * (Apple, Deezer, the sound, or «du»). Tap a song to set its genre by hand:
-     * AUTO → POP → RAP → ROCK → EDM → HARDSTYLE → ROLIG → REGGAE → REGGAETON → AUTO. Used from the first second next time.
-     */
-    @Composable
-    private fun SongList(modifier: Modifier) {
-        val dim = Color(0xB3F5F2EC)
-        val light = Color(0xFFF5F2EC)
-        val entries = remember(songListVersion) { try { GenreBook.all(this@RaveActivity) } catch (_: Exception) { emptyList() } }
-        val cycle = listOf(null, Genre.POP, Genre.RAP, Genre.ROCK, Genre.EDM, Genre.HARDSTYLE, Genre.STANDARD,
-            Genre.REGGAE, Genre.REGGAETON)
-        Column(
-            modifier.widthIn(max = 340.u).heightIn(max = 420.u).clip(RoundedCornerShape(14.u))
-                .background(Color.Black.copy(alpha = .7f)).padding(horizontal = 12.u, vertical = 10.u)
-                .verticalScroll(rememberScrollState())
-        ) {
-            Text("Sanger", color = light, fontSize = 18.us, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            // Now playing: what the app thinks right now, and the sources.
-            if (title.isNotBlank()) {
-                val sources = listOfNotNull(songGenre.takeIf { it.isNotBlank() }?.let { "Apple: $it" },
-                    songDeezerGenres.firstOrNull()?.let { "Deezer: $it" }).joinToString(" · ").ifBlank { "ingen sjanger funnet" }
-                @Suppress("UNUSED_EXPRESSION") songListVersion   // redraw when reason/lock changes
-                Text("Nå: ${genre.label}${if (genreDetector.songLock != null) " (låst)" else ""} – ${genreDetector.reason.ifBlank { "venter" }}",
-                    color = light, fontSize = 13.us, maxLines = 1)
-                Text(sources, color = dim, fontSize = 11.us, maxLines = 1)
-            }
-            Spacer(Modifier.height(8.u))
-            if (entries.isEmpty()) Text("Ingen sanger ennå – spill med Party på i minst 15 s.", color = dim, fontSize = 12.us)
-            entries.forEach { e ->
-                Column(
-                    Modifier.fillMaxWidth().heightIn(min = 48.u).clip(RoundedCornerShape(10.u))
-                        .clickable {
-                            buttonInteraction()
-                            val next = cycle[(cycle.indexOf(e.override) + 1) % cycle.size]
-                            try { GenreBook.setOverride(this@RaveActivity, e.key, next) } catch (_: Exception) { }
-                            songListVersion++
-                        }
-                        .padding(horizontal = 6.u, vertical = 5.u)
-                ) {
-                    Text("${e.title} – ${e.artist}", color = light, fontSize = 13.us, maxLines = 1)
-                    val shown = e.override?.let { "${it.label} (du)" } ?: e.genre
-                    val src = listOfNotNull(e.reason.takeIf { e.override == null && it.isNotBlank() },
-                        e.apple.takeIf { it.isNotBlank() }?.let { "Apple $it" },
-                        e.deezer.takeIf { it.isNotBlank() }?.let { "Deezer $it" }).distinct().joinToString(" · ")
-                    Text(shown + (if (src.isNotBlank()) " · $src" else ""), color = dim, fontSize = 11.us, maxLines = 1)
-                }
-            }
-        }
-    }
-
-    /** Live analysis panel: section, phrase position and the meters behind the decisions. */
+    /** Analyse: the answer to the last tap («Lagret: …»), shown in the header for a moment. */
     private var feedbackShown by mutableStateOf<String?>(null)
-    private var feedbackAt by mutableLongStateOf(0L)
+    private var feedbackJob: Job? = null
+    /** Analyse: the song's parts as they would be saved now (see [SongMapBook.preview]). */
+    private var deskMap by mutableStateOf<SongMap?>(null)
+    private fun refreshDeskMap() {
+        val heard = if (hardstyleOn && genre.hasDrops) SongMapper.build(mapRecorder, songDurationMs, songPhase.mapOffsetMs) else null
+        deskMap = if (title.isBlank() || songDurationMs <= 0L) null else songMaps.preview(title, artist, songDurationMs, heard)
+    }
 
     /** Espen corrects the song part: switch now, remember it for this song, log it as the answer key. */
     private fun correctPart(next: SongPart, logFake: Boolean = true) {
@@ -3692,6 +3590,7 @@ class RaveActivity : ComponentActivity() {
         if (songKey.isNotBlank()) {
             // The correction applies at once and for good, not only while force() holds the part.
             songPhase.setMap(songMaps.correct(title, artist, songDurationMs, from, next, exact = back > 0L))
+            if (analysisOpen) refreshDeskMap()
         }
     }
 
@@ -3720,151 +3619,91 @@ class RaveActivity : ComponentActivity() {
         if (map != null) android.util.Log.d("RaveGenre", "sangkart: «$artist – $title» ${map.parts.size} deler, ${map.dropStarts.size} drop, ${map.parts.groupingBy { it.source }.eachCount()}")
     }
 
-    /**
-     * Big buttons (usable in the car). Top: «Nå er det …» corrects the song part (and is remembered for
-     * the song). Bottom: how it felt. Every tap is saved with the song position — see AnalysisLog.mark.
-     */
-    @Composable
-    private fun FeedbackPanel(modifier: Modifier, compact: Boolean = false) {
-        // In the last part of the song the INTRO button is OUTRO (Espen 2026-11-06).
-        val late = songDurationMs > 0L && positionMs() >= songDurationMs * OUTRO_FROM_SHARE
-        val parts = listOf((if (late) "OUTRO" to SongPart.OUTRO else "INTRO" to SongPart.INTRO), "BUILD-UP" to SongPart.BUILDUP,
-            "DROP" to SongPart.DROP, "BREAKDOWN" to SongPart.BREAKDOWN)
-        val feelings = listOf("FOR MYE" to "for_mye", "FOR LITE" to "for_lite", "BRA!" to "bra", "FEIL SJANGER" to "feil_sjanger")
-        LaunchedEffect(feedbackAt) {
-            if (feedbackAt > 0L) { kotlinx.coroutines.delay(1500L); feedbackShown = null }
+    /** The genre for a song in the list, from the first second next time (null = the app decides). The song playing now switches at once. */
+    private fun setSongGenre(e: GenreBook.Entry, g: Genre?) {
+        val playing = e.key == GenreBook.key(title, artist)
+        if (playing && hardstyleOn && g != null) { pickGenre(g); return }
+        GenreBook.setOverride(this, e.key, g)
+        if (playing) {
+            handGenre = g   // or the old pick is saved again when the song ends
+            if (g == null) analysisDesk.say("Auto gjelder fra neste gang")   // the detector keeps its lock for the rest of the song
         }
-        @Composable
-        fun button(label: String, on: Boolean, minW: Dp = 112.u, onClick: () -> String?) = Box(
-            Modifier.height(46.u).widthIn(min = minW).clip(RoundedCornerShape(50))
-                .background(if (on) Color(0xFFF5F2EC) else Color(0x33FFFFFF))
-                .clickable { feedbackShown = onClick() ?: "Lagret: $label"; feedbackAt = SystemClock.uptimeMillis() }
-                .padding(horizontal = 14.u),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(label, maxLines = 1, softWrap = false, fontSize = 14.us, fontWeight = FontWeight.SemiBold,
-                color = if (on) Color(0xFF0A0A0A) else Color(0xFFF5F2EC))
-        }
-        val dim = Color(0xB3F5F2EC)
-        Column(modifier, horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(6.u)) {
-            feedbackShown?.let {
-                Text(it, color = Color(0xFF0A0A0A), fontSize = 14.us, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFF5F2EC))
-                        .padding(horizontal = 14.u, vertical = 6.u))
-            }
-            // The genre picker replaces the panel while open (all rows at once don't fit the car screen).
-            if (genrePickerOpen) {
-                Text("Riktig sjanger er …  (nå: ${genre.label})", color = dim, fontSize = 12.us)
-                val order = genreOrder().let { o -> o.filterNot { it in wrongGenres } + o.filter { it in wrongGenres } }
-                (order.map { it.label to it } + ("AVBRYT" to null)).chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.u)) {
-                        row.forEach { (label, g) -> button(label, g != null && genre == g) {
-                            genrePickerOpen = false
-                            if (g == null) return@button "Avbrutt"
-                            analysisLog.mark("sjanger_${g.name.lowercase()}")
-                            pickGenre(g)
-                            "Sjanger: ${g.label}"
-                        } }
-                    }
-                }
-                return@Column
-            }
-            parts.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.u)) {
-                    row.forEach { (label, part) ->
-                        val on = shownPart == part || (part == SongPart.BREAKDOWN && shownPart == SongPart.VOCAL)
-                        button(label, on) { correctPart(part); null }
-                    }
-                }
-            }
-            button(if (autoParts) "AUTO: PÅ" else "AUTO: AV", autoParts) {
-                autoParts = !autoParts
-                try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("autoParts", autoParts).apply() } catch (_: Exception) { }
-                analysisLog.mark(if (autoParts) "auto_paa" else "auto_av")
-                if (autoParts) "Appen velger selv – trykk for å rette" else "Bare du bestemmer"
-            }
-            // While the play buttons show at the bottom, the feelings rows would cover them.
-            if (compact) return@Column
-            Text("Startet for … (gjelder neste trykk)", color = dim, fontSize = 12.us)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.u)) {
-                listOf(0L to "NÅ", 2000L to "2 s", 4000L to "4 s", 8000L to "8 s").forEach { (ms, label) ->
-                    button(label, retroBackMs == ms, minW = 62.u) { retroBackMs = ms; if (ms == 0L) "Fra nå" else "Neste del-trykk: fra $label siden" }
-                }
-            }
-            Text("Si fra", color = dim, fontSize = 12.us)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.u)) {
-                button("STEMMER IKKE", false) { analysisLog.mark("feil_na"); "Lagret: stemmer ikke nå" }
-                button("FAKE DROP", false) { analysisLog.mark("fake_drop"); correctPart(SongPart.BUILDUP, logFake = false); null }
-            }
-            button("INGEN DROP I SANGEN", false) { analysisLog.mark("ingen_drop"); null }
-            Text("Følelse", color = dim, fontSize = 12.us)
-            feelings.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.u)) {
-                    row.forEach { (label, kind) -> button(label, false) {
-                        analysisLog.mark(kind)
-                        // Feil sjanger: guess again (teacher → Apple → Deezer → the rest) until it's right.
-                        if (kind == "feil_sjanger") { genrePickerOpen = !genrePickerOpen; return@button "Velg riktig sjanger" }
-                        // For mye / for lite change the effects right away for this genre + part (saved).
-                        if (kind == "for_mye" || kind == "for_lite") {
-                            val v = adjustTune(more = kind == "for_lite")
-                            "$label · ${genre.label.lowercase()} ${songPhase.part.label} ${"%.0f".format(v * 100f)} %"
-                        } else null
-                    } }
-                }
-            }
-        }
+        songListVersion++
     }
 
-    /** Analyse-modus: bare AI-blokken (hva hjernene tror + live tidslinje). De tekniske målerne er tatt bort (Espen 2026-11-20). */
-    @Composable
-    private fun AnalysisHud(modifier: Modifier) {
-        val dim = Color(0xB3F5F2EC)
-        Column(
-            modifier.widthIn(max = 260.u).clip(RoundedCornerShape(14.u))
-                .background(Color.Black.copy(alpha = .55f)).padding(horizontal = 12.u, vertical = 10.u)
-        ) {
-            AiTrainerBlock(dim)
+    /** What the full-screen Analyse page ([AnalysisDashboard]) sees and does. Every correction is logged with the song position (AnalysisLog.mark). */
+    private val analysisDesk = object : AnalysisDesk {
+        private val rave get() = this@RaveActivity
+        override val tick get() = trainerTick
+        override val partyOn get() = hardstyleOn
+        override val title get() = rave.title
+        override val artist get() = rave.artist
+        override val cover get() = art
+        override val playing get() = rave.playing
+        override val durationMs get() = songDurationMs
+        override val genre get() = rave.genre
+        override val genreWhy get() = genreDetector.reason + if (genreDetector.songLock != null) " (låst)" else ""
+        override val genreOrder get() = genreOrder()
+        override val part get() = shownPart
+        override val partsByAi get() = autoParts
+        override val backMs get() = retroBackMs
+        override val frame get() = hardstyleFrame
+        override val listener get() = rave.listener
+        override val oldPart get() = autoPhase.part
+        override val points get() = trainer.points
+        override val map get() = deskMap
+        override val message get() = feedbackShown
+        override val songs: List<GenreBook.Entry> get() {
+            @Suppress("UNUSED_EXPRESSION") songListVersion
+            return GenreBook.all(rave).distinctBy { it.key }
         }
-    }
+        override val level get() = partyFxVersion.let { PartyLevel.matching { partyFx[it] } }
+        override val syncMs get() = rave.syncMs
+        override val ready get() = settingsReady()
 
-    /** «AI-trener»: what each brain thinks right now, and a small live timeline of the last 90 seconds. */
-    @Composable
-    private fun AiTrainerBlock(dim: Color) {
-        val tick = trainerTick // recompose / redraw a few times a second (the listener's fields are not Compose state)
-        Spacer(Modifier.height(6.u))
-        Text("AI-trener${if (tick > 0L) "" else ""}", color = Color(0xFFF5F2EC), fontSize = 14.us, fontWeight = FontWeight.SemiBold)
-        Text("Gammel: ${autoPhase.part.label} · Ny: ${listener.part.label}", color = dim, fontSize = 11.us, maxLines = 1)
-        Text("fylde ${(listener.level * 100).toInt()} % · drop ${(listener.pDrop * 100).toInt()} %", color = dim, fontSize = 11.us, maxLines = 1)
-        val pm = listener.pBuildModel
-        Text("Modell: build-up ${(pm * 100).toInt()} %${if (pm >= .8f) " → sier build-up" else ""}", color = dim, fontSize = 11.us, maxLines = 1)
-        val partColor = { p: SongPart -> when (p) {
-            SongPart.INTRO -> Color(0xFF6AA5FF); SongPart.BUILDUP -> Color(0xFFFFB347); SongPart.DROP -> Color(0xFFFF4D6D)
-            SongPart.OUTRO -> Color(0xFF7A7690); else -> Color(0xFF8E7CFF) } }
-        Canvas(Modifier.fillMaxWidth().height(84.u).padding(top = 4.u)) {
-            @Suppress("UNUSED_EXPRESSION") tick
-            val now = positionMs()
-            val win = 90_000f
-            val pts = trainer.points
-            if (now < 0L || pts.isEmpty()) return@Canvas
-            val w = size.width; val h = size.height
-            val laneH = 9.dp.toPx(); val curveH = h - 2 * laneH - 6.dp.toPx()
-            fun x(pos: Long) = w * (1f - (now - pos) / win)
-            fun y(v: Float) = curveH - (v.coerceIn(-.2f, 1.2f) + .2f) / 1.4f * curveH
-            var prev: TrainerTimeline.Pt? = null
-            for (p in pts) {
-                val a = prev
-                if (a != null && p.pos - a.pos < 3000L) {
-                    drawLine(Color(0xFF4AA3FF), Offset(x(a.pos), y(a.sub)), Offset(x(p.pos), y(p.sub)), strokeWidth = 1.5.dp.toPx())
-                    drawLine(Color.White, Offset(x(a.pos), y(a.pModel)), Offset(x(p.pos), y(p.pModel)), strokeWidth = 1.5.dp.toPx())
-                    val x0 = x(a.pos).coerceAtLeast(0f); val x1 = x(p.pos)
-                    drawRect(partColor(p.old), Offset(x0, curveH + 3.dp.toPx()), Size((x1 - x0).coerceAtLeast(1f), laneH))
-                    drawRect(partColor(p.listener), Offset(x0, curveH + 3.dp.toPx() + laneH + 1.dp.toPx()), Size((x1 - x0).coerceAtLeast(1f), laneH))
-                }
-                prev = p
-            }
-            drawLine(Color.White, Offset(w - 1f, 0f), Offset(w - 1f, h), strokeWidth = 1.dp.toPx())
+        override fun positionMs() = rave.positionMs()
+        override fun mapPositionMs() = rave.positionMs() - songPhase.mapOffsetMs
+        override fun tune(part: SongPart) = tuneVersion.let { tuneOf(rave.genre, part) }
+
+        override fun back() { settingsPage = SettingsPage.ANALYSIS.parent }
+        override fun close() { settingsPage = null }
+        override fun startParty() { if (!hardstyleOn) setHardstyle() }
+        override fun playPause() { controller?.transportControls?.let { if (rave.playing) it.pause() else it.play() } }
+        override fun previous() { controller?.transportControls?.skipToPrevious() }
+        override fun next() { controller?.transportControls?.skipToNext() }
+        override fun seek(ms: Long) { controller?.transportControls?.seekTo(ms) }
+        override fun say(text: String?) {
+            feedbackShown = text
+            feedbackJob?.cancel()
+            feedbackJob = lifecycleScope.launch { delay(1800L); feedbackShown = null }
         }
-        Text("blå: sub · hvit: build-up-modell · felt: gammel / ny", color = dim, fontSize = 10.us, maxLines = 1)
+        override fun refreshMap() = refreshDeskMap()
+        override fun mark(part: SongPart) = correctPart(part)
+        override fun mark(kind: String) = analysisLog.mark(kind)
+        override fun fakeDrop() { analysisLog.mark("fake_drop"); correctPart(SongPart.BUILDUP, logFake = false) }
+        override fun letAiChoose(on: Boolean) {
+            if (on == autoParts) return
+            autoParts = on
+            try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("partsByAi", on).apply() } catch (_: Exception) { }
+            analysisLog.mark(if (on) "auto_paa" else "auto_av")
+        }
+        override fun startedBack(ms: Long) { retroBackMs = ms }
+        override fun pickGenre(g: Genre) {
+            if (rave.genre != g) analysisLog.mark("feil_sjanger")
+            analysisLog.mark("sjanger_${g.name.lowercase()}")
+            rave.pickGenre(g)
+        }
+        override fun songGenre(e: GenreBook.Entry, g: Genre?) = setSongGenre(e, g)
+        override fun stepTune(part: SongPart, more: Boolean) = rave.stepTune(part, more)
+        override fun choose(level: PartyLevel) = setPartyLevel(level)
+        override fun stepSync(dir: Int) { rave.syncMs = (rave.syncMs + dir * SYNC_STEP_MS).coerceIn(-SYNC_LIMIT_MS, SYNC_LIMIT_MS); saveSync() }
+        override fun save(map: SongMap): Boolean {
+            val saved = songMaps.approve(rave.title, rave.artist, songDurationMs, map)
+            if (saved == null) { say("Kunne ikke lagre: ukjent lengde på sangen"); return false }
+            songPhase.setMap(saved)
+            refreshDeskMap()
+            return true
+        }
     }
 
     /**
@@ -4118,7 +3957,8 @@ internal enum class RaveMode(val label: String) {
 /** The pages of the settings sheet (main overview and its subpages). */
 internal enum class SettingsPage(val title: String, val parentName: String?) {
     MAIN("Innstillinger", null), VIEW("Visning", "MAIN"), LYRICS("Tekst", "MAIN"), PARTY("Party", "MAIN"),
-    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Synk med bilen", "PARTY"), PARTY_VIEW("Party-visning", "PARTY");
+    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Synk med bilen", "PARTY"), PARTY_VIEW("Party-visning", "PARTY"),
+    ANALYSIS("Analyse", "MAIN");
     /** One level up (‹ / Back); null = close the sheet. */
     val parent: SettingsPage? get() = parentName?.let { valueOf(it) }
 }
@@ -4133,13 +3973,13 @@ internal val RaveMode.icon: androidx.compose.ui.graphics.vector.ImageVector get(
 
 // Rave's own look (Espen 2026-11-26: «vår egen app sin vibe»): warm cream on dark glass, chosen = cream with dark
 // ink — the same as the buttons and pills elsewhere on the Rave screen.
-private val ST_BG = Color(0xFF101012)   // solid: nothing behind shows through
-private val ST_CARD = Color(0xFF1E1E21)
-private val ST_TEXT = Color(0xFFF5F2EC)
-private val ST_MUTED = Color(0xB3F5F2EC)
-private val ST_LINE = Color(0x1FFFFFFF)
+internal val ST_BG = Color(0xFF101012)   // solid: nothing behind shows through
+internal val ST_CARD = Color(0xFF1E1E21)
+internal val ST_TEXT = Color(0xFFF5F2EC)
+internal val ST_MUTED = Color(0xB3F5F2EC)
+internal val ST_LINE = Color(0x1FFFFFFF)
 private val ST_ICON_BG = Color(0x1AFFFFFF)
 private val ST_PILL_ON = Color(0xFFF5F2EC)
-private val ST_ON = Color(0xFF0A0A0A)
-private val ST_ACCENT = Color(0xFFF5F2EC)
+internal val ST_ON = Color(0xFF0A0A0A)
+internal val ST_ACCENT = Color(0xFFF5F2EC)
 private val ST_DANGER = Color(0xFFE45858)

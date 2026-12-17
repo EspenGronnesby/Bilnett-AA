@@ -72,6 +72,31 @@ internal class SongMapBook(private val dir: File, private val now: () -> Long = 
         return lookup(title, artist, durationMs)
     }
 
+    /**
+     * Espen har rettet delene for hånd (Analyse): [map] er det HAN har sagt, og erstatter det han sa før. Gjelder med en gang og deles.
+     * Et kart uten deler lagres aldri (det kan ikke leses igjen).
+     */
+    fun approve(title: String, artist: String, durationMs: Long, map: SongMap): SongMap? {
+        load()
+        if (map.parts.isEmpty()) return null
+        val key = keyOf(title, artist, durationMs) ?: return null
+        val rec = record(title, artist, durationMs)
+        put(key, rec.approved(map, maxOf(now(), rec.reviewAt + 1L)))
+        onChange(true)
+        return lookup(title, artist, durationMs)
+    }
+
+    /** Kartet slik det ville blitt om [fresh] (det som er hørt så langt) ble lagret nå. Lagrer ingenting. */
+    fun preview(title: String, artist: String, durationMs: Long, fresh: SongMap?): SongMap? {
+        load()
+        if (fresh == null) return lookup(title, artist, durationMs)
+        val key = keyOf(title, artist, durationMs) ?: return null
+        val rec = record(title, artist, durationMs); val s = session
+        val base = if (s != null && s.first == key) s.second else rec.draft
+        val m = SongKey.lookups(title, artist, durationMs).firstNotNullOfOrNull { k -> mac[k]?.takeIf { fits(it, durationMs) } }
+        return rec.drafted(SongMapper.merge(base, fresh), maxOf(now(), rec.deniedAt + 1L)).map(durationMs, m)
+    }
+
     /** Alt vi vet om sangen: spillere runder lengden ulikt, så nabonøklene (±1 s) er samme sang. */
     private fun record(title: String, artist: String, durationMs: Long): SongRecord =
         SongKey.lookups(title, artist, durationMs).mapNotNull { own[it] }.reduceOrNull { a, b -> a.merge(b) } ?: SongRecord()

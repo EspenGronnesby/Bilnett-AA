@@ -11,8 +11,8 @@
 |---|---|---|
 | **Analyseloggen** | Én linje per takt: hva lyden målte (bass, grit, kick …) og hva effektene gjorde (risting, strobe, partikler). Én fil per sang, pluss sammendrag. | `rave/party/AnalysisLog.kt` → `files/rave-analyse/*.csv`, `sammendrag.txt` |
 | **Lydopptak** | Rå FFT per sang (gzip, under 1 MB). Kan spilles av på Mac-en for å teste nye regler. | `rave/party/FftRecorder.kt` → `files/rave-analyse/fft/` |
-| **Knappene** | Party → **Analyse**: «Nå er det …» INTRO/OUTRO, BUILD-UP, DROP, BREAKDOWN og «Følelse» FOR MYE / FOR LITE / BRA / FEIL SJANGER. Hvert trykk lagres med tidspunkt i sangen og hva appen trodde. | `RaveActivity.kt` (`FeedbackPanel`) → `files/rave-analyse/feedback.csv` |
-| **Manuell styring** | Med **Analyse på** bestemmer Espen delen. Appen bytter aldri selv. Den automatiske gjetningen kjører i en skygge-instans (`autoPhase`) og logges i kolonnen `auto_part`. | `HardstyleStructure.manual`, `force()` |
+| **Knappene** | Tannhjul → **Analyse** (Sangdeler, Sjanger, Effekter): «Nå er det …» INTRO/OUTRO, BUILD-UP, DROP, BREAKDOWN og «Følelse» FOR MYE / FOR LITE / BRA / FEIL SJANGER. Hvert trykk lagres med tidspunkt i sangen og hva appen trodde. | `RaveActivity.kt` (`FeedbackPanel`) → `files/rave-analyse/feedback.csv` |
+| **Manuell styring** | Med «AI velger sangdelene» **av**, og bare mens Analyse-siden er åpen, bestemmer Espen delen. Appen bytter aldri selv. Den automatiske gjetningen kjører i en skygge-instans (`autoPhase`) og logges i kolonnen `auto_part`. | `HardstyleStructure.manual`, `force()` |
 | **Husker per sang** | Rettelsene lagres per sang og slår inn neste gang sangen spilles (også med Analyse av). | `rave/party/SongMarks.kt` → `files/song-marks.json` |
 | **Fake drop** | DROP og så BUILD-UP innen 10 s = fake drop. Teller ikke som drop, og neste ekte drop slår hardere. | `force()`, `FAKE_DROP_WINDOW_MS` |
 | **FOR MYE / FOR LITE** | −15 % / +15 % med en gang for *sjanger + del* (f.eks. hardstyle intro). Lagres og gjelder alle sanger i sjangeren. Grense 50–200 %. | `adjustTune()`, prefs `tune_*` |
@@ -37,7 +37,7 @@ Steg 1 = bare logging i appen; steg 2 (læreren bestemmer sjanger/BPM) etter sje
 
 ## 2. Slik tester vi (Espen i bilen)
 
-1. Åpne Rave → slå på **Party** (5 trykk på coveret) → trykk **Analyse**.
+1. Åpne Rave → slå på **Party** (5 trykk på coveret) → tannhjul → **Analyse** → **Sangdeler**.
 2. Spill hele sanger. Trykk delen **i det du hører at den bytter**:
    - **INTRO**: starten før noe skjer (rolig, svevende).
    - **BREAKDOWN**: kicken er borte; sang eller melodi alene. Også mellompartiet etter et drop.
@@ -48,7 +48,7 @@ Steg 1 = bare logging i appen; steg 2 (læreren bestemmer sjanger/BPM) etter sje
    - Kort pause på 1 takt midt i dropet: ikke trykk. Usikker: ikke trykk.
 3. Trykk **FOR MYE / FOR LITE / BRA** når følelsen ikke stemmer (eller stemmer).
 4. Spill gjerne flere sjangre: rap, pop, EDM, reggae, reggaeton.
-5. Vil du bare nyte musikken: slå **Analyse av**. Da styrer appen selv.
+5. Vil du bare nyte musikken: lukk Analyse-siden. Da styrer appen selv, og ingenting av analysen vises på Party-skjermen.
 
 ## 3. Slik henter og leser vi resultatet (Mac)
 
@@ -135,7 +135,7 @@ tidsrom, klikk for «fra her»), forklaring («slik tenker den nå», modellens 
 flytt siste merke, stemmer ikke, fake drop, ingen drop, ikke drop-musikk, bra/for mye/for lite/feil sjanger, angre, spol tilbake 10 s). `analysis.ts` bygger CSV
 først ved lagring: merker kan settes bakover i tid, filen får `# kilde: review`, kolonnene `new_part,p_model`, og `<navn>.events.csv`. «Min lærling»
 (`trainerModel.ts`) er en liten kopi av build-up-modellen som justerer seg av rettelsene dine i nettleseren (viser AT den lærer, ikke at den er bedre; nullstill-knapp).
-Appen (Analyse-modus): AI-blokk i `AnalysisHud` (hjerner + live tidslinje, `TrainerTimeline.kt`), «Startet for …»-knapper, «Stemmer ikke», «Fake drop», «Ingen drop»;
+Appen (tannhjul → Analyse → Sangdeler, siden 2026-12-17): AI-blokk i `AiTrainerBlock` (hjerner + live tidslinje, `TrainerTimeline.kt`), «Startet for …»-knapper, «Stemmer ikke», «Fake drop», «Ingen drop»;
 bakover-merker skrives som `# RELABEL <fra_s> <til_s> <DEL>` i sang-CSV (`AnalysisLog.relabel`) og leses av `PartyReplayTest.truth()` (uten reaksjonstid).
 
 **AI-trener gjort enklere (2026-11-20, etter kritiker).** Standard er «Enkel modus»: når den nye lytteren bytter del, kommer et stort «Stemmer det? ✔ Ja (mellomrom) / ✖ Nei (N) / ▶ Hør igjen»;
