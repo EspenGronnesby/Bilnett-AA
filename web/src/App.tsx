@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { CLIENT_ID, handleCallback, isLoggedIn, login, needsNewPermissions } from './spotify/auth'
 import { useNowPlaying, type NowPlaying as Now } from './spotify/nowPlaying'
 import type { Track } from './spotify/playback'
@@ -15,7 +15,6 @@ import { Controls, SongProgress, playerProblemText } from './ui/Controls'
 import { useLayoutPreset } from './ui/useLayoutPreset'
 import { useScreen } from './ui/scale'
 import { LydTest } from './party/LydTest'
-import { SettingsSheet } from './ui/Settings'
 import { useFullscreen } from './ui/useFullscreen'
 import { useIdle } from './ui/useIdle'
 import { useTripleTap } from './ui/useTripleTap'
@@ -27,11 +26,15 @@ import { ShortcutsSheet } from './ui/Shortcuts'
 import { PartyBanner, PartyCoverFx, PartyGrain, PartyParticles, PartyScene, PartyShaker } from './party/PartyLayers'
 import { usePartyFx } from './party/PartySettings'
 import { useParty, type Party } from './party/useParty'
-import { Trainer } from './party/Trainer'
 import { useAnalysis } from './party/analysis'
 import { TrackChange } from './party/TrackChange'
 import { Koko } from './party/Koko'
+import { DeferredPanel } from './ui/DeferredPanel'
 import { useZone, ZoneLinger } from './ui/useZone'
+
+const Trainer = lazy(() => import('./party/Trainer').then(m => ({ default: m.Trainer })))
+
+const SettingsSheet = lazy(() => import('./ui/Settings').then(m => ({ default: m.SettingsSheet })))
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -173,6 +176,14 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const autoHide = settings.autoHide && !settingsOpen
   const problem = playerProblemText(now)
   const lyrics = useLyrics(track)
+  // Keep the «Tekst» preference for the next track, but release the space after the notice.
+  const [dismissedLyrics, setDismissedLyrics] = useState('')
+  useEffect(() => {
+    setDismissedLyrics('')
+    if (!settings.showLyrics || lyrics.state !== 'none') return
+    const timer = window.setTimeout(() => setDismissedLyrics(lyrics.key), 3600)
+    return () => clearTimeout(timer)
+  }, [settings.showLyrics, lyrics.key, lyrics.state])
   const artwork = useArtworkSwap(track?.coverUrl ?? null)
   // The next song's cover is fetched ahead, so the swap starts the moment the song changes.
   usePreloadImage(now.nextSong?.coverUrl ?? null)
@@ -283,15 +294,19 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       </Zone>
       {keysOpen && <ShortcutsSheet onClose={() => setKeysOpen(false)} />}
       {party.on && trainer.trainerOpen && (
-        <Trainer party={party} title={track?.title ?? ''} artist={track?.artist ?? ''} playing={status === 'playing'} positionMs={now.positionMs}
-          durationMs={track?.durationMs ?? -1} seek={now.controls.seek} next={now.controls.next} togglePlay={now.controls.toggle}
-          reaction={settings.trainerReaction} setReaction={trainerReaction => updateSettings({ trainerReaction })}
-          onClose={() => trainer.closeTrainer()} cover={track?.coverUrl ?? null} />
+        <DeferredPanel onClose={() => trainer.closeTrainer()}>
+          <Trainer party={party} title={track?.title ?? ''} artist={track?.artist ?? ''} playing={status === 'playing'} positionMs={now.positionMs}
+            durationMs={track?.durationMs ?? -1} seek={now.controls.seek} next={now.controls.next} togglePlay={now.controls.toggle}
+            reaction={settings.trainerReaction} setReaction={trainerReaction => updateSettings({ trainerReaction })}
+            onClose={() => trainer.closeTrainer()} cover={track?.coverUrl ?? null} />
+        </DeferredPanel>
       )}
       {settingsOpen && (
-        <SettingsSheet now={now} settings={settings} baseSettings={stored} presetName={preset?.name} update={updateFromLyrics} wide={wide} party={party} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen}
-          initialParty={!!demoParams?.has('partyfx')} mediaControls={mediaControls}
-          onClose={() => setSettingsOpen(false)} />
+        <DeferredPanel onClose={() => setSettingsOpen(false)}>
+          <SettingsSheet now={now} settings={settings} baseSettings={stored} presetName={preset?.name} update={updateFromLyrics} wide={wide} party={party} fullscreen={fullscreen} toggleFullscreen={toggleFullscreen}
+            initialParty={!!demoParams?.has('partyfx')} mediaControls={mediaControls}
+            onClose={() => setSettingsOpen(false)} />
+        </DeferredPanel>
       )}
     </div>
     </ZoneLinger.Provider>
@@ -306,11 +321,11 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       : <MessageBody title="Spill noe i Spotify" text={problem ?? 'Rave viser det som spilles på PC-en eller telefonen.'} />)
   }
 
-  const lyricsOn = settings.showLyrics && track.kind === 'track'
+  const lyricsOn = settings.showLyrics && track.kind === 'track' && lyrics.key !== dismissedLyrics
   // «Bass-puls» and the word hits follow the music while Party listens (as the app's lyricsPulse).
   const pulse = () => (party.on ? Math.max(party.engine.kick, party.engine.bass * 0.6) : 0)
   const panel = (align: 'center' | 'start') => (
-    <LyricsPanel lyrics={lyrics} positionMs={now.positionMs} offsetMs={offsetMs + automaticLyricsOffset} settings={settings}
+    <LyricsPanel key={lyrics.key} playing={status === 'playing'} lyrics={lyrics} positionMs={now.positionMs} offsetMs={offsetMs + automaticLyricsOffset} settings={settings}
       update={updateFromLyrics} accent={accent} pulse={pulse} align={align} />
   )
   const cover = (
@@ -354,7 +369,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       )}
       <div ref={dockHeight} className="dock">
         <Zone className="dock-zone">
-          <div className="hideable dock-controls"><Controls now={now} />{settings.progress && <SongProgress now={now} />}</div>
+          <div className="hideable dock-controls"><Controls now={now} />{settings.progress && <SongProgress key={track?.id} now={now} />}</div>
         </Zone>
       </div>
       {now.playerProblem === 'autoplay' && (

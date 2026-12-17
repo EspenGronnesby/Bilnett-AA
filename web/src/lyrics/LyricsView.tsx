@@ -1,4 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { whileVisible } from '../ui/whileVisible'
 import { LYRICS_STYLES, type LyricsStyle } from '../settings'
 import { css, type Rgb } from '../ui/colors'
 import type { LyricLine } from './parse'
@@ -22,6 +23,7 @@ const lineText = (lines: LyricLine[], i: number) => {
 }
 
 interface Props {
+  playing: boolean
   lyrics: Lyrics
   positionMs: () => number
   /** + shows the words later (when the sound lags behind). */
@@ -33,35 +35,36 @@ interface Props {
   align: 'center' | 'start'
 }
 
-/** Re-renders every animation frame while [on], so the lyrics follow the song smoothly. */
-function useFrame(on: boolean) {
+/** Only word fills and beat effects need a frame clock. CSS animates whole-line changes. */
+function useFrame(on: boolean, continuous: boolean) {
   const [, setTick] = useState(0)
   useEffect(() => {
     if (!on) return
+    if (!continuous) return whileVisible(() => setTick(t => t + 1), 75)
     let id = 0
     const loop = () => { setTick(t => (t + 1) % 1_000_000); id = requestAnimationFrame(loop) }
     id = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(id)
-  }, [on])
+  }, [on, continuous])
 }
 
-export function LyricsView({ lyrics, positionMs, offsetMs, style, accent, pulse, align }: Props) {
+export function LyricsView({ playing, lyrics, positionMs, offsetMs, style, accent, pulse, align }: Props) {
   const { state, lines, plain, timing } = lyrics
   const synced = state === 'ok' && lines.length > 0
-  useFrame(synced)
+  useFrame(synced && playing, style !== 'scroll' && style !== 'big')
   const [hiddenFor, setHiddenFor] = useState('')
   // Fit: a line taller than the panel is shown a bit smaller instead of being cut off.
   const box = useRef<HTMLDivElement>(null)
   /** Scale and vertical offset for content taller than the panel (1 = fits as it is). */
   const [fit, setFit] = useState({ scale: 1, y: 0 })
-  const [boxHeight, setBoxHeight] = useState(0)
+  const [boxSize, setBoxSize] = useState('')
   const fitFor = useRef('')
   const fitKey = useRef('')
 
   useEffect(() => {
     const el = box.current
     if (!el) return
-    const ro = new ResizeObserver(() => setBoxHeight(el.clientHeight))
+    const ro = new ResizeObserver(() => setBoxSize(`${el.clientWidth}x${el.clientHeight}`))
     ro.observe(el)
     return () => ro.disconnect()
   }, [synced])
@@ -110,7 +113,7 @@ export function LyricsView({ lyrics, positionMs, offsetMs, style, accent, pulse,
   // Even the scrolling layout waits for the first voice; later pauses keep its context.
   const showPause = pause && (style !== 'scroll' || intro)
   const vars = { '--accent-ly': css(accent) } as CSSProperties
-  fitKey.current = `${showPause ? 'pause' : style}|${idx}|${boxHeight}`
+  fitKey.current = `${showPause ? 'pause' : style}|${idx}|${boxSize}`
 
   return (
     <div className={cls} style={vars} ref={box}>
@@ -138,21 +141,19 @@ const Scroll = memo(function Scroll({ lines, idx }: { lines: LyricLine[]; idx: n
   const box = useRef<HTMLDivElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [shift, setShift] = useState(0)
-  const [height, setHeight] = useState(0)
-
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setHeight(el.clientHeight))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-
-  // Put the middle of the current line in the middle of the box (wrapped lines too).
+  // A width or font change can wrap any earlier line, even when the panel height stays fixed.
   useLayoutEffect(() => {
-    const line = list.current?.children[idx] as HTMLElement | undefined
-    if (line && height) setShift(height / 2 - (line.offsetTop + line.offsetHeight / 2))
-  }, [idx, lines, height])
+    const el = box.current
+    const inner = list.current
+    const line = inner?.children[idx] as HTMLElement | undefined
+    if (!el || !inner || !line) return
+    const center = () => setShift(el.clientHeight / 2 - (line.offsetTop + line.offsetHeight / 2))
+    center()
+    const ro = new ResizeObserver(center)
+    ro.observe(el)
+    ro.observe(inner)
+    return () => ro.disconnect()
+  }, [idx, lines])
 
   return (
     <div className="ly-scroll" ref={box}>

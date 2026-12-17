@@ -278,8 +278,8 @@ body {
 .corner-zone { position: absolute; top: 0; right: 0; z-index: 6; padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(32 * var(--u)) calc(48 * var(--u)); }
 .corner-buttons { display: flex; gap: calc(10 * var(--u)); }
 @media (hover: hover) and (pointer: fine) {
-  .corner-zone .corner-buttons { opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease-out); }
-  .corner-zone:hover .corner-buttons, .corner-zone:focus-within .corner-buttons { opacity: 1; pointer-events: auto; }
+  .screen.autohide .corner-zone .corner-buttons { opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease-out); }
+  .screen.autohide .corner-zone:hover .corner-buttons, .screen.autohide .corner-zone:focus-within .corner-buttons { opacity: 1; pointer-events: auto; }
 }
 .icon-pill.small-icon { width: calc(40 * var(--u)); height: calc(40 * var(--u)); }
 .hideable { transition: opacity 250ms var(--ease-out); }
@@ -330,7 +330,34 @@ body {
 .nav-value { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: calc(14 * var(--u)); }
 .nav-chevron { color: var(--faint); font-size: calc(22 * var(--u)); line-height: 1; }
 .sheet:focus { outline: none; }
-.sheet-back { padding-left: 0; margin-bottom: calc(6 * var(--u)); }
+/* Keep navigation reachable while scrolling through long settings pages. */
+.settings-sheet { padding-top: 0; overscroll-behavior: contain; scroll-padding-top: calc(72 * var(--u)); }
+.settings-head {
+  position: sticky; top: 0; z-index: 2; background: var(--panel);
+  gap: calc(10 * var(--u)); padding-block: calc(12 * var(--u)); margin-bottom: 0;
+}
+.settings-head + .group { margin-top: calc(4 * var(--u)); }
+.settings-head h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.settings-head .text-button {
+  display: grid; place-items: center; background: var(--control); border-radius: 999px;
+  min-height: max(40px, calc(36 * var(--u))); min-width: max(40px, calc(36 * var(--u)));
+}
+.settings-head .done { padding-inline: calc(14 * var(--u)); }
+.sheet-back svg { width: calc(20 * var(--u)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.settings-head .text-button:hover, .settings-sheet .nav-row:hover { background: hsl(0 0% 100% / .13); }
+.settings-sheet :focus-visible, .progress-bar:focus-visible, .icon-pill:focus-visible {
+  outline: 2px solid var(--fg); outline-offset: -2px;
+}
+@media (max-width: 480px) {
+  .settings-head h2 { font-size: calc(18 * var(--u)); }
+  .settings-sheet .nav-row {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 2px; min-height: 48px;
+  }
+  .settings-sheet .nav-icon { grid-area: 1 / 1 / 3 / 2; }
+  .settings-sheet .nav-chevron { grid-area: 1 / 3 / 3 / 4; }
+  .settings-sheet .nav-value { grid-column: 2; max-width: 100%; }
+}
 .row.slider { cursor: default; }
 .text-button.danger, .choice.danger { color: var(--destructive); }
 .row.confirm { gap: calc(12 * var(--u)); }
@@ -450,7 +477,7 @@ kbd {
 .ly-fit { width: 100%; }
 .align-center .ly-fade { justify-content: center; }
 
-.ly-status { font-family: 'Grenze Gotisch', serif; font-size: calc(22 * var(--u)); color: hsl(40 27% 94% / 0.4); transition: opacity 600ms var(--ease-out); }
+.ly-status { font-family: system-ui, sans-serif; font-size: calc(20 * var(--u)); color: hsl(40 27% 94% / 0.78); transition: opacity 600ms var(--ease-out); }
 .ly-status.gone { opacity: 0; }
 .ly-plain { overflow-y: auto; align-items: flex-start; }
 .ly-plain p { white-space: pre-wrap; font-size: calc(20 * var(--u)); line-height: calc(28 * var(--u)); color: hsl(40 27% 94% / 0.8); padding: calc(8 * var(--u)) 0; }
@@ -465,7 +492,7 @@ kbd {
   width: 100%; height: 100%; overflow: hidden;
   mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent);
 }
-.ly-scroll-list { transition: transform 600ms var(--ease-out); }
+.ly-scroll-list { position: relative; transition: transform 600ms var(--ease-out); }
 .ly-scroll-line {
   font-weight: 700; font-size: calc(30 * var(--u)); line-height: calc(36 * var(--u));
   padding: calc(8 * var(--u)) 0;
@@ -760,7 +787,14 @@ select option { background: #211827; color: white; }
 /* Tidslinjen under ⏮ ⏯ ⏭: spilt del hvit, resten svak, en prikk der sangen er (som appen). */
 .progress { display: flex; align-items: center; gap: calc(10 * var(--u)); width: min(100%, calc(560 * var(--u))); margin: calc(6 * var(--u)) auto 0; }
 .progress-time { flex: none; min-width: 3.2em; font-size: calc(13 * var(--u)); color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; }
-.progress-bar { flex: 1; min-width: 0; height: calc(20 * var(--u)); margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.progress-bar { flex: 1; min-width: 0; height: max(32px, calc(24 * var(--u))); touch-action: pan-y; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+@media (max-width: 480px), (pointer: coarse) {
+  .dock .icon-pill, .icon-pill.small-icon { min-width: 44px; min-height: 44px; }
+  .dock .icon-pill.big { min-width: 52px; min-height: 52px; }
+  .dock .volume { width: min(22vw, 150px); margin: 0; height: 40px; }
+  .progress-time { font-size: max(13px, calc(13 * var(--u))); }
+  .progress-bar { height: max(40px, calc(24 * var(--u))); }
+}
 .progress-bar::-webkit-slider-runnable-track { height: calc(4 * var(--u)); border-radius: 99px; background: linear-gradient(to right, var(--fg) var(--p), hsl(40 27% 94% / 0.25) var(--p)); }
 .progress-bar::-moz-range-track { height: calc(4 * var(--u)); border-radius: 99px; background: linear-gradient(to right, var(--fg) var(--p), hsl(40 27% 94% / 0.25) var(--p)); }
 .progress-bar::-webkit-slider-thumb { -webkit-appearance: none; width: calc(12 * var(--u)); height: calc(12 * var(--u)); margin-top: calc(-4 * var(--u)); border: 0; border-radius: 50%; background: var(--fg); }

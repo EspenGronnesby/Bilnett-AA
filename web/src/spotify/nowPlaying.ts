@@ -16,7 +16,7 @@ export interface Controls {
   /** 0–100 */
   setVolume: (percent: number) => void
   /** Move the music to «Rave PC». Call straight from a click. */
-  playHere: () => void
+  playHere: () => Promise<boolean> | void
   /** Let the browser play sound after it blocked autoplay. Call straight from a click. */
   unlock: () => void
 }
@@ -87,7 +87,7 @@ export function useNowPlaying(enabled: boolean, playerOn: boolean, volume: numbe
       source: 'local',
       nextSong: next?.type === 'track' ? { id: next.id ?? next.uri, title: next.name, artist: next.artists.map(a => a.name).join(', '), coverUrl: biggestImage(next.album?.images ?? []) } : undefined,
       status: isAd ? 'ad' : s.paused ? 'paused' : 'playing',
-      track: isAd ? lastLocalTrack.current : trackFromSdk(s),
+      track: lastLocalTrack.current,
       // The player's real volume, not the stored one: Spotify can change it without the slider.
       device: {
         id: rave.deviceId, name: 'Rave PC', type: 'Computer', supportsVolume: true,
@@ -124,7 +124,11 @@ export function useNowPlaying(enabled: boolean, playerOn: boolean, volume: numbe
       previous: () => run(() => api.previous(deviceId)),
       seek: ms => run(() => api.seek(ms, deviceId)),
       setVolume: p => run(() => api.setVolume(p, deviceId)),
-      playHere: () => { playHere(rave.player, rave.deviceId); settle(remote.refresh) },
+      playHere: async () => {
+        const moved = await playHere(rave.player, rave.deviceId)
+        if (moved) settle(remote.refresh)
+        return moved
+      },
       unlock: () => { rave.player?.activateElement(); rave.player?.resume() },
     },
     playerReady: rave.deviceId !== null,

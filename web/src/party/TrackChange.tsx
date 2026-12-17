@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { whileVisible } from '../ui/whileVisible'
 import { spotifyFetch } from '../spotify/api'
 import type { NowPlaying } from '../spotify/nowPlaying'
 import { accentOf, css, useCoverColors } from '../ui/colors'
@@ -12,16 +13,19 @@ export function TrackChange({ now, color, party, energetic, remoteQueue }: {
   const active = now.status === 'playing'
   const latest = useRef(now)
   latest.current = now
-  const [nearEnd, setNearEnd] = useState(false)
+  const [endingId, setEndingId] = useState<string | null>(null)
+  const nearEnd = active && endingId !== null && endingId === id
   const [remote, setRemote] = useState<{ forId: string; song: NextSong } | null>(null)
   useEffect(() => {
+    if (!active || !id) { setEndingId(null); return }
     const check = () => {
       const remaining = (latest.current.track?.durationMs ?? 0) - latest.current.positionMs()
-      setNearEnd(active && remaining > 0 && remaining <= 8000)
+      setEndingId(remaining > 0 && remaining <= 8000 ? id : null)
     }
-    check()
-    const timer = window.setInterval(check, 200)
-    return () => clearInterval(timer)
+    const onHide = () => { if (document.hidden) setEndingId(null) }
+    document.addEventListener('visibilitychange', onHide)
+    const stop = whileVisible(check, 200)
+    return () => { stop(); document.removeEventListener('visibilitychange', onHide) }
   }, [active, id])
   useEffect(() => {
     setRemote(null)
@@ -68,32 +72,25 @@ export function TrackChange({ now, color, party, energetic, remoteQueue }: {
     {party && wash && wash.id === id && <div key={id} aria-hidden className={'track-afterglow' + (wash.ring ? ' strong' : '')}
       style={{ background: 'radial-gradient(ellipse at center, ' + wash.from + ' 0%, ' + (wash.to || color) + ' 45%, transparent 85%)' }}
       onAnimationEnd={() => setWash(null)} />}
-    {card && <aside key={card.song.id} className={card.leaving ? 'next-song leaving' : 'next-song'}>
-      {card.song.coverUrl ? <img src={card.song.coverUrl} alt="" /> : <div className="next-song-cover" aria-hidden>♫</div>}
-      <div className="next-song-info"><small>NESTE{!card.leaving && <Countdown now={latest} />}</small><strong>{card.song.title}</strong><span>{card.song.artist}</span></div>
-      {!card.leaving && <Progress now={latest} />}
-    </aside>}
+    {card && <NextCard key={card.song.id} song={card.song} leaving={card.leaving} now={latest} />}
   </>
 }
 
-function useLeftMs(now: { current: NowPlaying }) {
+/** Share one clock between the text and progress bar. Stop it as the card fades out. */
+function NextCard({ song, leaving, now }: { song: NextSong; leaving: boolean; now: { current: NowPlaying } }) {
   const left = () => Math.max(0, (now.current.track?.durationMs ?? 0) - now.current.positionMs())
   const [ms, setMs] = useState(left)
   useEffect(() => {
-    const timer = window.setInterval(() => setMs(left()), 100)
-    return () => clearInterval(timer)
-  }, []) // reads the latest song through the ref
-  return ms
-}
-
-/** A small countdown to the next song (Espen 2026-12-02): whole seconds left. */
-function Countdown({ now }: { now: { current: NowPlaying } }) {
-  const ms = useLeftMs(now)
-  return <span className="next-song-time"> · {Math.min(9, Math.ceil(ms / 1000))} s</span>
-}
-
-/** A thin line along the card's bottom edge that fills up until the song changes. */
-function Progress({ now }: { now: { current: NowPlaying } }) {
-  const ms = useLeftMs(now)
-  return <i className="next-song-progress" aria-hidden style={{ transform: `scaleX(${Math.min(1, Math.max(0, 1 - ms / 8000))})` }} />
+    if (!leaving) return whileVisible(() => setMs(left()), 100)
+  }, [leaving])
+  return (
+    <aside className={leaving ? 'next-song leaving' : 'next-song'}>
+      {song.coverUrl ? <img src={song.coverUrl} alt="" /> : <div className="next-song-cover" aria-hidden>♫</div>}
+      <div className="next-song-info">
+        <small>NESTE{!leaving && <span className="next-song-time"> · {Math.min(9, Math.ceil(ms / 1000))} s</span>}</small>
+        <strong>{song.title}</strong><span>{song.artist}</span>
+      </div>
+      {!leaving && <i className="next-song-progress" aria-hidden style={{ transform: `scaleX(${Math.max(0, 1 - ms / 8000)})` }} />}
+    </aside>
+  )
 }

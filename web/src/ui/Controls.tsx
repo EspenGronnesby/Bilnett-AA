@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { whileVisible } from './whileVisible'
 import type { NowPlaying } from '../spotify/nowPlaying'
 
 // Previous / play-pause / next, volume, where it plays, and «Spill her».
@@ -34,7 +35,7 @@ export function Controls({ now }: { now: NowPlaying }) {
       <IconButton label="Forrige" icon={Icon.prev} onClick={controls.previous} />
       <IconButton label={playing ? 'Pause' : 'Spill'} icon={playing ? Icon.pause : Icon.play} onClick={controls.toggle} big />
       <IconButton label="Neste" icon={Icon.next} onClick={controls.next} />
-      <VolumeControl now={now} />
+      <VolumeControl key={now.device?.id ?? now.source} now={now} />
     </div>
   )
 }
@@ -51,27 +52,36 @@ const SEEK_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'H
 export function SongProgress({ now }: { now: NowPlaying }) {
   const dur = now.track?.durationMs ?? 0
   const [, tick] = useState(0)
-  useEffect(() => { const t = window.setInterval(() => tick(n => n + 1), 250); return () => clearInterval(t) }, [])
+  const playing = now.status === 'playing'
+  useEffect(() => {
+    if (!playing || dur <= 0) return
+    return whileVisible(() => tick(n => n + 1), 250)
+  }, [playing, dur])
   const [drag, setDrag] = useState<number | null>(null)
-  const held = useRef<{ ms: number; at: number } | null>(null)
-  const id = now.track?.id
-  useEffect(() => { held.current = null; setDrag(null) }, [id])
-  if (dur <= 0) return null
+  const [held, setHeld] = useState<number | null>(null)
   const pos = now.positionMs()
-  const h = held.current
-  const heldMs = h && performance.now() - h.at < 3_000 && Math.abs(pos - h.ms) > 1_000 ? h.ms : null
-  const value = Math.min(Math.max(drag ?? heldMs ?? pos, 0), dur)
+  const confirmed = held !== null && Math.abs(pos - held) <= 1000
+  useEffect(() => {
+    if (held === null) return
+    if (confirmed) { setHeld(null); return }
+    // A seek can time out even if playback is paused.
+    const timer = window.setTimeout(() => setHeld(null), 3000)
+    return () => clearTimeout(timer)
+  }, [held, confirmed])
+  if (dur <= 0) return null
+  const value = Math.min(Math.max(drag ?? held ?? pos, 0), dur)
   const commit = (ms: number) => {
-    held.current = { ms, at: performance.now() }
+    setHeld(ms)
     now.controls.seek(ms)
     setDrag(null)
   }
   return (
     <div className="progress">
       <span className="progress-time">{clock(value)}</span>
-      <input className="progress-bar" type="range" min={0} max={dur} step={1000} value={value} aria-label="Hvor langt sangen har kommet"
+      <input className="progress-bar" type="range" min={0} max={dur} step={1000} value={value} aria-label="Spole i sangen" aria-valuetext={`${clock(value)} av ${clock(dur)}`}
         style={{ '--p': `${(value / dur) * 100}%` } as CSSProperties}
         onChange={e => setDrag(Number(e.currentTarget.value))}
+        onPointerCancel={() => setDrag(null)} onBlur={() => setDrag(null)}
         onPointerUp={e => { if (drag !== null) commit(Number(e.currentTarget.value)); e.currentTarget.blur() /* else it keeps the bar showing (focus-within) */ }}
         onKeyUp={e => { if (drag !== null && SEEK_KEYS.has(e.key)) commit(Number(e.currentTarget.value)) }} />
       <span className="progress-time">{clock(dur)}</span>

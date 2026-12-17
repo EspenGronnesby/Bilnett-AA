@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { whileVisible } from '../ui/whileVisible'
 import { accessToken } from './auth'
 import { transfer } from './api'
 
@@ -15,11 +16,18 @@ function loadSdk(): Promise<void> {
   if (sdkPromise) return sdkPromise
   sdkPromise = new Promise<void>((resolve, reject) => {
     if (window.Spotify) return resolve()
-    window.onSpotifyWebPlaybackSDKReady = () => resolve()
     const script = document.createElement('script')
     script.src = SDK_URL
     script.async = true
-    script.onerror = () => { sdkPromise = null; reject(new Error('sdk')) }
+    const fail = () => {
+      clearTimeout(timer)
+      script.remove()
+      sdkPromise = null
+      reject(new Error('sdk'))
+    }
+    const timer = window.setTimeout(fail, CONNECT_TIMEOUT_MS)
+    window.onSpotifyWebPlaybackSDKReady = () => { clearTimeout(timer); script.onerror = null; resolve() }
+    script.onerror = fail
     document.head.appendChild(script)
   })
   return sdkPromise
@@ -57,17 +65,28 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
   const [actualVolume, setActualVolume] = useState<number | null>(null)
   const playerRef = useRef<Spotify.Player | null>(null)
   const stateAt = useRef(performance.now())
+  const [attempt, setAttempt] = useState(0)
   const volumeRef = useRef(volume)
   volumeRef.current = volume
 
   useEffect(() => {
+    if (!enabled || (problem !== 'offline' && problem !== 'timeout')) return
+    const retry = () => setAttempt(i => i + 1)
+    window.addEventListener('online', retry)
+    const timer = window.setTimeout(() => { if (navigator.onLine) retry() }, 30_000)
+    return () => { clearTimeout(timer); window.removeEventListener('online', retry) }
+  }, [enabled, problem, attempt])
+
+  useEffect(() => {
     if (!enabled) return
+    setProblem(null)
     let cancelled = false
     let release = () => {}
     const held = new Promise<void>(r => { release = r })
     let timeout = 0
-    let drift = 0
-    let volumeRead = 0
+    let stopReads = () => {}
+    let revision = 0
+    let ready = false
 
     const start = async () => {
       try { await loadSdk() } catch { if (!cancelled) setProblem('offline'); return }
@@ -80,43 +99,67 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
       })
       playerRef.current = player
       player.addListener('ready', ({ device_id }) => {
+        if (cancelled) return
         clearTimeout(timeout)
+        ready = true
         setDeviceId(device_id)
-        setProblem(p => (p === 'timeout' || p === 'offline' ? null : p))
+        setProblem(null)
       })
-      player.addListener('not_ready', () => setDeviceId(null))
+      player.addListener('not_ready', () => {
+        if (cancelled) return
+        ready = false
+        revision++
+        setState(null)
+        setDeviceId(null)
+        setActualVolume(null)
+        setProblem('offline')
+      })
       player.addListener('player_state_changed', s => {
+        if (cancelled || !ready) return
+        revision++
         stateAt.current = performance.now()
         setState(s)
         if (s && !s.paused) setProblem(p => (p === 'autoplay' ? null : p))
       })
-      player.addListener('autoplay_failed', () => setProblem('autoplay'))
-      player.addListener('account_error', () => setProblem('premium'))
-      player.addListener('initialization_error', () => setProblem('drm'))
+      player.addListener('autoplay_failed', () => !cancelled && setProblem('autoplay'))
+      player.addListener('account_error', () => !cancelled && setProblem('premium'))
+      player.addListener('initialization_error', () => !cancelled && setProblem('drm'))
       player.addListener('authentication_error', async () => {
         // Renew the token once; if that fails too, the user has to log in again.
-        try { if (!(await accessToken(true))) setProblem('auth') } catch { /* no network: the SDK asks again */ }
+        if (cancelled) return
+        try { if (!(await accessToken(true)) && !cancelled) setProblem('auth') } catch { /* no network: the SDK asks again */ }
       })
       player.addListener('playback_error', e => console.warn('Rave PC:', e.message))
       timeout = window.setTimeout(() => { if (!cancelled) setProblem(p => p ?? 'timeout') }, CONNECT_TIMEOUT_MS)
       const ok = await player.connect()
       if (cancelled) return
-      if (!ok) setProblem(p => p ?? 'drm')
-      // Events only come on changes; re-read now and then so the position never drifts, and so
-      // the screen lets go when the music has moved to another device (state becomes null).
-      drift = window.setInterval(async () => {
-        const s = await player.getCurrentState()
-        if (cancelled) return
-        stateAt.current = performance.now()
-        setState(s)
-      }, 5_000)
-      volumeRead = window.setInterval(async () => {
+      if (!ok) { setProblem(p => p ?? 'offline'); return }
+      // Do not let an old read overwrite a newer track, seek or disconnect event.
+      let reading = false
+      const drift = whileVisible(async () => {
+        if (!ready || reading) return
+        const version = revision
+        reading = true
+        try {
+          const s = await player.getCurrentState()
+          if (cancelled || version !== revision) return
+          stateAt.current = performance.now()
+          setState(s)
+        } catch { /* A later event or read will correct the position. */ }
+        finally { reading = false }
+      }, 5000)
+      const volumeRead = whileVisible(async () => {
+        if (!ready) return
         try {
           const v = await player.getVolume()
-          if (!cancelled && Number.isFinite(v)) setActualVolume(v)
+          if (!cancelled && ready && Number.isFinite(v)) setActualVolume(v)
         } catch { /* not ready yet: try again next time */ }
       }, VOLUME_READ_MS)
+      stopReads = () => { drift(); volumeRead() }
     }
+    const connect = () => start().catch(() => {
+      if (!cancelled) setProblem(p => p ?? 'offline')
+    })
 
     // One «Rave PC» per browser: wait for the lock (another tab may hold it). If it isn't ours
     // within a moment, say so; the cleanup aborts the wait, so a quick re-run never deadlocks.
@@ -128,11 +171,11 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
         clearTimeout(otherTabTimer)
         if (cancelled) return
         setOtherTab(false)
-        await start()
+        void connect()
         await held // keep the lock as long as this page uses the player
       }).catch(() => { /* aborted by the cleanup */ })
     } else {
-      start()
+      void connect()
     }
 
     return () => {
@@ -141,8 +184,7 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
       clearTimeout(otherTabTimer)
       setOtherTab(false)
       clearTimeout(timeout)
-      clearInterval(drift)
-      clearInterval(volumeRead)
+      stopReads()
       setActualVolume(null)
       playerRef.current?.disconnect()
       playerRef.current = null
@@ -150,7 +192,7 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
       setState(null)
       release()
     }
-  }, [enabled])
+  }, [enabled, attempt])
 
   return { deviceId, state, stateAt: stateAt.current, problem, otherTab, player: playerRef.current, actualVolume }
 }
@@ -159,8 +201,10 @@ export function useRavePlayer(enabled: boolean, volume = 0.8): RavePlayer {
  * Moves the music to «Rave PC». Must be called directly from a click: the browser only lets
  * a page start sound after the user did something, and activateElement() marks that moment.
  */
-export function playHere(player: Spotify.Player | null, deviceId: string | null) {
-  if (!player || !deviceId) return
-  player.activateElement()
-  transfer(deviceId, true).catch(() => {})
+export async function playHere(player: Spotify.Player | null, deviceId: string | null) {
+  if (!player || !deviceId) return false
+  try {
+    await player.activateElement()
+    return (await transfer(deviceId, true)).ok
+  } catch { return false }
 }

@@ -26,13 +26,14 @@ internal interface ClipPlayer {
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 internal class YouTubeClipView(
     context: Context, videoId: String,
-    private val onFrame: () -> Unit, private val onFailure: () -> Unit,
+    private val onFrame: () -> Unit, private val onFailure: (permanent: Boolean) -> Unit,
 ) : WebView(context), ClipPlayer {
     private var released = false
+    private var rendererGone = false
     private var started = false
     private var failed = false
     @Volatile private var wanted = false
-    private val timeout = Runnable { fail() }
+    private val timeout = Runnable { fail(permanent = false) }
 
     init {
         setBackgroundColor(Color.TRANSPARENT)
@@ -55,6 +56,13 @@ internal class YouTubeClipView(
         }
         // The page must never leave the player (the JS bridge would follow it).
         webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                // Compose detaches the dead WebView when dropVideo removes this clip.
+                rendererGone = true
+                fail(permanent = false)
+                return true
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
         }
         addJavascriptInterface(Bridge(), "Rave")
@@ -62,7 +70,6 @@ internal class YouTubeClipView(
         val origin = "https://${context.packageName}"
         if (ID.matches(videoId)) {
             loadDataWithBaseURL(origin, html(videoId, origin), "text/html", "utf-8", null)
-            postDelayed(timeout, 25000) // room for a pre-roll ad
         } else post { fail() }
     }
 
@@ -83,28 +90,32 @@ internal class YouTubeClipView(
     }
 
     override fun setPlaying(value: Boolean) {
+        if (released || failed || value == wanted) return
         wanted = value
-        if (!released && !failed) evaluateJavascript("window.setWant && setWant($value)", null) // page may still be loading; onReady reads wanted()
+        removeCallbacks(timeout)
+        if (value && !started) postDelayed(timeout, 25_000)
+        evaluateJavascript("window.setWant && setWant($value)", null) // page may still be loading; onReady reads wanted()
     }
 
     // Purely visual: never take taps or drags from Rave.
     override fun dispatchTouchEvent(event: MotionEvent?) = false
 
     // Stop now; the actual destroy() happens in release(), once Compose has detached the view.
-    private fun fail() {
+    private fun fail(permanent: Boolean = true) {
         if (released || failed) return
         Log.w("RaveVideo", "YouTube clip failed (timeout or error), skipping")
         failed = true
         removeCallbacks(timeout)
-        try { stopLoading(); loadUrl("about:blank") } catch (_: Exception) { }
-        onFailure()
+        if (!rendererGone) try { stopLoading(); loadUrl("about:blank") } catch (_: Exception) { }
+        onFailure(permanent)
     }
 
     override fun release() {
         if (released) return
         released = true
         removeCallbacks(timeout)
-        try { stopLoading(); removeJavascriptInterface("Rave"); loadUrl("about:blank"); destroy() } catch (_: Exception) { }
+        if (!rendererGone) try { stopLoading(); removeJavascriptInterface("Rave") } catch (_: Exception) { }
+        destroy()
     }
 
     private companion object { val ID = Regex("^[A-Za-z0-9_-]{11}$") }
@@ -128,12 +139,13 @@ function fit(){
   f.style.width = w + 'px'; f.style.height = h + 'px';
   f.style.left = (W - w) / 2 + 'px'; f.style.top = (H - h) / 2 + 'px';
 }
-addEventListener('resize', fit); setInterval(fit, 1000);
+addEventListener('resize', fit);
 // Show only after 2.5 s of clean playing (YouTube's title fades by then); hide on anything else:
 // buffering (spinner), paused (title + «More videos»), not started, or the last 2 s (end screen).
 var cleanSince = 0, shown = false;
 function vis(v){ if (v !== shown) { shown = v; if (v) Rave.show(); else Rave.hide(); } }
 setInterval(function(){
+  if (!want) { cleanSince = 0; vis(false); return; }
   if (!ready || !player || !player.getPlayerState) return;
   var st = player.getPlayerState(), t = player.getCurrentTime(), d = player.getDuration();
   var nearEnd = d > 0 && d - t < 2;

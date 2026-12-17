@@ -3,6 +3,29 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
+## Bilnett 3.3 (293) — 17. desember 2026
+
+### Endret
+- Standard på bilskjerm gir coveret egen plass også med sangtekst. Spoling har minst 48 dp trykkhøyde, og «Neste» tilpasser seg bredden i høyre kolonne når knappene er skjult.
+- Android deler Deezer-oppslaget mellom sjanger og tekst. Pause stopper mikrofonen og lar Party-effektene roe seg før bildeoppdateringene stanser.
+- Android og web hopper over videosøk når video er av. På web har små skjermer større knapper, og sangtekster som skifter linjevis oppdateres sjeldnere enn karaoke.
+- På brede bilskjermer viser Standard uten sangtekst cover og avspilling side om side. Party-scene gir lange titler flere linjer, og visningsmenyen samler de fire modusene på én rad der det er plass.
+- Rave på Android beregner bakgrunn og farger for nytt cover i bakgrunnen. Party bruker samme avspillingsposisjon gjennom hele bildet.
+- Tidslinjen har større trykkflate og oppgir spilletid til skjermlesere. Den slutter å oppdatere seg periodisk ved pause og når visningen er skjult.
+- Rave på web laster innstillinger og AI-trener ved behov. Tilbake og Ferdig forblir synlige når du ruller i innstillingene.
+- Nettleseren hopper over lagring av faneøkten når adressen og tittelen er uendret.
+
+### Rettet
+- Rave PC går tilbake til fjernstyring når Spotify-spilleren mister forbindelsen. Den prøver igjen når nettet kommer tilbake. Sene svar fra den gamle spilleren ignoreres.
+- Web fortsetter å hente avspillingsstatus etter tidsavbrudd og ugyldige svar, respekterer ventetid ved for mange kall og oppdaterer sanglinjen ved spoling på pause.
+- Android regner ikke lenger tiden siden omstart som avspillingstid når Spotify mangler tidsstempel. Ved feil i videoprosessen kan Rave gå videre uten å forkaste klippet permanent.
+- Rave gir sangtittel og artist plass før coveret i bilens tekstvisning. «Neste» viker mens avspillingsknappene er synlige i bilen.
+- Når en sang mangler tekst, forsvinner det tomme feltet i bilens liggende visning og på web. Tekstvalget beholdes til neste sang.
+- Låter med samme navn skilles ved teksthenting. På web stopper tekstanimasjonen ved pause og nedtellingen for neste sang når fanen skjules.
+- Tidslinjen slipper spolemålet etter tre sekunder også når avspillingen er satt på pause og Spotify ikke bekrefter hoppet.
+- Enhetslisten skiller mellom en tom liste og tilkoblingsfeil. Hvis Spotify avviser et bytte til en annen enhet, vises en feilmelding.
+- Nettleseren avslutter talegjenkjenning når den erstatter en fane med en ny økt. Oppsettseditoren går tilbake til Visning hvis nettprosessen stopper.
+
 ## Bilnett — 2026-11
 
 ### Lagt til

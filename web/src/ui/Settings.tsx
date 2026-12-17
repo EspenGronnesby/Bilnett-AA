@@ -1,3 +1,4 @@
+import { whileVisible } from './whileVisible'
 import { updateNow, useNewVersion } from './useNewVersion'
 import { DeviceControls } from './Controls'
 import type { Party } from '../party/useParty'
@@ -75,6 +76,17 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' && sheet.current) {
+        const nodes = [...sheet.current.querySelectorAll<HTMLElement>(
+          'button, input, select, textarea, a[href], summary, iframe, [tabindex]'
+        )].filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length)
+        const index = nodes.indexOf(document.activeElement as HTMLElement)
+        if (nodes.length && (index < 0 || (e.shiftKey ? index === 0 : index === nodes.length - 1))) {
+          e.preventDefault()
+          nodes[e.shiftKey ? nodes.length - 1 : 0].focus()
+        }
+        return
+      }
       if (e.key !== 'Escape') return
       // In an open drop-down Esc only closes the list.
       if (e.target instanceof HTMLElement && e.target.closest('select')) return
@@ -92,11 +104,14 @@ export function SettingsSheet({ now, settings, baseSettings, presetName, update,
 
   return (
     <div className="scrim" onClick={onClose}>
-      <div ref={sheet} tabIndex={-1} className="sheet" role="dialog" aria-label="Innstillinger" onClick={e => e.stopPropagation()}>
-        {section && <button className="text-button sheet-back" onClick={() => open(section === 'layouts' ? 'screen' : null)}>‹ {section === 'layouts' ? 'Skjerm' : 'Innstillinger'}</button>}
-        <div className="sheet-head">
-          <h2>{section ? TITLES[section] : 'Innstillinger'}</h2>
-          <button className="text-button" onClick={onClose}>Ferdig</button>
+      <div ref={sheet} tabIndex={-1} className="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={e => e.stopPropagation()}>
+        <div className="sheet-head settings-head">
+          {section && <button className="text-button sheet-back" aria-label={section === 'layouts' ? 'Tilbake til Skjerm' : 'Tilbake til Innstillinger'}
+            onClick={() => open(section === 'layouts' ? 'screen' : null)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>}
+          <h2 id="settings-title">{section ? TITLES[section] : 'Innstillinger'}</h2>
+          <button className="text-button done" onClick={onClose}>Ferdig</button>
         </div>
         {section === null && <>
           <Overview settings={settings} me={me} wide={wide} onOpen={open} />
@@ -326,20 +341,41 @@ function NavRow({ section, value, onOpen }: { section: Section; value: string; o
 function Account({ now, me, settings, update }: Pick<Props, 'now' | 'settings' | 'update'> & { me: Me | null | undefined }) {
   const [devices, setDevices] = useState<DeviceInfo[] | null>(null)
 
+  const [movingTo, setMovingTo] = useState<string | null>(null)
+  const [transferFailed, setTransferFailed] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   useEffect(() => {
     let stopped = false
-    const load = () => getDevices().then(d => { if (!stopped) setDevices(d) }).catch(() => {})
-    load()
-    // The list changes when devices wake up or go to sleep: refresh while this part is open.
-    const timer = window.setInterval(load, 5_000)
-    return () => { stopped = true; clearInterval(timer) }
+    let busy = false
+    const load = async () => {
+      if (busy) return
+      busy = true
+      try {
+        const list = await getDevices()
+        if (!stopped) { setDevices(list); setLoadFailed(false) }
+      } catch {
+        if (!stopped) setLoadFailed(true)
+      } finally {
+        busy = false
+      }
+    }
+    const stop = whileVisible(load, 5000)
+    return () => { stopped = true; stop() }
   }, [])
 
-  const choose = (d: DeviceInfo) => {
-    if (d.active) return
-    if (d.id === now.raveDeviceId) now.controls.playHere()
-    else transfer(d.id, true).catch(() => {})
-    setDevices(list => list?.map(x => ({ ...x, active: x.id === d.id })) ?? null)
+  const choose = async (d: DeviceInfo) => {
+    if (d.active || movingTo) return
+    setTransferFailed(false)
+    setMovingTo(d.id)
+    try {
+      const moved = d.id === now.raveDeviceId ? await now.controls.playHere() : (await transfer(d.id, true)).ok
+      if (!moved) { setTransferFailed(true); return }
+      setDevices(list => list?.map(x => ({ ...x, active: x.id === d.id })) ?? null)
+    } catch {
+      setTransferFailed(true)
+    } finally {
+      setMovingTo(null)
+    }
   }
 
   return (
@@ -352,12 +388,14 @@ function Account({ now, me, settings, update }: Pick<Props, 'now' | 'settings' |
         </div>
         <div className="divider" />
         <DeviceControls now={now} />
-        {devices === null && <div className="row muted-row">Henter enheter …</div>}
-        {devices?.length === 0 && <div className="row muted-row">Ingen enheter. Åpne Spotify på telefonen eller PC-en.</div>}
+        {loadFailed && <div role="status" className="row muted-row">Fikk ikke hentet enheter fra Spotify. Prøver igjen om litt.</div>}
+        {!loadFailed && devices === null && <div className="row muted-row">Henter enheter …</div>}
+        {!loadFailed && devices?.length === 0 && <div className="row muted-row">Ingen enheter. Åpne Spotify på telefonen eller PC-en.</div>}
+        {transferFailed && <div role="alert" className="row">Kunne ikke bytte enhet. Åpne Spotify på enheten og prøv igjen.</div>}
         {devices?.map(d => (
-          <button key={d.id} className={d.active ? 'row choice selected' : 'row choice'} onClick={() => choose(d)} disabled={d.restricted}>
+          <button key={d.id} className={d.active ? 'row choice selected' : 'row choice'} onClick={() => choose(d)} disabled={d.restricted || movingTo !== null} aria-pressed={d.active}>
             <span className="grow">{d.id === now.raveDeviceId ? `${d.name} (denne siden)` : d.name}</span>
-            <span className="kind">{deviceKind(d.type)}</span>
+            <span className="kind">{movingTo === d.id ? 'Kobler til …' : deviceKind(d.type)}</span>
             <span className="check" aria-hidden>{d.active ? '✓' : ''}</span>
           </button>
         ))}

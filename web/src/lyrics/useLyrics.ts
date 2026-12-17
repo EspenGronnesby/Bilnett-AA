@@ -18,28 +18,33 @@ export interface Lyrics {
 const EMPTY: Lyrics = { state: '', lines: [], plain: null, timing: null, bpm: 0, key: '' }
 // Songs come back again (playlists, repeat): keep what was found during this visit.
 const cache = new Map<string, Lyrics>()
+const CACHE_LIMIT = 64
 
 export function useLyrics(track: Track | null): Lyrics {
-  const key = track && track.kind === 'track' ? `${track.artist}|${track.title}` : ''
+  const key = track && track.kind === 'track' ? JSON.stringify([track.id, track.artist, track.title, track.durationMs]) : ''
   const [lyrics, setLyrics] = useState<Lyrics>(EMPTY)
 
   useEffect(() => {
     if (!track || !key) { setLyrics(EMPTY); return }
     const cached = cache.get(key)
     if (cached) { setLyrics(cached); return }
-    let stale = false
+    const request = new AbortController()
     setLyrics({ ...EMPTY, state: 'loading', key })
-    loadLyrics(track.title, track.artist, track.durationMs)
+    loadLyrics(track.title, track.artist, track.durationMs, request.signal)
       .catch(() => null)
       .then(res => {
         const found: Lyrics = !res || (res.lines.length === 0 && !res.plain?.trim())
           ? { ...EMPTY, state: 'none', key }
           : { state: 'ok', lines: res.lines, plain: res.plain, timing: res.timing, bpm: res.bpm, key }
-        // «Nothing found» is kept only when we were online: a network failure gets a new try next time.
-        if (found.state === 'ok' || navigator.onLine) cache.set(key, found)
-        if (!stale) setLyrics(found)
+        if (request.signal.aborted) return
+        // Cache successful lookups only. A failed connection must not poison a repeat.
+        if (found.state === 'ok') {
+          if (cache.size >= CACHE_LIMIT) cache.delete(cache.keys().next().value!)
+          cache.set(key, found)
+        }
+        setLyrics(found)
       })
-    return () => { stale = true }
+    return () => request.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 

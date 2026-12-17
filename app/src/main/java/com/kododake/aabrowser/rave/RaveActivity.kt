@@ -1,5 +1,10 @@
 package com.kododake.aabrowser.rave
 
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.content.ComponentName
 import android.content.pm.PackageManager
@@ -33,7 +38,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -103,6 +107,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
@@ -149,6 +154,7 @@ import kotlin.math.sin
 /**
  * Rave: viser sangen som spilles i fullskjerm, med farger fra coveret som pulserer i takt med musikken.
  */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 class RaveActivity : ComponentActivity() {
 
     private var title by mutableStateOf("")
@@ -295,7 +301,7 @@ class RaveActivity : ComponentActivity() {
             scaleX = zoom; scaleY = zoom
         }
     }
-    private var songDurationMs = 0L
+    private var songDurationMs by mutableLongStateOf(0L)
     private var screechShake by mutableFloatStateOf(0f)
     /** How lively the current song part is (hardstyle/EDM): low in intro/breakdown/outro. */
     private var phaseLevel by mutableFloatStateOf(1f)
@@ -452,7 +458,7 @@ class RaveActivity : ComponentActivity() {
     private var hardstyleFrame by mutableStateOf(HardstyleFrame())
     private val hardstyleAudio = HardstyleAudio()
     private var hardstyleAudioAt = 0L
-    private var trackIdentity = ""
+    private var trackIdentity by mutableStateOf("")
     /** When a new song started (for the title intro); 0 until the first song change. */
     private var trackChangedAt by mutableLongStateOf(0L)
     private var outgoingColor = Color.Transparent
@@ -482,7 +488,7 @@ class RaveActivity : ComponentActivity() {
     private val artGiveUp = Runnable {
         if (isDestroyed || artWaitFor == null || artWaitFor != trackIdentity) return@Runnable
         artWaitFor = null
-        if (art != null) { makeBlurredArt(null); art = null; colors = extractColors(null) }
+        if (art != null) updateCover(null)
     }
     private var queue = emptyList<android.media.session.MediaSession.QueueItem>()
 
@@ -505,18 +511,18 @@ class RaveActivity : ComponentActivity() {
         if (d.iconBitmap != null || nextCovers.containsKey(key)) return
         val now = SystemClock.uptimeMillis()
         if (nextCoverTried[key]?.let { now - it < 60_000L } == true) return
+        nextCoverTried.entries.removeAll { now - it.value >= 60_000L }
         nextCoverTried[key] = now
         val uri = d.iconUri; val songTitle = d.title?.toString().orEmpty(); val songArtist = d.subtitle?.toString().orEmpty()
-        Thread {
-            val (picture, from) = loadNextCover(uri, songTitle, songArtist)
+        lifecycleScope.launch {
+            val (picture, from) = withContext(Dispatchers.IO) { loadNextCover(uri, songTitle, songArtist) }
             android.util.Log.d("Rave", "NESTE-cover «$songTitle»: $from")
-            runOnUiThread {
-                if (isDestroyed || picture == null) return@runOnUiThread
-                nextCovers[key] = picture
-                nextCoverOrder.remove(key); nextCoverOrder.addLast(key)
-                while (nextCoverOrder.size > 3) nextCovers.remove(nextCoverOrder.removeFirst())
-            }
-        }.start()
+            if (picture == null) return@launch
+            nextCovers[key] = picture
+            nextCoverOrder.remove(key)
+            nextCoverOrder.addLast(key)
+            while (nextCoverOrder.size > 3) nextCovers.remove(nextCoverOrder.removeFirst())
+        }
     }
 
     /**
@@ -558,7 +564,7 @@ class RaveActivity : ComponentActivity() {
     private var blurredArt by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     private var outgoingBlurredArt by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     private var blurredArtChangedAt by mutableLongStateOf(0L)
-    private var blurGeneration = 0
+    private var coverJob: Job? = null
 
     private fun swapBlurredArt(next: androidx.compose.ui.graphics.ImageBitmap?) {
         if (blurredArt === next) return
@@ -567,24 +573,22 @@ class RaveActivity : ComponentActivity() {
         blurredArtChangedAt = SystemClock.uptimeMillis()
     }
 
-    /** Background blur without a per-frame cost: shrink the cover to a few pixels and scale it
-     * back up in several filtered steps, once per song, off the UI thread. */
-    private fun makeBlurredArt(src: Bitmap?) {
-        val generation = ++blurGeneration
-        if (src == null) { swapBlurredArt(null); return }
-        Thread {
-            val result = try {
-                // Hardware bitmaps can't be scaled directly; copy to a normal bitmap first.
-                val soft = if (src.config == Bitmap.Config.HARDWARE) src.copy(Bitmap.Config.ARGB_8888, false) else src
-                val aspect = soft.height.toFloat() / soft.width.coerceAtLeast(1)
-                fun scaled(b: Bitmap, w: Int) = Bitmap.createScaledBitmap(b, w, (w * aspect).toInt().coerceAtLeast(1), true)
-                var b = scaled(soft, 128); b = scaled(b, 64); b = scaled(b, 32); b = scaled(b, 16)
-                b = scaled(b, 32); b = scaled(b, 64); b = scaled(b, 128); b = scaled(b, 256)
-                b.asImageBitmap()
-            } catch (_: Exception) { null }
-            runOnUiThread { if (generation == blurGeneration) swapBlurredArt(result) }
-        }.start()
+    // A newer cover cancels delivery of the previous palette and background together.
+    private fun updateCover(src: Bitmap?) {
+        coverJob?.cancel()
+        art = src
+        if (src == null) {
+            colors = DEFAULT_COLORS
+            swapBlurredArt(null)
+            return
+        }
+        coverJob = lifecycleScope.launch {
+            val (palette, background) = withContext(Dispatchers.Default) { prepareCover(src) }
+            colors = palette
+            swapBlurredArt(background)
+        }
     }
+
     private var controls by mutableStateOf(RaveControls())
     /** Party extras (vibe slider, synk, analyse) show with the other buttons while Party is on. */
     private val partyControls: Boolean get() = hardstyleOn && controls.transport
@@ -600,7 +604,7 @@ class RaveActivity : ComponentActivity() {
         val wasMic = micMode
         stopMic()
         startVisualizer()
-        if (wasMic) startMic()
+        if (wasMic && playing) startMic()
     }
 
     /**
@@ -640,7 +644,7 @@ class RaveActivity : ComponentActivity() {
     }
     /** The editor saved its library: keep it, and switch to the layout's «Modus» when a layout is (re)chosen. */
     private fun savePresetLibrary(json: String) {
-        synchronized(presetLock) { try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.PREF_KEY, json).commit() } catch (_: Exception) { } }
+        synchronized(presetLock) { try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString(LayoutPresets.PREF_KEY, json).apply() } catch (_: Exception) { } }
         presetLibraryChanged(json)
     }
     /** Biblioteket er endret (her eller fra delingen): aktivt oppsett, «Modus», og innstillingene ved et nytt aktivt oppsett. */
@@ -762,6 +766,7 @@ class RaveActivity : ComponentActivity() {
 
     /** Same handling for sound from the Visualizer and from the microphone. */
     private fun handleFft(fft: ByteArray, sampleRateHz: Int) {
+        if (!playing) return
         if (hardstyleOn) {
             hardstyleAudioAt = SystemClock.uptimeMillis()
             hardstyleFrame = hardstyleAudio.accept(fft, sampleRateHz, hardstyleAudioAt)
@@ -795,7 +800,7 @@ class RaveActivity : ComponentActivity() {
     private var showSongList by mutableStateOf(false)
     private var songListVersion by mutableIntStateOf(0)
     /** Song singing speed (syllables per second while singing), from the word timing. */
-    private var vocalSylPerSec by mutableStateOf(0f)
+    private var vocalSylPerSec by mutableFloatStateOf(0f)
     /** Lyrics sync for the car: + shows the words later, − earlier (ms). Separate from the beat «Synk». */
     private var lyricsOffsetMs by mutableIntStateOf(0)
     private var autoLyricsOffsetMs by mutableIntStateOf(0)
@@ -809,17 +814,29 @@ class RaveActivity : ComponentActivity() {
     private var plainLyrics by mutableStateOf<String?>(null)
     private var lyricsState by mutableStateOf("")
     private var pos by mutableLongStateOf(0L)
+    private val firstSungLine by androidx.compose.runtime.derivedStateOf {
+        lyrics.firstOrNull { it.words.isNotEmpty() && !it.text.trimStart().startsWith("[") }
+    }
+    private var pausedPosition by mutableLongStateOf(0L)
     @Volatile private var lastState: PlaybackState? = null
+        set(value) {
+            field = value
+            if (value?.state != PlaybackState.STATE_PLAYING) {
+                pausedPosition = (value?.position ?: 0L).coerceAtLeast(0L)
+                pos = pausedPosition
+            }
+        }
     private var lyricsKey = ""
+    private var detailsJob: Job? = null
     /** Chosen lyrics style (swipe the lyrics to change) and glass box vs. open text (double-tap). */
     private var lyricsStyle by mutableStateOf(LyricsStyle.SCROLL)
     private var lyricsGlass by mutableStateOf(true)
     /** Tekststørrelse i % (80–150), som nettsidens «Tekststørrelse». Mine oppsett bestemmer den selv når et oppsett er aktivt. */
-    private var lyricsScale by mutableStateOf(100)
+    private var lyricsScale by mutableIntStateOf(100)
     /** Mørkere bakgrunn i % (0–100, 50 = slik det alltid har vært), som nettsidens «Mørkere bakgrunn». */
-    private var dimPct by mutableStateOf(50)
+    private var dimPct by mutableIntStateOf(50)
     /** Coverstørrelse i % (100–160), Espen 2026-12-14: «føles så lite ut i bilen». Mine oppsett bestemmer selv når et oppsett er aktivt. */
-    private var coverPct by mutableStateOf(100)
+    private var coverPct by mutableIntStateOf(100)
     /** Tidslinjen (hvor langt sangen har kommet, trykk/dra for å hoppe) vises sammen med ⏮ ⏯ ⏭. Visning → «Tidslinje». */
     private var progressOn by mutableStateOf(true)
     private val dimF get() = dimPct / 50f
@@ -854,7 +871,7 @@ class RaveActivity : ComponentActivity() {
 
     // Musikkvideo
     private var videoClips by mutableStateOf<List<SpotifyVideoLookup.VideoClip>>(emptyList())
-    private var videoIndex by mutableStateOf(0)
+    private var videoIndex by mutableIntStateOf(0)
     private val videoId: String? get() = videoClips.getOrNull(videoIndex)?.url
     private var videoOn by mutableStateOf(true)
     /** Where the clock stands (Espen 2026-12-07: all places to choose in Visning). «Mine oppsett» decides it when active. */
@@ -864,8 +881,11 @@ class RaveActivity : ComponentActivity() {
     /** Liten / Medium / Stor (Espen 2026-12-07: the small one was too small). */
     private var clockSize by mutableStateOf(ClockSize.MEDIUM)
     /** The clock's size: the chosen one, and a little bigger in the car (Android Auto: 24 dp for glanceable text). */
-    private fun clockCarF() = clockSize.factor * if (onCarScreen()) 1.2f else 1f
+    @Composable
+    private fun clockCarF() = clockSize.factor * if (LocalCarScreen.current) 1.2f else 1f
     private var videoPlaying by mutableStateOf(false)
+    private var albumName by mutableStateOf("")
+    @Volatile private var videoRequest = 0L
     @Volatile private var videoKey = ""
     private val videoFailed = HashSet<String>()
     // Finished lookups per song, so coming back to Rave does not search everything again.
@@ -885,7 +905,7 @@ class RaveActivity : ComponentActivity() {
     private val listenerComponent by lazy { ComponentName(this, NowPlayingListener::class.java) }
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { list ->
-        pickController(list ?: emptyList())
+        if (foreground) pickController(list ?: emptyList())
     }
 
     private val mediaCallback = object : MediaController.Callback() {
@@ -900,7 +920,9 @@ class RaveActivity : ComponentActivity() {
             playing = state?.state == PlaybackState.STATE_PLAYING
         }
         override fun onSessionDestroyed() {
-            pickController(safeSessions())
+            // The manager can still list the dying session until its next change callback.
+            val expired = controller?.sessionToken
+            pickController(safeSessions().filterNot { it.sessionToken == expired })
         }
     }
 
@@ -912,9 +934,8 @@ class RaveActivity : ComponentActivity() {
         songMaps.preload()
         songMaps.onChange = { mine -> cloudSync.changed(mine) }
         // Open the video store off the main thread (disk + database work), so the first clip does not stutter.
-        Thread { RaveVideoCache.warmUp(applicationContext) }.start()
-        // Vibe stash: two videos per vibe on the phone, downloaded on Wi-Fi (last resort, works offline).
-        Thread { VibeStash.downloadIfWifi(applicationContext) }.start()
+        val app = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) { RaveVideoCache.warmUp(app) }
         // Skjermen skal aldri slukke mens Rave vises (gjelder bare mens vinduet er synlig).
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         showAnalysis = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("analysis", true) } catch (_: Exception) { true }
@@ -971,11 +992,21 @@ class RaveActivity : ComponentActivity() {
         } catch (_: Exception) { }
         vibe = 1f
         setContent {
-            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-            androidx.compose.runtime.CompositionLocalProvider(
-                LocalRaveScale provides raveScaleFor(cfg.screenWidthDp.toFloat(), cfg.screenHeightDp.toFloat())
-            ) { RaveScreen() }
+            // Tekst and Video on/off are kept for the next start (the «Modus» preset only sets them when chosen).
+            LaunchedEffect(showLyrics, videoOn) {
+                try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("showLyrics", showLyrics).putBoolean("videoOn", videoOn).apply() } catch (_: Exception) { }
+            }
+            RaveContent(onCarScreen())
         }
+    }
+
+    @Composable
+    internal fun RaveContent(car: Boolean) {
+        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalCarScreen provides car,
+            LocalRaveScale provides raveScaleFor(cfg.screenWidthDp.toFloat(), cfg.screenHeightDp.toFloat())
+        ) { RaveScreen() }
     }
 
     /** Viser systemlinjene igjen og lukker Rave, så bilen går tilbake til app-oversikten. Musikken spiller videre. */
@@ -990,8 +1021,9 @@ class RaveActivity : ComponentActivity() {
     }
 
     override fun onStart() {
-        Thread { VibeStash.downloadIfWifi(applicationContext) }.start() // fill the stash when back on Wi-Fi
         super.onStart()
+        val app = applicationContext
+        lifecycleScope.launch(Dispatchers.IO) { VibeStash.downloadIfWifi(app) }
         hardstyleAudio.reset()
         hardstyleFrame = HardstyleFrame()
         startSessions()
@@ -1001,7 +1033,8 @@ class RaveActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        Thread { RaveVideoCache.flush(applicationContext) }.start() // pending watch time
+        val app = applicationContext
+        Thread { RaveVideoCache.flush(app) }.start() // pending watch time
         saveSongMap()
         cloudSync.stop()
         analysisLog.endSong()
@@ -1009,15 +1042,24 @@ class RaveActivity : ComponentActivity() {
         super.onStop()
         foreground = false
         videoPlaying = false
+        videoRequest++
         videoKey = ""
         clearVideos()
         try { msm?.removeOnActiveSessionsChangedListener(sessionsListener) } catch (_: Exception) { }
         controller?.unregisterCallback(mediaCallback)
         controller = null
+        if (detailsJob?.isActive == true || lyricsState == "none") lyricsKey = ""
+        detailsJob?.cancel()
         visualizer?.let { try { it.enabled = false; it.release() } catch (_: Exception) { } }
         visualizer = null
         stopMic()
         reactive = false
+    }
+
+    override fun onDestroy() {
+        artWaitHandler.removeCallbacks(artGiveUp)
+        songMaps.onChange = {}
+        super.onDestroy()
     }
 
     private fun safeSessions(): List<MediaController> =
@@ -1032,6 +1074,7 @@ class RaveActivity : ComponentActivity() {
             pickController(m.getActiveSessions(listenerComponent))
         } catch (_: SecurityException) {
             hasAccess = false
+            pickController(emptyList())
         }
     }
 
@@ -1045,10 +1088,14 @@ class RaveActivity : ComponentActivity() {
         queue = next?.queue.orEmpty()
         nextPreview = null
         if (next == null) {
-            title = ""; artist = ""; art = null; blurredArt = null; blurGeneration++; colors = DEFAULT_COLORS; playing = false
+            title = ""; artist = ""; updateCover(null); playing = false
             lastState = null
+            songDurationMs = 0L
+            detailsJob?.cancel()
+            trackIdentity = ""
             lyricsKey = ""; lyrics = emptyList(); plainLyrics = null; lyricsState = ""; lyricsTiming = null
             songFacts = null; songGenre = ""; vocalSylPerSec = 0f
+            videoRequest++
             videoKey = ""; clearVideos(); videoPlaying = false
             return
         }
@@ -1056,7 +1103,7 @@ class RaveActivity : ComponentActivity() {
         updateMeta(next.metadata)
         lastState = next.playbackState
         refreshNextPreview()
-        playing = next.playbackState?.state == PlaybackState.STATE_PLAYING
+        playing = lastState?.state == PlaybackState.STATE_PLAYING
     }
 
     /** The song the «NESTE» card announced has started: its picture flies to the big cover (if both are on screen). */
@@ -1088,7 +1135,7 @@ class RaveActivity : ComponentActivity() {
         // Cleaned artist: a badge switching mid-song («• Lossless» on/off) is not a new song.
         val identity = "${m?.getString(MediaMetadata.METADATA_KEY_MEDIA_ID)}|${m?.getString(MediaMetadata.METADATA_KEY_TITLE)}|${cleanArtist(m?.getString(MediaMetadata.METADATA_KEY_ARTIST))}"
         val isNewSong = identity != trackIdentity
-        if (identity != trackIdentity) {
+        if (isNewSong) {
             vocalStartAligner.reset(); autoLyricsOffsetMs = 0
             val newTitle = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
             // The same title again at once is the same song whose artist or id came a moment later: one song change.
@@ -1160,30 +1207,7 @@ class RaveActivity : ComponentActivity() {
             songVibe = null // new song: its own vibe arrives below
             songGenre = ""
             songDeezerGenres = emptyList()
-            val durS = (m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L) / 1000L
-            if (t.isNotBlank() && a.isNotBlank()) Thread {
-                // Apple and Deezer at the same time; Deezer gets at most 3 s so Apple isn't held up.
-                val deezer = java.util.concurrent.atomic.AtomicReference<DeezerLookup.TrackFacts?>(null)
-                val dz = Thread { deezer.set(try { DeezerLookup.track(a, t, durS) } catch (_: Exception) { null }) }.apply { start() }
-                val (appleGenre, exact) = try { SpotifyVideoLookup.appleGenre(t, a) } catch (_: Exception) { null to false }
-                dz.join(3_000L)
-                val deezerGenres = deezer.get()?.genres.orEmpty()
-                val chosen = try { GenreBook.overrideFor(this, t, a) } catch (_: Exception) { null }
-                runOnUiThread {
-                    if (trackIdentity == identity) {
-                        songGenre = appleGenre.orEmpty()
-                        songDeezerGenres = deezerGenres
-                        genreDetector.setMetadata(appleGenre, exact, deezerGenres, chosen, SystemClock.uptimeMillis())
-                        android.util.Log.d("RaveGenre", "sang: %s – %s | apple=%s (%s) deezer=%s du=%s → %s %s".format(t, a, appleGenre,
-                            if (exact) "sangen" else "artist", deezerGenres, chosen?.label, genreDetector.genre.label,
-                            genreDetector.songLock?.let { "LÅST" } ?: ""))
-                        genre = genreDetector.genre
-                        songListVersion++   // the «Nå» line in the genre list shows the new reason/lock
-                        // Only for the song still playing.
-                        songVibe = genreDetector.songLock ?: genreFromApple(appleGenre) ?: deezerGenres.firstNotNullOfOrNull { genreFromApple(it) }
-                    }
-                }
-            }.start()
+
         }
         title = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
         songDurationMs = m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
@@ -1210,20 +1234,17 @@ class RaveActivity : ComponentActivity() {
         } else {
             artWaitFor = null
             artWaitHandler.removeCallbacks(artGiveUp)
-            val artChanged = bmp == null || old == null || bmp.width != old.width || bmp.height != old.height ||
-                (bmp !== old && !bmp.sameAs(old))
-            if (artChanged) makeBlurredArt(bmp)
-            art = if (artChanged) bmp else old
-            colors = extractColors(bmp)
+            if (bmp !== old && (bmp == null || old == null || !bmp.sameAs(old))) updateCover(bmp)
         }
-        fetchLyrics(m)
-        fetchSpotifyVideo(title, artist, m?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty())
+        fetchSongDetails()
+        albumName = m?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty()
     }
 
     // Spotify remains the sole audio source; lookup returns a silent visual companion.
     private fun fetchSpotifyVideo(track: String, artistName: String, album: String) {
         val key = "$artistName|$track|$album"
         if (key == videoKey) return
+        val request = ++videoRequest
         videoKey = key
         clearVideos()
         videoPlaying = false
@@ -1241,24 +1262,24 @@ class RaveActivity : ComponentActivity() {
             RaveVideoCache.loadList(this, key)?.let { stored ->
                 android.util.Log.d("RaveVideo", "fra lagret liste: '$key' -> ${stored.size} klipp")
                 runOnUiThread {
-                    if (videoKey != key) return@runOnUiThread
+                    if (videoRequest != request) return@runOnUiThread
                     videoCache[key] = stored
                     if (foreground) videoClips = stored.filter { usable(it.url) }
                 }
                 return@Thread
             }
             val clips = SpotifyVideoLookup.findAll(track, artistName, album,
-                isActive = { videoKey == key },
+                isActive = { videoRequest == request },
                 // Grow the list in place: the clip already playing keeps its index.
                 onUpdate = { list -> val ordered = RaveVideoCache.favouriteFirst(key, list)
-                    runOnUiThread { if (videoKey == key && foreground) videoClips = ordered.filter { usable(it.url) } } })
+                    runOnUiThread { if (videoRequest == request && foreground) videoClips = ordered.filter { usable(it.url) } } })
             // Only a complete lookup is remembered (an interrupted one may be missing videos).
-            if (videoKey == key) {
+            if (videoRequest == request) {
                 RaveVideoCache.saveList(this, key, clips)
             }
             val ordered = RaveVideoCache.favouriteFirst(key, clips)
             runOnUiThread {
-                if (videoKey != key) return@runOnUiThread
+                if (videoRequest != request) return@runOnUiThread
                 videoCache[key] = ordered
                 // The lookup found nothing that is left to play: go straight to reserve videos.
                 if (videoClips.isEmpty()) fetchReserve(key)
@@ -1316,13 +1337,14 @@ class RaveActivity : ComponentActivity() {
             return
         }
         reserveRunning = true
+        val request = videoRequest
         val track = lastTrack; val artistName = lastArtist
         val failed = HashSet(videoFailed).apply { addAll(videoSkipped) }; val vibe = songVibe
         Thread {
             val net = try { SpotifyVideoLookup.reserve(track, artistName, failed, netLeft, vibe) } catch (_: Exception) { emptyList() }
             runOnUiThread {
+                if (videoRequest != request) return@runOnUiThread
                 reserveRunning = false
-                if (videoKey != key) return@runOnUiThread
                 val given = key in stashGiven
                 stashGiven += key
                 // Net clips first, the stash last (only once per song) so it is always reached.
@@ -1358,43 +1380,35 @@ class RaveActivity : ComponentActivity() {
 
     private fun positionMs(): Long {
         val st = lastState ?: return 0L
-        var p = st.position
-        if (st.state == PlaybackState.STATE_PLAYING) {
-            p += ((SystemClock.elapsedRealtime() - st.lastPositionUpdateTime) * st.playbackSpeed).toLong()
-        }
-        return p
+        return playbackPosition(st.position, st.lastPositionUpdateTime, SystemClock.elapsedRealtime(),
+            if (st.state == PlaybackState.STATE_PLAYING) st.playbackSpeed else 0f)
     }
 
-    private fun fetchLyrics(m: MediaMetadata?) {
-        val t = m?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
-        val a = artist
-        val album = m?.getString(MediaMetadata.METADATA_KEY_ALBUM).orEmpty()
-        val durMs = m?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
-        val key = "$a|$t"
+    private fun fetchSongDetails() {
+        val key = "$trackIdentity|$artist|$songDurationMs"
         if (key == lyricsKey) return
+        detailsJob?.cancel()
         lyricsKey = key
+        noLyricsHiddenFor = ""
         vocalStartAligner.reset(); autoLyricsOffsetMs = 0
         lyrics = emptyList()
         plainLyrics = null
         lyricsTiming = null
         songFacts = null
         vocalSylPerSec = 0f
-        if (t.isBlank()) { lyricsState = ""; return }
+        if (title.isBlank()) { lyricsState = ""; return }
         lyricsState = "loading"
-        Thread {
-            // Deezer (beat BPM) in parallel; the word guessing waits at most 3 s for it.
-            var facts: DeezerLookup.TrackFacts? = null
-            val deezer = Thread {
-                facts = try { DeezerLookup.track(a, t, durMs / 1000L) } catch (_: Exception) { null }
-                val f = facts
-                runOnUiThread { if (lyricsKey == key) songFacts = f }
-            }.apply { start() }
-            val res = try {
-                LyricsSource.load(t, a, album, durMs) { deezer.join(3_000L); facts?.bpm ?: 0f }
-            } catch (e: Exception) { android.util.Log.d("Rave", "tekst feilet: $e"); null }
-            val rate = res?.let { LyricsSource.sylPerSec(it.lines) } ?: 0f
-            runOnUiThread {
-                if (lyricsKey != key) return@runOnUiThread
+        detailsJob = lifecycleScope.loadSongDetails(applicationContext, title, artist, songDurationMs,
+            onFacts = { songFacts = it },
+            onGenre = { apple, exact, genres, chosen ->
+                songGenre = apple.orEmpty()
+                songDeezerGenres = genres
+                genreDetector.setMetadata(apple, exact, genres, chosen, SystemClock.uptimeMillis())
+                genre = genreDetector.genre
+                songListVersion++
+                songVibe = genreDetector.songLock ?: genreFromApple(apple) ?: genres.firstNotNullOfOrNull { genreFromApple(it) }
+            },
+            onLyrics = { res, rate ->
                 if (res == null || (res.lines.isEmpty() && res.plain.isNullOrBlank())) {
                     lyricsState = "none"
                 } else {
@@ -1404,8 +1418,7 @@ class RaveActivity : ComponentActivity() {
                     vocalSylPerSec = rate
                     lyricsState = "ok"
                 }
-            }
-        }.start()
+            })
     }
 
     private val audioManager by lazy { getSystemService(AudioManager::class.java) }
@@ -1481,6 +1494,16 @@ class RaveActivity : ComponentActivity() {
 
     @Composable
     private fun RaveScreen() {
+        LaunchedEffect(foreground, videoOn, title, artist, albumName) {
+            if (foreground && videoOn) {
+                fetchSpotifyVideo(title, artist, albumName)
+            } else if (videoKey.isNotEmpty()) {
+                videoRequest++
+                videoKey = ""
+                videoPlaying = false
+                clearVideos()
+            }
+        }
         val transportVisible = controls.transport
         val mediaTogglesVisible = controls.media
         LaunchedEffect(controls.touchedAt) {
@@ -1488,10 +1511,6 @@ class RaveActivity : ComponentActivity() {
             controls = controls.expire(SystemClock.elapsedRealtime())
         }
         LaunchedEffect(Unit) { controls = controls.touch(SystemClock.elapsedRealtime()) }
-        // Tekst and Video on/off are kept for the next start (the «Modus» preset only sets them when chosen).
-        LaunchedEffect(showLyrics, videoOn) {
-            try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("showLyrics", showLyrics).putBoolean("videoOn", videoOn).apply() } catch (_: Exception) { }
-        }
         var announcement by remember { mutableStateOf<String?>(null) }
         // On screen only «PARTY ON / PARTY OFF» is announced (Espen 2026-11-20): no genre or song-part text; the analysis view shows those.
         var partyAnnounceReady by remember { mutableStateOf(false) }
@@ -1511,18 +1530,23 @@ class RaveActivity : ComponentActivity() {
         LaunchedEffect(hardstyleOn, foreground, playing) {
             partyDropOn = false
             if (!hardstyleOn || !foreground) { shakeX = 0f; shakeY = 0f; shakeRotation = 0f; dip = 0f; dropHit = 0f; breath = 0f; grade = 0f; orbCoverScale = 1f; partyLight.reset(); orb.reset(); return@LaunchedEffect }
+            // Let the spectrum decay naturally, then stop the analysis loop while paused.
+            val settleUntil = SystemClock.uptimeMillis() + 1200L
+            val silence = HardstyleFrame()
             var previous = 0L
-            while (true) {
+            while (playing || SystemClock.uptimeMillis() < settleUntil) {
                 withFrameNanos { now ->
                     val dt = if (previous == 0L) 0f else ((now-previous)/1e9f).coerceAtMost(.05f)
                     previous = now
-                    val fresh = reactive && SystemClock.uptimeMillis()-hardstyleAudioAt < 300
-                    val rawTarget = if (!playing || !fresh && reactive) HardstyleFrame() else if (fresh) hardstyleFrame
-                        else HardstyleFrame()
+                    val nowMs = SystemClock.uptimeMillis()
+                    val fresh = reactive && nowMs - hardstyleAudioAt < 300
+                    val rawTarget = if (playing && fresh) hardstyleFrame else silence
+                    val framePosition = positionMs()
+                    if (showLyrics && lyrics.isNotEmpty()) pos = framePosition
+                    val duration = songDurationMs.takeIf { it > 0L } ?: -1L
                     val mix = 1f-kotlin.math.exp(-dt/(if (playing) .025f else .12f))
                     fun blend(a: Float,b: Float) = a+(b-a)*mix
                     // Vibe meter: what the visuals react to and how strongly, from the slider value.
-                    val nowMs = SystemClock.uptimeMillis()
                     if (playing && fresh) genre = genreDetector.update(rawTarget, nowMs)
                     genreAnnouncedAt = genreDetector.announcedAt
                     // Rounded so the UI isn't recomposed every frame for invisible changes.
@@ -1555,7 +1579,7 @@ class RaveActivity : ComponentActivity() {
                     val shapedFull = vibeShape(visualInput.forEffects(), v, r)
                     // Song structure (hardstyle/EDM): calm intro, rising build-up, max chaos on the drop.
                     val phaseIntensity = if (playing && fresh)
-                        songPhase.update(rawTarget, nowMs, positionMs(), if (songDurationMs > 0L) songDurationMs else -1L) else 1f
+                        songPhase.update(rawTarget, nowMs, framePosition, duration) else 1f
                     // Manual mode while «Analyse» is on: Espen decides the song part; the automatic guess
                     // keeps running in the shadow instance only for the log.
                     // AUTO on in the analysis panel: the app picks the parts itself (Espen's taps still
@@ -1567,14 +1591,14 @@ class RaveActivity : ComponentActivity() {
                         if (manualParts && autoPhase.part != songPhase.part) songPhase.force(autoPhase.part, nowMs, "start manuell")
                     }
                     if (playing && fresh) {
-                        autoPhase.update(rawTarget, nowMs, positionMs(), if (songDurationMs > 0L) songDurationMs else -1L)
-                        listener.update(rawTarget, nowMs, positionMs(), if (songDurationMs > 0L) songDurationMs else -1L)
-                        trainer.feed(listener, autoPhase.part, positionMs())
+                        autoPhase.update(rawTarget, nowMs, framePosition, duration)
+                        listener.update(rawTarget, nowMs, framePosition, duration)
+                        trainer.feed(listener, autoPhase.part, framePosition)
                     }
                     if (autoShownPart != autoPhase.part) autoShownPart = autoPhase.part
                     // The remembered map is followed inside songPhase; here only what this play teaches us
                     // (from the analysis WITHOUT a map, or the map would learn from itself).
-                    if (playing && fresh) mapRecorder.feed(rawTarget, listener, autoPhase.part, positionMs())
+                    if (playing && fresh) mapRecorder.feed(rawTarget, listener, autoPhase.part, framePosition)
                     if (shownPart != songPhase.part) shownPart = songPhase.part
                     partLabelAt = songPhase.labelAt
                     // HUD: only while shown, at most ~7 times a second (no needless recomposition).
@@ -1598,7 +1622,7 @@ class RaveActivity : ComponentActivity() {
                     val missedDrop = ((loudNoDropS - 20f) / 10f).coerceIn(0f, 1f)
                     // The end of every song calms down like an outro (Espen 2026-11-06), whatever part it is
                     // in and also when he steers the parts by hand: the last OUTRO_FADE_MS fade to a calm level.
-                    val remainingMs = if (songDurationMs > 0L) songDurationMs - positionMs() else -1L
+                    val remainingMs = if (duration > 0L) duration - framePosition else -1L
                     val outroFade = if (remainingMs in 0L until OUTRO_FADE_MS)
                         OUTRO_FLOOR + (1f - OUTRO_FLOOR) * (remainingMs.toFloat() / OUTRO_FADE_MS) else 1f
                     val pi = max(1f + (phaseIntensity - 1f) * sw, .9f * missedDrop) * outroFade
@@ -1731,9 +1755,9 @@ class RaveActivity : ComponentActivity() {
                         presence = target.presence, beat = target.beat,
                         vocal = blend(displayedFrame.vocal, target.vocal), vocalHit = target.vocalHit)
                     if (playing && fresh && lyrics.isNotEmpty()) {
-                        val firstSung = lyrics.firstOrNull { it.words.isNotEmpty() && !it.text.trimStart().startsWith("[") }
+                        val firstSung = firstSungLine
                         if (firstSung != null) {
-                            val corrected = vocalStartAligner.observe(positionMs() - lyricsOffsetMs, firstSung.startMs,
+                            val corrected = vocalStartAligner.observe(framePosition - lyricsOffsetMs, firstSung.startMs,
                                 rawTarget.vocal, rawTarget.vocalHit, rawTarget.screech)
                             if (corrected != autoLyricsOffsetMs) {
                                 autoLyricsOffsetMs = corrected
@@ -1800,7 +1824,7 @@ class RaveActivity : ComponentActivity() {
                     partyLight.update(dt, displayedFrame, smoothSpectrum.max(), phaseLevel, volume, structureWeight(v), dropOn)
                     // Analysis log: what was measured and what the effects did (one CSV line per bar).
                     if (playing && fresh) with(logFrame) {
-                        positionMs = positionMs()
+                        positionMs = framePosition
                         beat = rawTarget.beat
                         this.part = part.name
                         dropKind = songPhase.dropKind.name
@@ -1857,7 +1881,8 @@ class RaveActivity : ComponentActivity() {
         // the lights move up and down with sin(1.3·t), and a restart made them jump back every 32 s
         // (Espen 2026-12-09: «hakker plutselig tilbake»). Wrapped only after 10 rounds, where 1.3·t is whole too (13 rounds).
         var t by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(lightCycleMillis) {
+        LaunchedEffect(lightCycleMillis, foreground, playing) {
+            if (!foreground || !playing) return@LaunchedEffect
             var last = 0L
             while (true) {
                 withFrameNanos { now ->
@@ -1871,11 +1896,18 @@ class RaveActivity : ComponentActivity() {
         }
 
         var synthetic by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(foreground, playing) {
+            if (!foreground || !playing) {
+                if (micMode) stopMic()
+                beat = 0f
+                level = 0f
+                synthetic = 0f
+                return@LaunchedEffect
+            }
             val start = SystemClock.uptimeMillis()
             while (true) {
                 withFrameNanos { }
-                beat *= 0.9f
+                if (beat > 0f) beat = if (beat < .002f) 0f else beat * .9f
                 val nowMs = SystemClock.uptimeMillis()
                 if (nowMs - volumeReadAt > 250) {
                     volumeReadAt = nowMs
@@ -1887,16 +1919,15 @@ class RaveActivity : ComponentActivity() {
                         checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startMic()
                     if (micMode && nowMs - lastVisualizerSoundAt < 500L) { stopMic(); hardstyleAudio.reset() }
                 }
-                if (showLyrics) pos = positionMs()
+                if (showLyrics && lyrics.isNotEmpty() && !hardstyleOn) pos = positionMs()
                 if (!reactive) {
                     val phase = ((SystemClock.uptimeMillis() - start) % 500L) / 500f
-                    synthetic = if (playing) (1f - phase).pow(3) * 0.7f else 0f
+                    synthetic = (1f - phase).pow(3) * 0.7f
                 }
             }
         }
-        val raw = if (reactive) max(level, beat) else synthetic
+        val raw = if (hardstyleOn) 0f else if (reactive) max(level, beat) else synthetic
         val energy by animateFloatAsState(raw, tween(80), label = "energy")
-        val beatNow = beat
         lyricsPulse = { if (hardstyleOn) max(displayedFrame.kick, displayedFrame.bass * .6f) else beat }
         val backdropBlend = remember(blurredArtChangedAt) { androidx.compose.animation.core.Animatable(0f) }
         LaunchedEffect(blurredArtChangedAt) {
@@ -1989,6 +2020,7 @@ class RaveActivity : ComponentActivity() {
                         }
                     }
                 }
+                val beatNow = beat
                 if (beatNow > 0.02f) {
                     drawRect(brushes.beat(center, max(w, h) * 0.75f, palette.first(), w, h), alpha = 0.22f * beatNow)
                 }
@@ -2068,7 +2100,7 @@ class RaveActivity : ComponentActivity() {
                         factory = { ctx ->
                             val clip = videoClips[videoIndex]; val url = clip.url
                             if (clip.kind == SpotifyVideoLookup.Kind.YOUTUBE)
-                                YouTubeClipView(ctx, url, onFrame = { videoPlaying = true }, onFailure = { dropVideo(url) })
+                                YouTubeClipView(ctx, url, onFrame = { videoPlaying = true }, onFailure = { permanent -> dropVideo(url, permanent) })
                             else SilentClipView(ctx, url, onFrame = { videoPlaying = true }, onFailure = { permanent -> dropVideo(url, permanent) },
                                 // One video per song on the phone: the first choice (the song's own video when it has one).
                                 // Stored: the song's favourite, or the first choice when none has been watched long enough.
@@ -2102,7 +2134,7 @@ class RaveActivity : ComponentActivity() {
                 val grain = remember { androidx.compose.ui.graphics.ShaderBrush(androidx.compose.ui.graphics.ImageShader(grainTexture,
                     androidx.compose.ui.graphics.TileMode.Repeated, androidx.compose.ui.graphics.TileMode.Repeated)) }
                 var grainStep by remember { mutableLongStateOf(0L) }
-                LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(66L); grainStep++ } }
+                LaunchedEffect(playing) { while (playing) { delay(66L); grainStep++ } }
                 Canvas(Modifier.fillMaxSize()) {
                     val step = grainStep
                     val dx = ((step * 73L) % 128L).toFloat(); val dy = ((step * 151L) % 128L).toFloat()
@@ -2118,6 +2150,8 @@ class RaveActivity : ComponentActivity() {
             val rootCfg = androidx.compose.ui.platform.LocalConfiguration.current
             val wide = wideScreen(rootCfg)
             val rootPreset = layoutPreset?.let { if (wide) it.landscape else it.portrait }
+            val carPlayer = wide && LocalCarScreen.current && raveMode == RaveMode.STANDARD &&
+                rootPreset == null && rootCfg.screenWidthDp >= 608f * LocalRaveScale.current
             val clockCorner = if (rootPreset != null) rootPreset.corner.takeIf { rootPreset.showClock } else clockPlace.corner
             val clockScale = (rootPreset?.clockF ?: 1f) * clockCarF()
             // How far from the screen edge the clock's figures reach: they sit centred in the gear's row (16 + 64).
@@ -2167,18 +2201,22 @@ class RaveActivity : ComponentActivity() {
                 if (wide) {
                     val layoutHeight = maxHeight.value
                     val layoutWidth = maxWidth.value
+                    // Drop the empty panel, preserving the preference for the next song.
+                    val lyricsPanel = showLyrics && (!LocalCarScreen.current ||
+                        (lyricsState.isNotEmpty() && !(lyricsState == "none" && noLyricsHiddenFor == lyricsKey)))
                     val lyricsShift by animateFloatAsState(
-                        if (showLyrics) 1f else 0f,
+                        if (lyricsPanel) 1f else 0f,
                         tween(350, easing = androidx.compose.animation.core.CubicBezierEasing(.77f, 0f, .175f, 1f)),
                         label = "lyricsShift"
                     )
                     val scale = LocalRaveScale.current
                     // Tidslinjen under ⏮ ⏯ ⏭ får ekte plass mens knappene vises: coveret viker mykt litt (bare der det trengs)
                     // og kommer tilbake når de forsvinner (Espen 2026-12-14: «det går greit å flytte på coveret … men retter seg»).
-                    val progressRoom by animateFloatAsState(if (transportVisible && progressOn) 34f else 0f, tween(300), label = "progressRoom")
+                    val barRoom = if (LocalCarScreen.current) maxOf(48f / scale, 44f) + 2f else 34f
+                    val progressRoom by animateFloatAsState(if (transportVisible && progressOn) barRoom else 0f, tween(300), label = "progressRoom")
                     val pr = progressRoom * scale
                     val mode = raveMode
-                    val buttonsInPanel = showLyrics && (mediaTogglesVisible || partyControls)
+                    val buttonsInPanel = lyricsPanel && (mediaTogglesVisible || partyControls)
                     if (mode == RaveMode.PARTY) {
                         // Party-scene (as on the website): title | the cover, big, in the middle | lyrics.
                         // ⏮ ⏯ ⏭ under the cover in a slot that is always kept free (as the website's dock),
@@ -2195,23 +2233,27 @@ class RaveActivity : ComponentActivity() {
                             (minOf(layoutWidth * 0.34f, layoutHeight - fullSlot) * coverPct / 100f)
                                 // «Enda større» (Espen 2026-12-14): opptil 62 % av bredden (50 % med tekst, så teksten får plass)
                                 // og helt ut til kanten når knappene er borte («så nærme kanten som mulig»).
-                                .coerceAtMost(minOf(layoutWidth * (if (showLyrics) 0.5f else 0.62f), layoutHeight - transportSlot - 6f * scale * (1f - slotShown)))
+                                .coerceAtMost(minOf(layoutWidth * (if (lyricsPanel) 0.5f else 0.62f), layoutHeight - transportSlot - 6f * scale * (1f - slotShown)))
                         else (minOf(layoutWidth * 0.34f, layoutHeight - transportSlot) * (presetV?.coverF ?: 1f))
                             .coerceAtMost(minOf(layoutWidth * 0.5f, layoutHeight - transportSlot)))
                             .coerceAtLeast(120f).dp
-                        val side = (boxWidth - partyCover - 48.u) / 2
-                        val midRoom = if (underClock(side + 24.u, boxWidth - side - 24.u)) room else 0.dp
+                        // Large covers already have a 7% inset for the aura. Reclaim the extra
+                        // gutter for long titles instead of squeezing them as controls disappear.
+                        val gap = if (LocalCarScreen.current && bigCover) 24.u * slotShown else 24.u
+                        val side = (boxWidth - partyCover) / 2 - gap
+                        val midRoom = if (underClock(side + gap, boxWidth - side - gap)) room else 0.dp
                         val leftRoom = if (underClock(0.dp, side)) room else 0.dp
                         val rightRoom = if (underClock(boxWidth - side, boxWidth)) room else 0.dp
                         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).fillMaxHeight().padding(top = leftRoom), contentAlignment = Alignment.Center) {
                                 Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = false, mediaTogglesVisible = false, modeButtonsAllowed = false, compact = false, fitTitle = true)
                             }
-                            Spacer(Modifier.width(24.u))
+                            Spacer(Modifier.width(gap))
                             Column(Modifier.clearOfTop(midRoom, 24.u), horizontalAlignment = Alignment.CenterHorizontally) {
                                 // The reserved transport slot lifts the cover above the screen's center.
                                 // Nudge the cover down while keeping the buttons in their existing slot.
-                                Box(Modifier.offset(y = (32f * slotShown).u)) {
+                                val nudge = if (LocalCarScreen.current) 14.u else 32.u
+                                Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, (nudge * slotShown).roundToPx()) }) {
                                     ReactiveCover(partyCover, displayedFrame, showPalette, sceneOrigin) { center, _ ->
                                         coverCenter = center
                                     }
@@ -2220,7 +2262,7 @@ class RaveActivity : ComponentActivity() {
                                     if (transportVisible) TransportRow(::buttonInteraction)
                                 }
                             }
-                            Spacer(Modifier.width(24.u))
+                            Spacer(Modifier.width(gap))
                             // The buttons get the whole column while they show (3 s), then the lyrics come back.
                             // Anchored at the top with Tekst/Video last, so nothing moves when those come or go.
                             Box(Modifier.weight(1f).fillMaxHeight().padding(top = rightRoom), contentAlignment = Alignment.Center) {
@@ -2228,6 +2270,16 @@ class RaveActivity : ComponentActivity() {
                                 else if (lyricsShift > 0.001f)
                                     LyricsPanel(Modifier.fillMaxWidth().heightIn(max = partyCover), lyricsShift, false, mediaTogglesVisible)
                             }
+                        }
+                    } else if (carPlayer) {
+                        // Keep transport in the same column with and without lyrics.
+                        val gap = 24.u
+                        val limit = minOf(boxWidth * (if (lyricsPanel) .44f else .5f), boxWidth - gap - 276.u)
+                        val width = if (lyricsPanel) limit else minOf(limit, maxHeight - 64.u, 260.u * (coverPct / 100f))
+                        CarPlayer(width, gap, maxOf(64.u, if (underClock(0.dp, width)) room else 0.dp),
+                            if (underClock(width + gap, boxWidth)) room else 0.dp,
+                            lyricsPanel, transportVisible, mediaTogglesVisible, displayedFrame, showPalette, sceneOrigin) {
+                            coverCenter = it
                         }
                     } else if (mode == RaveMode.CINEMA) {
                         // Filmvisning: just the video. The song's name on top, no cover; the lyrics (Tekst on/off)
@@ -2238,11 +2290,11 @@ class RaveActivity : ComponentActivity() {
                                 Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = false, mediaTogglesVisible = false, modeButtonsAllowed = false, compact = true)
                             }
                             // Bottom row: ⏮ ⏯ ⏭ on the left; with Tekst off the view buttons on the right of it (never on top of each other).
-                            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth(if (showLyrics) 0.42f else 1f), verticalAlignment = Alignment.Bottom) {
+                            Row(Modifier.align(Alignment.BottomStart).fillMaxWidth(if (lyricsPanel) 0.42f else 1f), verticalAlignment = Alignment.Bottom) {
                                 if (transportVisible) TransportRow(::buttonInteraction)
                                 Spacer(Modifier.width(16.u))
                                 Box(Modifier.weight(1f), contentAlignment = Alignment.BottomEnd) {
-                                    if (!showLyrics && (mediaTogglesVisible || partyControls)) ModeButtons(mediaTogglesVisible, stackGenres = true)
+                                    if (!lyricsPanel && (mediaTogglesVisible || partyControls)) ModeButtons(mediaTogglesVisible, stackGenres = true)
                                 }
                             }
                             if (lyricsShift > 0.001f)
@@ -2263,7 +2315,7 @@ class RaveActivity : ComponentActivity() {
                         val left = presetV?.splitF ?: if (mode == RaveMode.LYRICS) 0.40f else 0.44f
                         // Decided from where the lyrics are going (not mid-slide), and eased with the slide.
                         val coverRoom by androidx.compose.animation.core.animateDpAsState(
-                            if (underClock(0.dp, if (showLyrics) boxWidth * left else boxWidth)) room else 0.dp,
+                            if (underClock(0.dp, if (lyricsPanel) boxWidth * left else boxWidth)) room else 0.dp,
                             tween(350, easing = androidx.compose.animation.core.CubicBezierEasing(.77f, 0f, .175f, 1f)), label = "coverRoom")
                         val panelRoom = if (underClock(boxWidth * left, boxWidth)) room else 0.dp
                         val baseCover = if (mode == RaveMode.LYRICS)
@@ -2278,30 +2330,37 @@ class RaveActivity : ComponentActivity() {
                         val withTransport = layoutHeight - 150f * scale - pr
                         val coverSize = (presetV?.let { v ->
                             (baseCover * v.coverF).coerceAtMost(minOf(layoutHeight - (95f + 55f * v.titleF) * scale - pr,
-                                if (showLyrics) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)
+                                if (lyricsPanel) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)
                         } ?: if (coverPct == 100) baseCover
                             else (baseCover * coverPct / 100f).coerceAtMost(minOf(layoutHeight - 95f * scale,
-                                if (showLyrics) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)).dp
+                                if (lyricsPanel) layoutWidth * left * 0.9f else layoutWidth * 0.6f)).coerceAtLeast(80f)).dp
                         val transportOnCover = presetV == null && coverPct > 100 && coverSize.value > withTransport + .5f
+                        val car = LocalCarScreen.current
+                        val column = Modifier.weight(left + (1f - left) * (1f - lyricsShift))
                         Column(
-                            Modifier.weight(left + (1f - left) * (1f - lyricsShift)).clearOfTop(coverRoom, 24.u),
+                            if (car) column.padding(top = maxOf(coverRoom, 64.u)) else column.clearOfTop(coverRoom, 24.u),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Box(Modifier.size(coverSize), contentAlignment = Alignment.BottomCenter) {
-                                ReactiveCover(coverSize, displayedFrame, showPalette, sceneOrigin) { center, _ ->
-                                    coverCenter = center
-                                }
-                                if (transportOnCover && transportVisible)
-                                    // Med Party er det synlige coveret 86 % av plassen: pillen løftes inn på bildet. Trykk på pillen
-                                    // går aldri videre til coverets Party-trykk.
-                                    Box(Modifier.wrapContentSize(unbounded = true).padding(bottom = 10.u + if (hardstyleOn) coverSize * .07f else 0.dp).clip(RoundedCornerShape(50))
-                                        .background(Color(0x99000000)).pointerInput(Unit) { detectTapGestures { buttonInteraction() } }.padding(6.u)) {
-                                        TransportRow(::buttonInteraction)
+                            // Measure title, artist and controls first. The artwork only occupies
+                            // the remaining space, including when Android enlarges the type.
+                            BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+                                val side = minOf(coverSize, maxWidth, maxHeight)
+                                Box(Modifier.size(side), contentAlignment = Alignment.BottomCenter) {
+                                    ReactiveCover(side, displayedFrame, showPalette, sceneOrigin) { center, _ ->
+                                        coverCenter = center
                                     }
+                                    if (transportOnCover && transportVisible)
+                                        // Med Party er det synlige coveret 86 % av plassen: pillen løftes inn på bildet. Trykk på pillen
+                                        // går aldri videre til coverets Party-trykk.
+                                        Box(Modifier.wrapContentSize(unbounded = true).padding(bottom = 10.u + if (hardstyleOn) side * .07f else 0.dp).clip(if (progressOn) RoundedCornerShape(22.u) else RoundedCornerShape(50))
+                                            .background(Color(0x99000000)).pointerInput(Unit) { detectTapGestures { buttonInteraction() } }.padding(6.u)) {
+                                            TransportRow(::buttonInteraction)
+                                        }
+                                }
                             }
                             Spacer(Modifier.height(12.u))
-                            Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = transportVisible && !transportOnCover, mediaTogglesVisible = false, onTransportInteraction = ::buttonInteraction, modeButtonsAllowed = false, compact = true)
+                            Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false, transportVisible = transportVisible && !transportOnCover, mediaTogglesVisible = false, onTransportInteraction = ::buttonInteraction, modeButtonsAllowed = false, compact = true, wrapTitle = car)
                         }
                         if (lyricsShift > 0.001f) {
                             Spacer(Modifier.width((24f * lyricsShift).u))
@@ -2311,7 +2370,7 @@ class RaveActivity : ComponentActivity() {
                     // Without lyrics the mode buttons sit in the top-right corner: always free,
                     // so they never cover the play buttons, even on the small Kenwood screen.
                     // (Party-scene and Filmvisning place them in their own layout.)
-                    if (raveMode != RaveMode.PARTY && raveMode != RaveMode.CINEMA && !showLyrics && (mediaTogglesVisible || partyControls)) {
+                    if (!carPlayer && raveMode != RaveMode.PARTY && raveMode != RaveMode.CINEMA && !lyricsPanel && (mediaTogglesVisible || partyControls)) {
                         Box(Modifier.align(Alignment.TopEnd).padding(top = if (underClock(boxWidth - 220.u, boxWidth)) room else 0.dp)) {
                             ModeButtons(mediaTogglesVisible, stackGenres = true)
                         }
@@ -2398,7 +2457,7 @@ class RaveActivity : ComponentActivity() {
 
             // Keep the upcoming track beside the lower player area, away from the song title and cover.
             // In every mode, not only Party (Espen 2026-12-02); Party's song list takes the place when open.
-            if (foreground && !(hardstyleOn && showSongList)) {
+            if (!carPlayer && foreground && !(hardstyleOn && showSongList) && !(LocalCarScreen.current && transportVisible)) {
                 NextSongPreview(Modifier.align(Alignment.BottomEnd)
                     .padding(end = 16.u, bottom = if (clockCorner == "br") clockReach + 8.u else 16.u))
             }
@@ -2421,13 +2480,13 @@ class RaveActivity : ComponentActivity() {
             // (The vibe slider lives in Party-innstillinger → Styrke since 2026-11-26.)
             if (announcement != null) Text(announcement!!, color=Color.White,
                 modifier=Modifier.align(Alignment.TopCenter).padding(16.u).background(Color.Black.copy(alpha=.7f)).padding(12.u))
-            if (!hasAccess) Notice("Rave trenger tilgang til hva som spilles.\nInnstillinger → Varsler → Enhetstilgang til varsler → Bilnett Rave.")
+            if (!hasAccess) Notice("Gi Rave tilgang til det som spilles.\nPå telefonen åpner du Innstillinger → Varsler → Enhetstilgang til varsler og slår på Bilnett Rave.")
             // Tilbake til app-oversikten i bilen (Rave skjuler ellers systemlinjene).
             // Vises sammen med pause/skip etter ett trykk, øverst i venstre hjørne.
             // …and the gear beside it: everything you can choose, in one sheet (Espen 2026-11-26, as in Timetracker).
             if (transportVisible) Row(Modifier.align(Alignment.TopStart).padding(16.u), horizontalArrangement = Arrangement.spacedBy(12.u)) {
                 // Only the gear (Espen 2026-11-26): out to the car's apps is gear → «Bilen» (two taps).
-                Control(Icons.Rounded.Settings, 44.u, ::buttonInteraction) { settingsPage = SettingsPage.MAIN }
+                Control(Icons.Rounded.Settings, "Innstillinger", 44.u, ::buttonInteraction) { settingsPage = SettingsPage.MAIN }
             }
             // Innstillinger: over alt annet (dark scrim; a tap outside closes it).
             settingsPage?.let { page -> SettingsSheet(page) }
@@ -2469,6 +2528,17 @@ class RaveActivity : ComponentActivity() {
                 settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 webViewClient = object : android.webkit.WebViewClient() {
+                    override fun onRenderProcessGone(view: android.webkit.WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                        // Leaving the editor releases this WebView via AndroidView.onRelease.
+                        if (presetWebView === view) {
+                            presetWebView = null
+                            settingsPage = SettingsPage.VIEW
+                            android.widget.Toast.makeText(applicationContext,
+                                "Redigeringen ble avbrutt. Åpne Mine oppsett på nytt.", android.widget.Toast.LENGTH_LONG).show()
+                        }
+                        return true
+                    }
+
                     // Only the editor's own files; anything else gets an empty answer (never the network).
                     override fun shouldInterceptRequest(view: android.webkit.WebView, request: android.webkit.WebResourceRequest) =
                         assets.shouldInterceptRequest(request.url)
@@ -2574,7 +2644,7 @@ class RaveActivity : ComponentActivity() {
     @Composable
     private fun NextSongPreview(modifier: Modifier) {
         val upcoming = nextPreview
-        val wanted = upcoming != null && playing && !upcoming.title.isNullOrBlank()
+        val wanted = foreground && upcoming != null && playing && !upcoming.title.isNullOrBlank()
         fun inLastSeconds() = songDurationMs > 0L && songDurationMs - positionMs() in 1L..8000L
         var nearEnd by remember(trackIdentity) { mutableStateOf(false) }
         var previewing by remember { mutableStateOf(false) }
@@ -2597,28 +2667,30 @@ class RaveActivity : ComponentActivity() {
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { nextCardShownAt = 0L } }   // e.g. the song list took its place
         androidx.compose.animation.AnimatedVisibility(visible, modifier,
             enter = fadeIn(tween(400, easing = SWAP_EASE)), exit = fadeOut(tween(300, easing = SWAP_EASE))) {
-            shown[0]?.let { NextSongCard(it, leaving = !counting) }
+            shown[0]?.let { song ->
+                BoxWithConstraints { NextSongCard(song, leaving = !counting, maxWidth) }
+            }
         }
     }
 
     /** Large upcoming-song card for the Android screen, with the picture on the left. */
     @Composable
-    private fun NextSongCard(next: android.media.MediaDescription, leaving: Boolean) {
+    private fun NextSongCard(next: android.media.MediaDescription, leaving: Boolean, availableWidth: Dp) {
         // Fetched as soon as the song was next in the queue (asked again here if that was missed).
         LaunchedEffect(coverKey(next)) { fetchNextCover(next) }
         val cover = next.iconBitmap ?: nextCovers[coverKey(next)]
         SideEffect { if (!leaving) { announced = next; nextCardBitmap = cover } }
         // A small countdown to the next song (Espen 2026-12-02): seconds left, and a thin line that fills up.
-        val leftMs by produceState(songDurationMs - positionMs(), trackIdentity) {
-            while (true) { value = songDurationMs - positionMs(); kotlinx.coroutines.delay(100) }
+        val leftMs by produceState(songDurationMs - positionMs(), trackIdentity, leaving) {
+            while (!leaving) { value = songDurationMs - positionMs(); delay(100) }
         }
         // One unit for the whole card (dp per card unit): on a narrow or short screen the whole card shrinks as one
         // picture, so its shape is the same at every scale (Espen 2026-12-07).
         val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-        val onCar = onCarScreen()
-        LaunchedEffect(onCar) { android.util.Log.d("Rave", "NESTE-kort: bil=$onCar skjerm=${display?.displayId} ${cfg.screenWidthDp}x${cfg.screenHeightDp}dp") }
+        val onCar = LocalCarScreen.current
         val k = nextCardUnit(LocalRaveScale.current, cfg.screenWidthDp.toFloat(), cfg.screenHeightDp.toFloat(),
             if (onCar) NEXT_CARD_SIZE_CAR * nextCardSizeCar else NEXT_CARD_SIZE_PHONE * nextCardSizePhone)
+            .coerceAtMost(availableWidth.value / NEXT_CARD_W)
         fun c(n: Float): Dp = (n * k).dp
         val cardShape = RoundedCornerShape(c(9f))
         val pictureShape = RoundedCornerShape(c(5f))
@@ -2738,6 +2810,53 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
+    /** Standard landscape: reserve the controls first, including with large system fonts. */
+    @Composable
+    private fun CarPlayer(
+        width: Dp, gap: Dp, coverTop: Dp, panelTop: Dp,
+        withLyrics: Boolean, transport: Boolean, media: Boolean,
+        frame: HardstyleFrame, palette: List<Color>, origin: Offset, onCenter: (Offset) -> Unit
+    ) {
+        @Composable fun details(compact: Boolean) {
+            Info(Modifier.fillMaxWidth(), Alignment.CenterHorizontally, includeLyrics = false,
+                transportVisible = false, mediaTogglesVisible = false, modeButtonsAllowed = false,
+                compact = compact, wrapTitle = compact, fitTitle = !compact, carStandard = true)
+        }
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.width(width).fillMaxHeight().padding(top = coverTop),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                BoxWithConstraints(Modifier.weight(1f, fill = false), contentAlignment = Alignment.BottomCenter) {
+                    val side = minOf(maxWidth, maxHeight, 260.u * (coverPct / 100f))
+                    ReactiveCover(side, frame, palette, origin) { center, _ -> onCenter(center) }
+                    if (media || partyControls) {
+                        Box(Modifier.width(width).clip(RoundedCornerShape(18.u)).background(Color(0xCC050505))
+                            .heightIn(max = maxHeight).verticalScroll(rememberScrollState()).padding(8.u),
+                            contentAlignment = Alignment.Center) { ModeButtons(media) }
+                    }
+                }
+                if (withLyrics) {
+                    Spacer(Modifier.height(10.u))
+                    details(true)
+                }
+            }
+            Spacer(Modifier.width(gap))
+            Column(Modifier.weight(1f).fillMaxHeight().padding(top = panelTop),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Box(Modifier.weight(1f, fill = withLyrics), contentAlignment = Alignment.Center) {
+                    if (withLyrics) LyricsPanel(Modifier.fillMaxSize(), 1f, false, false)
+                    else details(false)
+                }
+                if (transport) {
+                    Spacer(Modifier.height(if (withLyrics) 8.u else 16.u))
+                    TransportRow(::buttonInteraction)
+                } else if (foreground && !(hardstyleOn && showSongList)) {
+                    // Share the controls' slot so even a large preview cannot cover a lyric or title.
+                    NextSongPreview(Modifier.padding(top = 8.u))
+                }
+            }
+        }
+    }
+
     /** The lyrics panel of the car layouts (frosted glass unless «Åpen, uten boks»), with the view buttons under it. */
     @Composable
     private fun LyricsPanel(modifier: Modifier, alpha: Float, withButtons: Boolean, mediaTogglesVisible: Boolean) {
@@ -2765,68 +2884,15 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * Tidslinjen i telefonens Spotify-oppsett: spilt del hvit, resten svak, en prikk der sangen er. Trykk eller dra for å hoppe
-     * (Spotify får seekTo). Etter et hopp vises målet en liten stund, til Spotify har meldt den nye posisjonen.
-     */
     @Composable
     private fun SongProgress(onInteraction: () -> Unit, enabled: Boolean = true, compact: Boolean = false) {
-        val song = trackChangedAt   // ny sang → ny lengde (songDurationMs er ikke Compose-tilstand)
-        val pos by androidx.compose.runtime.produceState(positionMs(), song) { while (true) { value = positionMs(); delay(250) } }
-        val dur = songDurationMs
-        var drag by remember { mutableStateOf<Float?>(null) }
-        var held by remember(song) { mutableStateOf<Pair<Float, Long>?>(null) }
-        // Etter et hopp: målet vises til Spotify melder en posisjon nær det (eller i høyst 3 s).
-        val heldNow = held?.takeIf { (f, at) -> SystemClock.uptimeMillis() - at < 3000L && dur > 0 && kotlin.math.abs(pos - f * dur) > 1000f }?.first
-        val frac = drag ?: heldNow ?: if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
-        fun seek(f: Float) {
-            onInteraction()
-            val d = songDurationMs
-            if (d <= 0) return
-            held = f to SystemClock.uptimeMillis()
-            controller?.transportControls?.seekTo((f * d).toLong())
-        }
-        fun clock(ms: Long): String { val s = (ms / 1000).coerceAtLeast(0); return "%d:%02d".format(s / 60, s % 60) }
-        val line = (if (compact) 3 else 4).u; val dot = (if (compact) 5 else 6).u; val dotDrag = (if (compact) 7 else 8).u
-        val touch = if (enabled) Modifier
-            .pointerInput(song) { detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) } }
-            .pointerInput(song) {
-                detectHorizontalDragGestures(
-                    onDragStart = { onInteraction(); drag = (it.x / size.width).coerceIn(0f, 1f) },
-                    onDragEnd = { drag?.let { seek(it) }; drag = null },
-                    onDragCancel = { drag = null }
-                ) { change, _ -> onInteraction(); drag = (change.position.x / size.width).coerceIn(0f, 1f) }
-            } else Modifier
-        @Composable fun time(text: String) = Text(text, fontSize = (if (compact) 11 else 12).us, color = Color(0xB3F5F2EC), fontFamily = BodyFont, maxLines = 1)
-        // Bilen og liggende: én linje (tid · linje · lengde) rett under ⏮ ⏯ ⏭.
-        if (compact) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                time(clock((frac * dur).toLong()))
-                Spacer(Modifier.width(8.u))
-                androidx.compose.foundation.Canvas(Modifier.weight(1f).height(20.u).then(touch)) {
-                    val r = dotDrag.toPx(); val y = size.height / 2; val h = line.toPx(); val x = r + (size.width - 2 * r) * frac
-                    drawLine(Color(0x40F5F2EC), Offset(r, y), Offset(size.width - r, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                    drawLine(Color(0xFFF5F2EC), Offset(r, y), Offset(x, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                    drawCircle(Color(0xFFF5F2EC), (if (drag != null) dotDrag else dot).toPx(), Offset(x, y))
-                }
-                Spacer(Modifier.width(8.u))
-                time(if (dur > 0) clock(dur) else "0:00")
-            }
-            return
-        }
-        Column(Modifier.fillMaxWidth()) {
-            androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(32.u).then(touch)) {
-                // Linja starter og slutter en prikk inn, så prikken aldri klippes i endene.
-                val r = dotDrag.toPx(); val y = size.height / 2; val h = line.toPx(); val x = r + (size.width - 2 * r) * frac
-                drawLine(Color(0x40F5F2EC), Offset(r, y), Offset(size.width - r, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                drawLine(Color(0xFFF5F2EC), Offset(r, y), Offset(x, y), h, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-                drawCircle(Color(0xFFF5F2EC), (if (drag != null) dotDrag else dot).toPx(), Offset(x, y))
-            }
-            Row(Modifier.fillMaxWidth()) {
-                time(clock((frac * dur).toLong()))
-                Spacer(Modifier.weight(1f))
-                time(if (dur > 0) clock(dur) else "")
-            }
+        androidx.compose.runtime.key(trackIdentity, songDurationMs) {
+            PlaybackProgress(
+                duration = songDurationMs, ticking = foreground && playing && enabled,
+                pausedPosition = if (playing) null else pausedPosition,
+                positionMs = ::positionMs, enabled = enabled, compact = compact, font = BodyFont,
+                onInteraction = onInteraction, onSeek = { controller?.transportControls?.seekTo(it) }
+            )
         }
     }
 
@@ -2835,8 +2901,8 @@ class RaveActivity : ComponentActivity() {
     private fun PhoneTransport(onInteraction: () -> Unit, enabled: Boolean = true) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.SkipPrevious, "Forrige", tint = Color(0xFFF5F2EC), modifier = Modifier.size(56.u).clip(RoundedCornerShape(50))
-                .then(if (enabled) Modifier.clickable { onInteraction(); controller?.transportControls?.skipToPrevious() } else Modifier).padding(8.u))
-            Box(Modifier.size(68.u).clip(RoundedCornerShape(50)).background(Color(0xFFF5F2EC)).then(if (enabled) Modifier.clickable {
+                .then(if (enabled) Modifier.clickable(role = Role.Button) { onInteraction(); controller?.transportControls?.skipToPrevious() } else Modifier).padding(8.u))
+            Box(Modifier.size(68.u).clip(RoundedCornerShape(50)).background(Color(0xFFF5F2EC)).then(if (enabled) Modifier.clickable(role = Role.Button) {
                 onInteraction()
                 val tc = controller?.transportControls
                 if (playing) tc?.pause() else tc?.play()
@@ -2845,7 +2911,7 @@ class RaveActivity : ComponentActivity() {
                     tint = Color(0xFF0B0B0F), modifier = Modifier.size(38.u))
             }
             Icon(Icons.Rounded.SkipNext, "Neste", tint = Color(0xFFF5F2EC), modifier = Modifier.size(56.u).clip(RoundedCornerShape(50))
-                .then(if (enabled) Modifier.clickable { onInteraction(); controller?.transportControls?.skipToNext() } else Modifier).padding(8.u))
+                .then(if (enabled) Modifier.clickable(role = Role.Button) { onInteraction(); controller?.transportControls?.skipToNext() } else Modifier).padding(8.u))
         }
     }
 
@@ -2874,14 +2940,14 @@ class RaveActivity : ComponentActivity() {
     @Composable
     private fun TransportButtons(onInteraction: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Control(Icons.Rounded.SkipPrevious, 44.u, onInteraction) { controller?.transportControls?.skipToPrevious() }
+            Control(Icons.Rounded.SkipPrevious, "Forrige", 44.u, onInteraction) { controller?.transportControls?.skipToPrevious() }
             Spacer(Modifier.width(28.u))
-            Control(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 60.u, onInteraction) {
+            Control(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Spill", 60.u, onInteraction) {
                 val tc = controller?.transportControls
                 if (playing) tc?.pause() else tc?.play()
             }
             Spacer(Modifier.width(28.u))
-            Control(Icons.Rounded.SkipNext, 44.u, onInteraction) { controller?.transportControls?.skipToNext() }
+            Control(Icons.Rounded.SkipNext, "Neste", 44.u, onInteraction) { controller?.transportControls?.skipToNext() }
         }
     }
 
@@ -2955,8 +3021,10 @@ class RaveActivity : ComponentActivity() {
         modeButtonsAllowed: Boolean = true,
         /** Smaller title/artist, as in the lyrics layout. The car layout always uses this. */
         compact: Boolean = showLyrics,
-        /** One line that shrinks (36 → 18) until the whole title fits, never split inside a word (Party-scene's narrow column). */
-        fitTitle: Boolean = false
+        /** Fit the title to the side column, wrapping long titles in the car. */
+        fitTitle: Boolean = false,
+        wrapTitle: Boolean = false,
+        carStandard: Boolean = false
     ) {
         val ta = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
         val narrow = align == Alignment.CenterHorizontally
@@ -2991,21 +3059,24 @@ class RaveActivity : ComponentActivity() {
                 PresetClock(Modifier, (if (compact) .8f else 1f) * clockCarF(), Color(0xB3F5F2EC))
                 Spacer(Modifier.height(if (compact) 4.u else 6.u))
             }
+            val car = LocalCarScreen.current
             if (fitTitle) androidx.compose.foundation.text.BasicText(
                 shownInfo.first, modifier = Modifier.introIn(0),
                 style = androidx.compose.ui.text.TextStyle(color = Color(0xFFF5F2EC), fontFamily = FontFamily.Default,
                     fontWeight = FontWeight.SemiBold, textAlign = ta),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.us, maxFontSize = 36.us)
+                maxLines = if (carStandard) 3 else if (car) 4 else 1, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.us, maxFontSize = if (carStandard) 36.us else if (car) 26.us else 36.us)
             ) else Text(
                 shownInfo.first, modifier = Modifier.introIn(0), textAlign = ta, fontFamily = FontFamily.Default,
                 color = Color(0xFFF5F2EC), fontSize = if (compact) 20.us else 36.us, fontWeight = FontWeight.SemiBold,
-                maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis, lineHeight = if (compact) 24.us else 40.us
+                maxLines = if (compact && !wrapTitle) 1 else 2, overflow = TextOverflow.Ellipsis, lineHeight = if (compact) 24.us else 40.us
             )
             Spacer(Modifier.height(8.u))
             Text(
-                shownInfo.second, modifier = Modifier.introIn(120), textAlign = ta, fontFamily = BodyFont,
-                color = Color(0xB3F5F2EC), fontSize = if (compact) 15.us else 20.us, maxLines = 1, overflow = TextOverflow.Ellipsis
+                shownInfo.second, modifier = Modifier.introIn(120), textAlign = ta,
+                fontFamily = if (car) FontFamily.Default else BodyFont,
+                color = if (car) Color(0xDDF5F2EC) else Color(0xB3F5F2EC),
+                fontSize = if (compact) (if (car) 17.us else 15.us) else 20.us, maxLines = if (car && fitTitle && !carStandard) 2 else 1, overflow = TextOverflow.Ellipsis
             )
             }
             if (showLyrics && includeLyrics) {
@@ -3037,7 +3108,7 @@ class RaveActivity : ComponentActivity() {
         fun media() {
             LyricsButton()
             if (showLyrics && lyrics.isNotEmpty()) LyricsSyncButtons()
-            if (videoId != null) VideoButton()
+            if (title.isNotBlank()) VideoButton()
             if (videoOn && videoClips.size > 1) NextVideoButton()
         }
         Column(horizontalAlignment = if (stackGenres) Alignment.End else Alignment.Start) {
@@ -3128,7 +3199,7 @@ class RaveActivity : ComponentActivity() {
     private fun SettingsSheet(page: SettingsPage) {
         androidx.activity.compose.BackHandler { settingsPage = page.parent }
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .6f))
+            Modifier.fillMaxSize().background(if (LocalCarScreen.current) Color.Black else Color.Black.copy(alpha = .6f))
                 .pointerInput(Unit) { detectTapGestures { settingsPage = null } },
             contentAlignment = Alignment.Center
         ) {
@@ -3140,14 +3211,14 @@ class RaveActivity : ComponentActivity() {
                 // Header: ‹ back (subpages) | title | Ferdig
                 Row(Modifier.fillMaxWidth().height(60.u).padding(horizontal = 8.u), verticalAlignment = Alignment.CenterVertically) {
                     if (page != SettingsPage.MAIN) Box(
-                        Modifier.size(44.u).clip(RoundedCornerShape(50)).clickable { if (settingsReady()) settingsPage = page.parent },
+                        Modifier.size(52.u).clip(RoundedCornerShape(50)).clickable(role = Role.Button) { if (settingsReady()) settingsPage = page.parent },
                         contentAlignment = Alignment.Center
                     ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Tilbake", tint = ST_TEXT, modifier = Modifier.size(24.u)) }
                     else Spacer(Modifier.width(12.u))
                     Text(page.title, fontSize = 20.us, fontWeight = FontWeight.SemiBold, color = ST_TEXT, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.u))
                     Box(
-                        Modifier.height(44.u).clip(RoundedCornerShape(50)).clickable { if (settingsReady()) settingsPage = null }.padding(horizontal = 16.u),
+                        Modifier.height(48.u).clip(RoundedCornerShape(50)).background(ST_CARD).clickable(role = Role.Button) { if (settingsReady()) settingsPage = null }.padding(horizontal = 16.u),
                         contentAlignment = Alignment.Center
                     ) { Text("Ferdig", fontSize = 16.us, fontWeight = FontWeight.SemiBold, color = ST_ACCENT) }
                 }
@@ -3210,7 +3281,7 @@ class RaveActivity : ComponentActivity() {
             SettingsDivider()
             ToggleRow("Tidslinje", progressOn, Icons.Rounded.LinearScale) { progressOn = !progressOn; saveLyricsPrefs() }
             SettingsDivider()
-            val car = onCarScreen()
+            val car = LocalCarScreen.current
             StepperRow(if (car) "NESTE-kort i bilen" else "NESTE-kort på telefonen",
                 "${kotlin.math.round((if (car) nextCardSizeCar else nextCardSizePhone) * 100f).toInt()} %",
                 onMinus = { stepNextCardSize(-1) }, onPlus = { stepNextCardSize(1) })
@@ -3310,23 +3381,27 @@ class RaveActivity : ComponentActivity() {
     private class Tile(val icon: androidx.compose.ui.graphics.vector.ImageVector, val label: String,
                        val selected: Boolean = false, val onClick: () -> Unit)
 
-    /** Big icon tiles, two per row: one glance and one tap in the car. */
+    /** A single row on wide car displays leaves room for the most common settings below. */
     @Composable
     private fun TileGrid(tiles: List<Tile>) {
+        val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+        val carRow = LocalCarScreen.current && wideScreen(cfg) &&
+            cfg.screenWidthDp * .92f >= 550.u.value * androidx.compose.ui.platform.LocalDensity.current.fontScale
         Column(verticalArrangement = Arrangement.spacedBy(12.u)) {
-            tiles.chunked(2).forEach { row ->
+            tiles.chunked(if (carRow) 4 else 2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.u)) {
                     row.forEach { t ->
                         Column(
-                            Modifier.weight(1f).height(128.u).clip(RoundedCornerShape(20.u))
+                            Modifier.weight(1f).height(if (carRow) 104.u else 128.u).clip(RoundedCornerShape(20.u))
                                 .background(if (t.selected) ST_TEXT else ST_CARD)
-                                .clickable { if (settingsReady()) t.onClick() }.padding(16.u),
+                                .clickable(role = Role.Button) { if (settingsReady()) t.onClick() }.padding(if (carRow) 6.u else 16.u),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                         ) {
                             val ink = if (t.selected) ST_ON else ST_TEXT
-                            Icon(t.icon, null, tint = ink, modifier = Modifier.size(44.u))
+                            Icon(t.icon, null, tint = ink, modifier = Modifier.size(if (carRow) 38.u else 44.u))
                             Spacer(Modifier.height(12.u))
-                            Text(t.label, fontSize = 18.us, fontWeight = FontWeight.SemiBold, color = ink, maxLines = 1, softWrap = false)
+                            Text(t.label, fontSize = 18.us, fontWeight = FontWeight.SemiBold,
+                                color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -3861,10 +3936,12 @@ class RaveActivity : ComponentActivity() {
     @Composable
     private fun LyricsViewContent(align: Alignment.Horizontal, fill: Boolean) {
         val ta = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
-        val dim = Color(0x66F5F2EC)
+        val car = LocalCarScreen.current
+        val dim = if (car) Color(0xCCF5F2EC) else Color(0x66F5F2EC)
+        val statusFont = if (car) FontFamily.Default else BodyFont
         Column(horizontalAlignment = align) {
             when {
-                lyricsState == "loading" -> Text("Henter tekst …", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = BodyFont)
+                lyricsState == "loading" -> Text("Henter tekst …", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = statusFont)
                 lyrics.isNotEmpty() -> {
                     // Song time as heard: + Tekst-synk shows the words later (car speakers lag behind).
                     val now = pos - lyricsOffsetMs - autoLyricsOffsetMs
@@ -3885,33 +3962,37 @@ class RaveActivity : ComponentActivity() {
                     StyledLyrics(lyricsStyle, lyrics, idx, now, align, accent, lyricsPulse, if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(260.u),
                         pause = pause, intro = intro, upcoming = upcoming?.takeIf { it != "♪" })
                 }
-                plainLyrics != null -> Text(
-                    plainLyrics.orEmpty(), color = Color(0xCCF5F2EC), fontSize = 20.us, fontFamily = FontFamily.Default, lineHeight = 28.us, textAlign = ta,
-                    modifier = Modifier.heightIn(max = 220.u).verticalScroll(rememberScrollState())
-                )
+                plainLyrics != null -> androidx.compose.runtime.key(lyricsKey) {
+                    Text(
+                        plainLyrics.orEmpty(), color = Color(0xCCF5F2EC), fontSize = 20.us,
+                        fontFamily = FontFamily.Default, lineHeight = 28.us, textAlign = ta,
+                        modifier = (if (fill) Modifier.fillMaxSize() else Modifier.heightIn(max = 220.u))
+                            .verticalScroll(rememberScrollState())
+                    )
+                }
                 lyricsState == "none" -> {
                     // Shown briefly, then fades away so it does not hang on screen for the whole song.
                     val key = lyricsKey
                     LaunchedEffect(key) { delay(3_000); noLyricsHiddenFor = key }
                     val a by animateFloatAsState(if (noLyricsHiddenFor == key) 0f else 1f, tween(600), label = "noLyrics")
-                    Text("Fant ingen tekst til denne sangen", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = BodyFont,
+                    Text("Fant ingen tekst til denne sangen", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = statusFont,
                         modifier = Modifier.graphicsLayer { alpha = a })
                 }
-                else -> Text("Spill av en sang for å se teksten", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = BodyFont)
+                else -> Text("Spill av en sang for å se teksten", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = statusFont)
             }
         }
     }
 
     @Composable
-    private fun Control(icon: ImageVector, size: Dp, onInteraction: () -> Unit = {}, onClick: () -> Unit) {
+    private fun Control(icon: ImageVector, label: String, size: Dp, onInteraction: () -> Unit = {}, onClick: () -> Unit) {
         Box(
-            Modifier.size(size + 20.u).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable {
+            Modifier.size((size + 20.u).coerceAtLeast(48.dp)).clip(RoundedCornerShape(50)).background(Color(0x22FFFFFF)).clickable(role = Role.Button) {
                 onInteraction()
                 onClick()
             },
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = Color(0xFFF5F2EC), modifier = Modifier.size(size))
+            Icon(icon, label, tint = Color(0xFFF5F2EC), modifier = Modifier.size(size))
         }
     }
 
@@ -3921,7 +4002,7 @@ class RaveActivity : ComponentActivity() {
             Modifier.fillMaxSize().background(if (solid) Color(0xFF050505) else Color(0xCC050505)),
             contentAlignment = Alignment.Center
         ) {
-            Text(text, color = Color(0xFFF5F2EC), fontSize = 24.us, fontFamily = BodyFont, lineHeight = 32.us, modifier = Modifier.padding(40.u))
+            Text(text, color = Color(0xFFF5F2EC), fontSize = 24.us, fontFamily = BodyFont, lineHeight = 32.us, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(24.u))
         }
     }
 
@@ -3952,45 +4033,14 @@ class RaveActivity : ComponentActivity() {
         private val SOFT_OUT = androidx.compose.animation.core.CubicBezierEasing(.22f, 1f, .36f, 1f)
         private const val SPOTIFY = "com.spotify.music"
         private val BodyFont = FontFamily(Font(R.font.grenze_gotisch))
-        private val DEFAULT_COLORS = listOf(Color(0xFF6B4F3A), Color(0xFF2E4A5C), Color(0xFF4A3550))
-
-        fun extractColors(src: Bitmap?): List<Color> {
-            if (src == null) return DEFAULT_COLORS
-            return try {
-                val soft = if (src.config == Bitmap.Config.HARDWARE) src.copy(Bitmap.Config.ARGB_8888, false) else src
-                val s = Bitmap.createScaledBitmap(soft, 24, 24, true)
-                val hsv = FloatArray(3)
-                val candidates = mutableListOf<Pair<Float, FloatArray>>()
-                for (x in 0 until s.width) for (y in 0 until s.height) {
-                    android.graphics.Color.colorToHSV(s.getPixel(x, y), hsv)
-                    candidates.add((hsv[1] * hsv[2]) to hsv.copyOf())
-                }
-                candidates.sortByDescending { it.first }
-                val picked = mutableListOf<FloatArray>()
-                for ((_, c) in candidates) {
-                    if (picked.none { hueDistance(it[0], c[0]) < 35f }) picked.add(c)
-                    if (picked.size == 3) break
-                }
-                while (picked.size < 3) picked.add(picked.firstOrNull()?.copyOf() ?: floatArrayOf(30f, 0.4f, 0.5f))
-                picked.map { c ->
-                    val v = floatArrayOf(c[0], c[1].coerceIn(0.35f, 0.85f), c[2].coerceIn(0.45f, 0.8f))
-                    Color(android.graphics.Color.HSVToColor(v))
-                }
-            } catch (_: Exception) {
-                DEFAULT_COLORS
-            }
-        }
-
-        private fun hueDistance(a: Float, b: Float): Float {
-            val d = abs(a - b) % 360f
-            return if (d > 180f) 360f - d else d
-        }
+        fun extractColors(src: Bitmap?) = coverPalette(src)
     }
 }
 
 /** One scale factor for the whole Rave screen: 1.0 on a phone in landscape, larger on big
  * car screens, smaller on small ones, so proportions and positions stay the same everywhere. */
 internal val LocalRaveScale = androidx.compose.runtime.staticCompositionLocalOf { 1f }
+internal val LocalCarScreen = androidx.compose.runtime.staticCompositionLocalOf { false }
 /** The active «Mine oppsett» variant for this side of the screen (null = normal layout). */
 internal val LocalPresetVariant = androidx.compose.runtime.staticCompositionLocalOf<PresetVariant?> { null }
 

@@ -247,32 +247,27 @@ class TabManager(
         callbacks.showMenuButtonTemporarily()
     }
 
-    fun updateTabUrl(tabId: Long, url: String) {
-        val index = browserTabs.indexOfFirst { it.id == tabId }
-        if (index >= 0) {
-            browserTabs[index] = browserTabs[index].copy(currentUrl = url)
-            persistTabSession()
-        }
-    }
+    fun updateTabUrl(tabId: Long, url: String) = updateTab(tabId, url = url)
 
-    fun updateTabTitle(tabId: Long, title: String) {
-        val index = browserTabs.indexOfFirst { it.id == tabId }
-        if (index >= 0) {
-            browserTabs[index] = browserTabs[index].copy(currentTitle = title)
-            persistTabSession()
-        }
-    }
+    fun updateTabTitle(tabId: Long, title: String) = updateTab(tabId, title = title)
 
-    fun updateTabUrlAndTitle(tabId: Long, url: String, title: String) {
+    fun updateTabUrlAndTitle(tabId: Long, url: String, title: String) = updateTab(tabId, url, title)
+
+    // WebView can report the same metadata several times during a single navigation.
+    private fun updateTab(tabId: Long, url: String? = null, title: String? = null) {
         val index = browserTabs.indexOfFirst { it.id == tabId }
-        if (index >= 0) {
-            browserTabs[index] = browserTabs[index].copy(currentUrl = url, currentTitle = title)
-            persistTabSession()
-        }
+        if (index < 0) return
+        val tab = browserTabs[index]
+        val nextUrl = url ?: tab.currentUrl
+        val nextTitle = title ?: tab.currentTitle
+        if (tab.currentUrl == nextUrl && tab.currentTitle == nextTitle) return
+        browserTabs[index] = tab.copy(currentUrl = nextUrl, currentTitle = nextTitle)
+        persistTabSession()
     }
 
     fun resetActiveTabSession(newUrl: String): BrowserTab? =
         TabSessionResetter.resetActiveTab(activity, binding, browserTabs, activeTabId, callbacks, newUrl)
+            ?.also { persistTabSession() }
 
     fun destroy() {
         browserTabs.forEach { tab ->

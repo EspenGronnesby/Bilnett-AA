@@ -19,6 +19,7 @@ export function stepStyle(current: LyricsStyle, dir: number): LyricsStyle {
 const labelOf = (s: LyricsStyle) => LYRICS_STYLES.find(x => x.id === s)?.label ?? ''
 
 interface PanelProps {
+  playing: boolean
   lyrics: Lyrics
   positionMs: () => number
   offsetMs: number
@@ -30,7 +31,7 @@ interface PanelProps {
   /** Extra content under the lyrics (the mode buttons in landscape). */
 }
 
-export function LyricsPanel({ lyrics, positionMs, offsetMs, settings, update, accent, pulse, align }: PanelProps) {
+export function LyricsPanel({ playing, lyrics, positionMs, offsetMs, settings, update, accent, pulse, align }: PanelProps) {
   const [toast, setToast] = useState<string | null>(null)
   // The buttons under the lyrics show while the mouse is over the panel.
   const [awake, zone] = useZone()
@@ -98,7 +99,7 @@ export function LyricsPanel({ lyrics, positionMs, offsetMs, settings, update, ac
       }}
     >
       <div className="lyrics-body" style={dragX ? { transform: `translateX(${dragX * 0.6}px)`, opacity: 1 - Math.min(Math.abs(dragX) / 500, 0.6) } : undefined}>
-        <LyricsView lyrics={lyrics} positionMs={positionMs} offsetMs={offsetMs} style={settings.lyricsStyle}
+        <LyricsView playing={playing} lyrics={lyrics} positionMs={positionMs} offsetMs={offsetMs} style={settings.lyricsStyle}
           accent={accent} pulse={pulse} align={align} />
       </div>
       {toast && <div className="ly-toast">{toast}</div>}
@@ -146,7 +147,7 @@ export function ModeButtons({ settings, update, deviceType, hasLyrics, children 
   )
   return (
     <div className="mode-buttons">
-      <button className={settings.showLyrics ? 'chip on' : 'chip'} onClick={() => update({ showLyrics: !settings.showLyrics })}>Tekst</button>
+      <button className={settings.showLyrics ? 'chip on' : 'chip'} aria-pressed={settings.showLyrics} onClick={() => update({ showLyrics: !settings.showLyrics })}>Tekst</button>
       {settings.showLyrics && hasLyrics && (
         <div className="chip sync" title="Tekst-synk: + viser ordene senere. Hold inne for å gå raskt, trykk på tallet for 0.">
           {stepButton(-1, 'Tekst tidligere', '−')}

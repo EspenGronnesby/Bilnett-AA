@@ -23,7 +23,7 @@ export interface Videos {
 
 /** [watching] = the video is on screen and the music plays (only then does watch time count). */
 export function useVideos(track: Track | null, watching: boolean, videoOn: boolean): Videos {
-  const key = track && track.kind === 'track' ? `${track.artist}|${track.title}|${track.album}` : ''
+  const key = videoOn && track && track.kind === 'track' ? `${track.artist}|${track.title}|${track.album}` : ''
   const [clips, setClips] = useState<VideoClip[]>([])
   const [index, setIndex] = useState(0)
   const [shown, setShown] = useState(false)
@@ -65,7 +65,8 @@ export function useVideos(track: Track | null, watching: boolean, videoOn: boole
       lookupDone.current.add(key)
       return
     }
-    const active = () => keyRef.current === key
+    let cancelled = false
+    const active = () => !cancelled && keyRef.current === key
     findAll(track.title, track.artist, track.album, active, list => {
       if (active()) setClips(favouriteFirst(key, list).filter(usable))
     }).then(all => {
@@ -74,6 +75,7 @@ export function useVideos(track: Track | null, watching: boolean, videoOn: boole
       lookupDone.current.add(key)
       if (all.filter(usable).length === 0) fetchReserve(key, track.title, track.artist)
     }).catch(() => {})
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 

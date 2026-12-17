@@ -1,6 +1,11 @@
 package com.kododake.aabrowser.rave
 
 import android.util.Log
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -30,31 +35,33 @@ internal object LyricsSource {
     private const val TAG = "Rave"
 
     /** [durMs] = song length from Spotify; [bpm] = beat tempo (0 = unknown). Runs on a background thread. */
-    fun load(title: String, artist: String, album: String, durMs: Long, bpm: () -> Float): LyricsResult? {
+    suspend fun load(title: String, artist: String, durMs: Long, bpm: suspend () -> Float): LyricsResult? = withContext(Dispatchers.Default) {
         val clean = cleanTitle(title)
         val firstArtist = artist.split(",", "&", " feat").first().trim()
-        // Both sources at the same time; NetEase gets at most ~9 s so it can never hold the lyrics back for long.
-        var ne: List<LyricLine>? = null
-        val neThread = Thread {
-            ne = try { netease(clean, firstArtist, durMs) } catch (e: Exception) { Log.d(TAG, "netease feilet: $e"); null }
-        }.apply { start() }
-        val lrc = try { queryLrclib(clean, firstArtist, durMs / 1000L) } catch (e: Exception) { Log.d(TAG, "lrclib feilet: $e"); null }
-        neThread.join(9_000L)
-        val words = ne
+        val ne = async {
+            runInterruptible(Dispatchers.IO) {
+                try { netease(clean, firstArtist, durMs) } catch (e: Exception) { Log.d(TAG, "netease feilet: $e"); null }
+            }
+        }
+        val lrc = runInterruptible(Dispatchers.IO) {
+            try { queryLrclib(clean, firstArtist, durMs / 1000L) } catch (e: Exception) { Log.d(TAG, "lrclib feilet: $e"); null }
+        }
+        val words = withTimeoutOrNull(9_000L) { ne.await() }
+        ne.cancel()
         if (words != null && sameVersion(words, lrc?.first.orEmpty())) {
             Log.d(TAG, "tekst: netease ord-synk (${words.size} linjer)")
-            return LyricsResult(words, lrc?.second, LyricsTiming.WORDS)
+            return@withContext LyricsResult(words, lrc?.second, LyricsTiming.WORDS)
         }
 
-        val (synced, plain) = lrc ?: return null
-        if (synced.isEmpty()) return LyricsResult(emptyList(), plain, null)
+        val (synced, plain) = lrc ?: return@withContext null
+        if (synced.isEmpty()) return@withContext LyricsResult(emptyList(), plain, null)
         if (synced.any { it.words != null }) {
             Log.d(TAG, "tekst: lrclib ord-synk")
-            return LyricsResult(fromEnhanced(synced, durMs), plain, LyricsTiming.ENHANCED)
+            return@withContext LyricsResult(fromEnhanced(synced, durMs), plain, LyricsTiming.ENHANCED)
         }
         val b = bpm()
         Log.d(TAG, "tekst: lrclib linjer, ord gjettes (bpm=$b)")
-        return LyricsResult(estimate(synced, durMs, b), plain, LyricsTiming.GUESSED)
+        LyricsResult(estimate(synced, durMs, b), plain, LyricsTiming.GUESSED)
     }
 
     /** Removes "(feat. …)", "- Remastered" and the like, which often make the search miss. */
@@ -362,6 +369,7 @@ internal object LyricsSource {
 
     private fun httpGet(url: String, headers: Map<String, String> = emptyMap(), tries: Int = 4, timeoutMs: Int = 7000): String? {
         repeat(tries) { attempt ->
+            if (Thread.currentThread().isInterrupted) return null
             val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
             c.connectTimeout = timeoutMs
             c.readTimeout = timeoutMs
@@ -370,7 +378,7 @@ internal object LyricsSource {
             try {
                 val code = c.responseCode
                 if (code == 200) return c.inputStream.bufferedReader().readText()
-                if (code == 404) return null
+                if (code == 404 || code == 429) return null
                 Log.d(TAG, "http $code, forsøk ${attempt + 1}: ${url.substringBefore('?')}")
             } catch (e: Exception) {
                 Log.d(TAG, "http feil: $e")

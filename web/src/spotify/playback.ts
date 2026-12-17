@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { startPolling } from './polling'
 import { accessToken } from './auth'
 
 // What Spotify plays right now, on any device (the web player on the PC or the app on the phone).
@@ -57,7 +58,9 @@ export function usePlayback(enabled = true): Playback {
   const [track, setTrack] = useState<Track | null>(null)
   const [device, setDevice] = useState<Device | null>(null)
   const anchor = useRef<Anchor>({ pos: 0, at: performance.now(), playing: false })
-  const trackId = useRef<string | null>(null)
+  const currentTrack = useRef<Track | null>(null)
+  // Paused lyrics/progress have no clock. Notify them when a remote seek changes only the anchor.
+  const [, setPausedAt] = useState(0)
   const fastPolls = useRef(0)
   const lastMeasured = useRef(0)
   const pollNow = useRef<() => void>(() => {})
@@ -69,85 +72,69 @@ export function usePlayback(enabled = true): Playback {
 
   useEffect(() => {
     if (!enabled) return
-    let stopped = false
-    let timer = 0
+    const polling = startPolling(pollOnce, () => setStatus(s => s === 'loading' ? 'error' : s), POLL_IDLE_MS)
+    pollNow.current = polling.refresh
 
-    const schedule = (ms: number) => {
-      if (!stopped) timer = window.setTimeout(poll, ms)
-    }
-
-    let busy = false
-    async function poll() {
-      if (busy || stopped) return
-      busy = true
-      try { await pollOnce() } finally { busy = false }
-    }
-
-    async function pollOnce(retried = false) {
-      let token: string | null
-      try { token = await accessToken() } catch { return schedule(POLL_IDLE_MS) } // no network: try later
-      if (!token) { setStatus('loggedOut'); return }
+    async function pollOnce(signal: AbortSignal, retried = false): Promise<number | null> {
+      const token = await accessToken(retried)
+      if (signal.aborted) return null
+      if (!token) { setStatus('loggedOut'); return null }
       const sentAt = performance.now()
-      let res: Response
-      try {
-        res = await fetch('https://api.spotify.com/v1/me/player?additional_types=episode', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-      } catch {
-        setStatus(s => (s === 'loading' ? 'error' : s))
-        return schedule(POLL_IDLE_MS)
-      }
+      const res = await fetch('https://api.spotify.com/v1/me/player?additional_types=episode', {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+      })
+      if (signal.aborted) return null
       const rtt = performance.now() - sentAt
       if (res.status === 401) {
         // Token rejected early: renew once and try again; a second 401 means the login is gone.
-        if (!retried) {
-          let renewed: string | null = null
-          try { renewed = await accessToken(true) } catch { return schedule(POLL_IDLE_MS) }
-          if (renewed) return pollOnce(true)
-        }
-        setStatus('loggedOut'); return
+        if (!retried) return pollOnce(signal, true)
+        setStatus('loggedOut')
+        return null
       }
-      if (res.status === 429) {
-        const wait = Number(res.headers.get('Retry-After') ?? '5')
-        return schedule(Math.max(wait, 1) * 1000)
-      }
+      if (res.status === 429) return polling.backoff(res.headers.get('Retry-After'))
       if (res.status === 204) {
         // No active device: nothing is playing anywhere.
         anchor.current = { pos: 0, at: performance.now(), playing: false }
         setStatus('idle'); setDevice(null)
-        return schedule(POLL_IDLE_MS)
+        return POLL_IDLE_MS
       }
       if (!res.ok) {
         setStatus(s => (s === 'loading' ? 'error' : s))
-        return schedule(POLL_IDLE_MS)
+        return POLL_IDLE_MS
       }
       const json = await res.json()
-      setDevice(json.device ? {
+      if (signal.aborted) return null
+      const updated = json.device ? {
         id: json.device.id ?? null, name: json.device.name, type: json.device.type,
         volume: typeof json.device.volume_percent === 'number' ? json.device.volume_percent : null,
         supportsVolume: !!json.device.supports_volume,
-      } : null)
+      } : null
+      setDevice(d => d && updated && d.id === updated.id && d.name === updated.name && d.type === updated.type &&
+        d.volume === updated.volume && d.supportsVolume === updated.supportsVolume ? d : updated)
 
       if (json.currently_playing_type === 'ad') {
         // Keep the last song on screen during ads.
-        anchor.current = { ...anchor.current, playing: false }
+        anchor.current = { ...anchor.current, pos: positionMs(), playing: false }
         setStatus('ad')
-        return schedule(POLL_PLAYING_MS)
+        return POLL_PLAYING_MS
       }
       const item = json.item
       if (!item) {
+        anchor.current = { pos: 0, at: performance.now(), playing: false }
         setStatus('idle')
-        return schedule(POLL_IDLE_MS)
+        return POLL_IDLE_MS
       }
 
+      const id = item.id ?? item.uri ?? JSON.stringify([item.name, item.artists, item.duration_ms])
       const next: Track = item.type === 'episode'
         ? {
-            id: item.id, title: item.name, artist: item.show?.name ?? '', album: '',
+            id, title: item.name, artist: item.show?.name ?? '', album: '',
             coverUrl: item.images?.[0]?.url ?? item.show?.images?.[0]?.url ?? null,
             durationMs: item.duration_ms ?? 0, kind: 'episode',
           }
         : {
-            id: item.id, title: item.name,
+            id, title: item.name,
             artist: (item.artists ?? []).map((a: { name: string }) => a.name).join(', '),
             album: item.album?.name ?? '',
             coverUrl: item.album?.images?.[0]?.url ?? null,
@@ -156,34 +143,31 @@ export function usePlayback(enabled = true): Playback {
       const playing = !!json.is_playing
       // The position was measured roughly halfway through the request.
       const measured = (json.progress_ms ?? 0) + (playing ? rtt / 2 : 0)
-      const changed = next.id !== trackId.current
+      const old = currentTrack.current
+      const changed = next.id !== old?.id
       const a = anchor.current
       const drift = Math.abs(positionMs() - measured)
-      if (changed || playing !== a.playing || drift > REANCHOR_MS) {
+      if (changed || playing !== a.playing || drift > (playing ? REANCHOR_MS : 0)) {
         anchor.current = { pos: measured, at: performance.now(), playing }
+        if (!playing) setPausedAt(measured)
       }
       // A new song, or the same one again (repeat, seeking back): the quick polls at its end are available again.
       if (changed || measured < lastMeasured.current - 2_000) fastPolls.current = 0
       lastMeasured.current = measured
-      if (changed) { trackId.current = next.id; setTrack(next) }
+      if (!old || changed || next.durationMs !== old.durationMs || next.coverUrl !== old.coverUrl ||
+          next.title !== old.title || next.artist !== old.artist || next.album !== old.album || next.kind !== old.kind) {
+        currentTrack.current = next
+        setTrack(next)
+      }
       setStatus(playing ? 'playing' : 'paused')
-      if (!playing || document.hidden) return schedule(POLL_IDLE_MS)
+      if (!playing || document.hidden) return POLL_IDLE_MS
       const delay = playingPollDelay(next.durationMs, measured, fastPolls.current)
       if (delay < POLL_PLAYING_MS) fastPolls.current++
-      schedule(delay)
+      return delay
     }
 
-    // Coming back to the tab: check right away instead of waiting up to 10 s.
-    const onVisible = () => {
-      if (!document.hidden) { clearTimeout(timer); poll() }
-    }
-    document.addEventListener('visibilitychange', onVisible)
-    pollNow.current = () => { clearTimeout(timer); poll() }
-    poll()
     return () => {
-      stopped = true
-      clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisible)
+      polling.stop()
       pollNow.current = () => {}
     }
   }, [enabled])

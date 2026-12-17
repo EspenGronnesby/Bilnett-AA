@@ -144,8 +144,7 @@ Slik vil jeg at du jobber:
 - Hvis noe feiler: vis feilmeldingen, forklar hva den betyr, og foreslå neste steg.
   Ikke prøv det samme om igjen og om igjen.
 - Til slutt: gi meg en kort sjekkliste for å teste i bilen.
-  Minn meg på at Rave og nettleseren bare virker under kjøring når posisjon (GPS) er av på telefonen,
-  og at Google Maps da ikke virker.
+  Minn meg på å parkere før jeg tester Rave og nettleseren.
 - Ikke endre appens kode, og ikke installer noe fra ukjente kilder.
 ```
 
@@ -214,9 +213,9 @@ Android Auto viser bare apper fra Play Store, med mindre du slår på dette. Se 
 2. Åpne app-listen på bilskjermen. **Bilnett** (nettleseren) og **Rave** skal ligge der.
 3. Start musikk (for eksempel i Spotify), åpne Rave og trykk på skjermen for å få frem knappene.
 
-**9. Vil du bruke det mens du kjører?**
+**9. Test med bilen parkert**
 
-Slå av posisjon på telefonen. Les [Viktig: posisjon (GPS) og kjøring](#viktig-posisjon-gps-og-kjøring) først. Google Maps virker ikke da.
+Kontroller at du ser hele sangtittelen, at tidslinjen reagerer på trykk, og at «Neste» viker når du henter frem knappene. Se [Sikkerhet i bilen](#sikkerhet-i-bilen).
 
 **Oppdatere senere**
 
@@ -239,22 +238,11 @@ Appen er ikke installert fra Play Store, så du må låse opp utviklerinnstillin
 
 ---
 
-## Viktig: posisjon (GPS) og kjøring
-
-Bilnett har ingen egen fartssperre. Android Auto har likevel sin egen sperre. Den bruker posisjonen på telefonen til å se at bilen kjører.
-
-- **Posisjon på:** Android Auto merker at du kjører og stopper Rave og nettleseren. Du får ikke spilt mens bilen er i bevegelse.
-- **Posisjon av:** Rave og nettleseren virker som vanlig, også mens du kjører.
-
-> ⚠️ **Google Maps trenger posisjon.** Når posisjon er av, virker ikke Google Maps. Du kan derfor ikke bruke Google Maps og Bilnett samtidig mens du kjører. Velg det ene eller det andre.
-
-Slik slår du av posisjon: Dra ned hurtiginnstillingene på telefonen og trykk på **Posisjon**. Slå den på igjen når du trenger kart.
-
----
-
 ## Sikkerhet i bilen
 
-Føreren har ansvaret. Video, strobe og risting kan ta blikket fra veien. Bruk Bilnett med vett.
+Bruk fullskjermvisningen i Rave og nettleseren bare når bilen er parkert. Bruk de vanlige mediekontrollene i Android Auto under kjøring. La posisjon og sikkerhetssperrer være på.
+
+Bilnett har ingen egen fartssperre. Rave viser blant annet video, sangtekster og animerte lyseffekter. Selv om appen vises i bilens appmeny, er fullskjermvisningen ikke verifisert for bruk under kjøring. Se [Googles kvalitetskrav til bilapper](https://developer.android.com/docs/quality-guidelines/car-app-quality), særlig SA-1 og DD-3.
 
 Bilnett leveres uten garanti, slik GPL-3.0 sier.
 
@@ -278,7 +266,7 @@ Internett brukes bare til:
 Prøv å åpne en annen navigasjonsapp enn Google Maps først, for eksempel **Waze**. Åpne deretter Bilnett.
 
 **Rave eller nettleseren stopper når bilen kjører?**
-Slå av posisjon på telefonen. Se [Viktig: posisjon (GPS) og kjøring](#viktig-posisjon-gps-og-kjøring). Google Maps virker ikke så lenge posisjon er av.
+Vent til bilen er parkert før du åpner appen igjen. Se [Sikkerhet i bilen](#sikkerhet-i-bilen).
 
 **Bilnett vises ikke i bilen?**
 Sjekk at **Ukjente kilder** fortsatt er slått på. Den kan bli slått av etter en oppdatering av Android Auto.

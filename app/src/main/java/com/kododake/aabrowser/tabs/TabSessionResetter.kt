@@ -42,6 +42,7 @@ object TabSessionResetter {
         if (tabIndex < 0) return null
 
         val oldTab = browserTabs[tabIndex]
+        oldTab.speechBridge.destroy()
         oldTab.webView.releaseCompletely()
 
         val newTab = BrowserTabFactory.createTab(

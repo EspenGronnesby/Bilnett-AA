@@ -5,19 +5,18 @@ import { accessToken } from './auth'
 
 const BASE = 'https://api.spotify.com/v1'
 
-export async function spotifyFetch(path: string, init: RequestInit = {}, retried = false): Promise<Response> {
-  const token = await accessToken(retried) // throws TemporaryError without network
+export async function spotifyFetch(path: string, init: RequestInit = {}, renewed = false): Promise<Response> {
+  init.signal?.throwIfAborted()
+  const token = await accessToken(renewed)
   if (!token) throw new Error('logged out')
+  const timeout = AbortSignal.timeout(10_000)
   const res = await fetch(`${BASE}${path}`, {
     ...init,
+    signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   })
-  if (res.status === 401 && !retried) return spotifyFetch(path, init, true)
-  if (res.status === 429 && !retried) {
-    const wait = Math.min(Number(res.headers.get('Retry-After') ?? '2'), 10)
-    await new Promise(r => setTimeout(r, wait * 1000))
-    return spotifyFetch(path, init, true)
-  }
+  if (res.status === 401 && !renewed) return spotifyFetch(path, init, true)
+  // Never replay a delayed skip, seek or device transfer on a different song after a 429.
   return res
 }
 
@@ -42,7 +41,7 @@ export interface DeviceInfo {
 
 export async function getDevices(): Promise<DeviceInfo[]> {
   const res = await spotifyFetch('/me/player/devices')
-  if (!res.ok) return []
+  if (!res.ok) throw new Error(`Spotify devices: ${res.status}`)
   const json = await res.json()
   return (json.devices ?? []).map((d: Record<string, unknown>) => ({
     id: String(d.id ?? ''),
