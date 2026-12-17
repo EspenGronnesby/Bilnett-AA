@@ -3,8 +3,6 @@ package com.kododake.aabrowser.rave
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -28,13 +26,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -88,45 +89,35 @@ private val TextShadow = Shadow(Color(0xA6000000), Offset(0f, 2f), 12f)
 private fun lineText(lines: List<LyricLine>, i: Int): String? =
     lines.getOrNull(i)?.text?.let { if (it.isBlank() || it == "♪") "" else it }
 
-/**
- * Synced lyrics in the chosen style.
- * [nowMs] is the song time as heard. Every line carries a time per word (real from NetEase,
- * or guessed from syllables and the song's singing speed), so a held word fills slowly.
- */
+/** Only word-based styles need to recompose on every tick of the playback clock. */
 @Composable
 internal fun StyledLyrics(
     style: LyricsStyle,
     lines: List<LyricLine>,
-    idx: Int,
-    nowMs: Long,
+    timing: LyricsTiming?,
     align: Alignment.Horizontal,
     accent: Color,
     pulse: () -> Float,
-    /** Fill the lyrics panel (car layout) or a fixed height (portrait, under the title). */
     sizeModifier: Modifier,
-    /** A known pause in the singing: show a music note instead of the old line. */
-    pause: Boolean = false,
-    /** Before the first sung line, the scrolling layout also waits instead of highlighting it early. */
-    intro: Boolean = false,
-    /** The line that comes after the pause (shown faintly under the note). */
-    upcoming: String? = null
+    heardMs: () -> Long
 ) {
-    run {
-        val h = sizeModifier
-        val ta = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
-        Box(h, contentAlignment = if (align == Alignment.CenterHorizontally) Alignment.Center else Alignment.CenterStart) {
-            // The scrolling list keeps context during pauses, but waits for the first voice.
-            val showPause = pause && (style != LyricsStyle.SCROLL || intro)
-            AnimatedContent(showPause, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) }, label = "pause") { p ->
-                // Pause i sangen: ingenting vises (Espen 2026-12-14: ingen musikknote).
-                if (p) Box(Modifier.fillMaxWidth())
-                else when (style) {
-                    LyricsStyle.SCROLL -> ScrollLyrics(lines, idx, align, ta)
-                    LyricsStyle.WORDS -> WordLyrics(lines, idx, nowMs, align, ta, accent, pulse)
-                    LyricsStyle.KARAOKE -> KaraokeLyrics(lines, idx, nowMs, align, ta, accent)
-                    LyricsStyle.BIG -> BigLineLyrics(lines, idx, align, ta)
-                    LyricsStyle.BASS -> BassLyrics(lines, idx, accent, pulse)
-                }
+    val current by remember(lines, heardMs) { derivedStateOf { lyricIndexAt(lines, heardMs()) } }
+    val pause by remember(lines, timing, heardMs) {
+        derivedStateOf { lyricPauseAt(lines, current, heardMs(), timing) }
+    }
+    val idx = current.coerceAtLeast(0)
+    val ta = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
+    Box(sizeModifier, contentAlignment = if (ta == TextAlign.Center) Alignment.Center else Alignment.CenterStart) {
+        // The scrolling list keeps context during pauses, but waits for the first voice.
+        val showPause = if (style == LyricsStyle.SCROLL) current < 0 else pause
+        AnimatedContent(showPause, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) }, label = "pause") { p ->
+            if (p) Box(Modifier.fillMaxWidth())
+            else when (style) {
+                LyricsStyle.SCROLL -> ScrollLyrics(lines, idx, align, ta)
+                LyricsStyle.WORDS -> WordLyrics(lines, idx, heardMs(), align, ta, accent, pulse)
+                LyricsStyle.KARAOKE -> KaraokeLyrics(lines, idx, heardMs(), align, ta, accent)
+                LyricsStyle.BIG -> BigLineLyrics(lines, idx, align, ta)
+                LyricsStyle.BASS -> BassLyrics(lines, idx, accent, pulse)
             }
         }
     }
@@ -138,22 +129,26 @@ private fun ScrollLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Hori
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val half = maxHeight / 2
         val state = rememberLazyListState(initialFirstVisibleItemIndex = idx)
-        val density = LocalDensity.current
-        LaunchedEffect(idx) {
-            // Content padding of half the height puts an item's top in the middle; scroll on by
-            // half the item's height so its centre lands in the middle.
-            // Wait until the line has been measured, so lines that wrap are centred too.
-            val itemH = withTimeoutOrNull(500) {
-                snapshotFlow { state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == idx }?.size }.filterNotNull().first()
-            } ?: with(density) { 52.dp.roundToPx() }
-            state.animateScrollToItem(idx, itemH / 2)
+        val car = LocalCarScreen.current
+        val lineHeightLimit = maxHeight * .84f
+        val scale = LocalRaveScale.current
+        val fontScale = LocalDensity.current.fontScale
+        LaunchedEffect(idx, lines, maxWidth, maxHeight, scale, fontScale) {
+            // A distant seek cannot be measured until the target is actually in the viewport.
+            // Snap there first, then centre using the real wrapped height. Glide for nearby lines.
+            fun itemHeight() = state.layoutInfo.visibleItemsInfo.firstOrNull { it.index == idx }?.size
+            val jump = itemHeight() == null
+            if (jump) state.scrollToItem(idx)
+            val itemH = snapshotFlow { itemHeight() }.filterNotNull().first()
+            if (jump) state.scrollToItem(idx, itemH / 2)
+            else state.animateScrollToItem(idx, itemH / 2)
         }
         LazyColumn(
             state = state,
             userScrollEnabled = false,
             contentPadding = PaddingValues(vertical = half),
             horizontalAlignment = align,
-            modifier = Modifier.fillMaxSize()
+            modifier = if (car) Modifier.fillMaxSize() else Modifier.fillMaxSize()
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
@@ -165,17 +160,40 @@ private fun ScrollLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Hori
         ) {
             itemsIndexed(lines) { i, _ ->
                 val d = abs(i - idx)
-                val alpha by animateFloatAsState(if (d == 0) 1f else (.5f - d * .1f).coerceAtLeast(.12f), tween(500), label = "a")
-                val blur by animateFloatAsState(if (d == 0) 0f else (d * 1.4f).coerceAtMost(5f), tween(500), label = "b")
+                val padding = 8.u
+                val opacity = when {
+                    d == 0 -> 1f
+                    car && d == 1 -> .64f
+                    else -> (.5f - d * .1f).coerceAtLeast(.12f)
+                }
+                val alpha by animateFloatAsState(opacity, tween(500), label = "a")
+                val blur by animateFloatAsState(if (car || d == 0) 0f else (d * 1.4f).coerceAtMost(5f), tween(500), label = "b")
                 val scale by animateFloatAsState(if (d == 0) 1f else .94f, spring(dampingRatio = .7f, stiffness = Spring.StiffnessLow), label = "s")
                 Text(
                     lineText(lines, i).orEmpty(),
-                    color = Bright, fontSize = 30.us, lineHeight = 36.us, fontWeight = FontWeight.Bold,
+                    color = Bright, fontSize = 30.us, lineHeight = 1.2.em, fontWeight = FontWeight.Bold,
+                    // Keep adjacent previews on one row, leaving the full height to the sung line.
+                    maxLines = if (car && d > 0) 1 else Int.MAX_VALUE,
+                    overflow = if (car) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    autoSize = if (car) TextAutoSize.StepBased(minFontSize = 16.us, maxFontSize = 30.us) else null,
                     fontFamily = FontFamily.Default, textAlign = ta,
                     style = TextStyle(shadow = TextShadow),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.u)
+                    modifier = Modifier.fillMaxWidth().padding(vertical = padding)
+                        .then(if (car) Modifier.heightIn(max = lineHeightLimit) else Modifier)
                         .graphicsLayer {
-                            this.alpha = alpha; scaleX = scale; scaleY = scale
+                            // Fade the entire preview before its letters cross the viewport edge.
+                            // Read scrolling offsets only at draw time. No offscreen mask in the car.
+                            val visibility = if (!car || d == 0) 1f else {
+                                val layout = state.layoutInfo
+                                val row = layout.visibleItemsInfo.firstOrNull { it.index == i }
+                                if (row == null) 0f else {
+                                    val gap = minOf(row.offset - layout.viewportStartOffset,
+                                        layout.viewportEndOffset - row.offset - row.size)
+                                    (1f + gap / padding.toPx()).coerceIn(0f, 1f)
+                                }
+                            }
+                            this.alpha = alpha * visibility
+                            scaleX = scale; scaleY = scale
                             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(
                                 if (ta == TextAlign.Center) .5f else 0f, .5f)
                             val r = blur.dp.toPx()

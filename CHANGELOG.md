@@ -3,6 +3,12 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
+## Bilnett 3.3 (294) — 17. desember 2026
+
+- På bilskjermen viser «Myk rulling» skarpere nabolinjer og tilpasser skriftstørrelsen til plassen. Etter lange spolehopp sentreres sanglinjen ut fra målt høyde, også på pause.
+- Android finner riktig sanglinje med binærsøk. Linjevis tekst slipper å tegnes på nytt for hvert tidssteg, mens ord og karaoke følger avspillingen fortløpende.
+- Rave frigjør lydvisualiseringen når avspillingen pauses. Hvis en mikrofon kobles fra, stopper appen lesingen og venter før den prøver igjen.
+
 ## Bilnett 3.3 (293) — 17. desember 2026
 
 ### Endret

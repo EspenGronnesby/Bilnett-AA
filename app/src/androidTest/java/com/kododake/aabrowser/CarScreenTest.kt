@@ -72,6 +72,8 @@ class CarScreenTest {
                             }
                         }
                     }
+                    // Simulate an authorised session without granting the test app notification access.
+                    show("HasAccess", true)
                     show("SettingsPage", null)
                     show("ShowLyrics", false)
                     show("Lyrics", emptyList<LyricLine>())
@@ -127,7 +129,9 @@ class CarScreenTest {
                     val lines = listOf("Ute ved havet", "Under en åpen himmel", "Og en stille by i blått",
                         "Vi kan se det første toget", "Gjennom disen der vi står")
                     show("PlainLyrics", null)
-                    show("Lyrics", lines.mapIndexed { n, text ->
+                    val extended = lines + List(24) { "På vei mot lyset" } +
+                        "Når natten faller over fjorden, ser vi alle lysene fra byen" + "Gjennom disen der vi står"
+                    show("Lyrics", extended.mapIndexed { n, text ->
                         val start = n * 5000L
                         LyricLine(start, start + 4500, text, listOf(LyricWord(text, start, start + 4500, 4)))
                     })
@@ -136,6 +140,14 @@ class CarScreenTest {
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
                 }
                 shot("synced")
+                // Seek far outside the lazy list while paused. The new wrapped line must be centred
+                // without waiting for playback to resume or for a guessed row height.
+                instrumentation.runOnMainSync {
+                    show("LastState", android.media.session.PlaybackState.Builder()
+                        .setState(android.media.session.PlaybackState.STATE_PAUSED, 146000L, 0f).build())
+                    show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
+                }
+                shot("seek-lyrics")
                 instrumentation.runOnMainSync {
                     show("PlainLyrics", null)
                     show("Lyrics", emptyList<LyricLine>())

@@ -65,14 +65,18 @@ internal class MicFftSource(
         val rec = try {
             // UNPROCESSED = no automatic gain/noise suppression, so drops stay louder than build-ups.
             AudioRecord(MediaRecorder.AudioSource.UNPROCESSED, rate, AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT, max(minBuf, size * 4)).takeIf { it.state == AudioRecord.STATE_INITIALIZED }
+                AudioFormat.ENCODING_PCM_16BIT, max(minBuf, size * 4)).takeIf {
+                    val ready = it.state == AudioRecord.STATE_INITIALIZED
+                    if (!ready) it.release()
+                    ready
+                }
                 ?: AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, max(minBuf, size * 4)).also { fallback = true }
         } catch (_: SecurityException) { return false } catch (_: Exception) { return false }
         if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); return false }
         val car = preferredInput()
         val carMic = car != null && rec.setPreferredDevice(car)
-        if (carMic) deviceName = "bilens mikrofon (${car!!.productName})"
+        if (carMic) deviceName = "bilens mikrofon (${car.productName})"
         bassCut = fallback || carMic
         Log.d("RaveGenre", "Party lytter via: $deviceName${if (bassCut) " (kutter bass: gamle grit-tall for effektene)" else ""}")
         running = true
@@ -95,13 +99,10 @@ internal class MicFftSource(
         try {
             rec.startRecording()
             while (running) {
-                var read = 0
-                while (read < hop && running) {
-                    val n = rec.read(chunk, read, hop - read)
-                    if (n <= 0) break
-                    read += n
+                val complete = readMicBlock(hop) { offset, count ->
+                    if (running) rec.read(chunk, offset, count) else 0
                 }
-                if (!running || read < hop) continue
+                if (!complete || !running) break
                 for (i in 0 until hop) samples[i] = chunk[i] / 32768f
                 onFft(fft.push(samples, rate), rate)
             }
@@ -112,4 +113,17 @@ internal class MicFftSource(
             running = false
         }
     }
+}
+
+/** A failed blocking read (e.g. a disconnected USB input) must end the capture loop.
+ * Retrying on the same recorder can spin indefinitely on ERROR_DEAD_OBJECT.
+ */
+internal inline fun readMicBlock(size: Int, read: (offset: Int, count: Int) -> Int): Boolean {
+    var offset = 0
+    while (offset < size) {
+        val n = read(offset, size - offset)
+        if (n <= 0) return false
+        offset += n
+    }
+    return true
 }

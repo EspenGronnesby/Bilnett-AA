@@ -599,12 +599,12 @@ class RaveActivity : ComponentActivity() {
         stopTapTest()
         hardstyleAudio.reset()
         hardstyleFrame = HardstyleFrame()
-        visualizer?.let { try { it.enabled = false; it.release() } catch (_: Exception) {} }
-        visualizer = null
         val wasMic = micMode
-        stopMic()
-        startVisualizer()
-        if (wasMic && playing) startMic()
+        stopAudioCapture()
+        if (foreground && playing) {
+            startVisualizer()
+            if (wasMic) startMic()
+        }
     }
 
     /**
@@ -762,7 +762,7 @@ class RaveActivity : ComponentActivity() {
     private var micSource: MicFftSource? = null
     private var micMode by mutableStateOf(false)
     @Volatile private var lastVisualizerSoundAt = 0L
-    private var visualizerStartedAt = 0L
+    private var micRetryAt = 0L
 
     /** Same handling for sound from the Visualizer and from the microphone. */
     private fun handleFft(fft: ByteArray, sampleRateHz: Int) {
@@ -1027,7 +1027,6 @@ class RaveActivity : ComponentActivity() {
         hardstyleAudio.reset()
         hardstyleFrame = HardstyleFrame()
         startSessions()
-        startVisualizer()
         foreground = true
         cloudSync.start()
     }
@@ -1050,10 +1049,7 @@ class RaveActivity : ComponentActivity() {
         controller = null
         if (detailsJob?.isActive == true || lyricsState == "none") lyricsKey = ""
         detailsJob?.cancel()
-        visualizer?.let { try { it.enabled = false; it.release() } catch (_: Exception) { } }
-        visualizer = null
-        stopMic()
-        reactive = false
+        stopAudioCapture()
     }
 
     override fun onDestroy() {
@@ -1442,13 +1438,23 @@ class RaveActivity : ComponentActivity() {
         if (max > 0) am.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max else 1f
     } catch (_: Exception) { 1f }
 
+    private fun stopAudioCapture() {
+        val old = visualizer
+        visualizer = null
+        try { old?.release() } catch (_: Exception) { }
+        if (micMode) stopMic()
+        reactive = false
+    }
+
     private fun startVisualizer() {
+        if (visualizer != null) return
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             reactive = false
             return
         }
         try {
             val v = Visualizer(0)
+            visualizer = v // also release it if configuration fails
             val range = Visualizer.getCaptureSizeRange()
             android.util.Log.d("RaveGenre", "visualizer: maks fangst %.1f/s, størrelse %d–%d"
                 .format(java.util.Locale.US, Visualizer.getMaxCaptureRate() / 1000f, range[0], range[1]))
@@ -1456,7 +1462,7 @@ class RaveActivity : ComponentActivity() {
             v.setDataCaptureListener(object : Visualizer.OnDataCaptureListener {
                 override fun onWaveFormDataCapture(vis: Visualizer?, waveform: ByteArray?, samplingRate: Int) {}
                 override fun onFftDataCapture(vis: Visualizer?, fft: ByteArray?, samplingRate: Int) {
-                    if (fft != null) {
+                    if (fft != null && vis === visualizer && playing) {
                         // Is the Visualizer actually hearing anything? (Silent under Android Auto/USB.)
                         var loud = 0
                         for (i in 2 until minOf(fft.size, 130)) loud = maxOf(loud, kotlin.math.abs(fft[i].toInt()))
@@ -1466,11 +1472,10 @@ class RaveActivity : ComponentActivity() {
                 }
             }, Visualizer.getMaxCaptureRate(), false, true)
             v.enabled = true
-            visualizer = v
-            visualizerStartedAt = SystemClock.uptimeMillis()
+            micRetryAt = SystemClock.uptimeMillis() + 2_500L
             reactive = true
         } catch (_: Exception) {
-            reactive = false
+            stopAudioCapture()
         }
     }
 
@@ -1898,12 +1903,13 @@ class RaveActivity : ComponentActivity() {
         var synthetic by remember { mutableFloatStateOf(0f) }
         LaunchedEffect(foreground, playing) {
             if (!foreground || !playing) {
-                if (micMode) stopMic()
+                stopAudioCapture()
                 beat = 0f
                 level = 0f
                 synthetic = 0f
                 return@LaunchedEffect
             }
+            startVisualizer()
             val start = SystemClock.uptimeMillis()
             while (true) {
                 withFrameNanos { }
@@ -1914,9 +1920,17 @@ class RaveActivity : ComponentActivity() {
                     volume = readVolume()
                     // Visualizer silent for 2.5 s while music plays → listen through the microphone;
                     // switch back when the Visualizer hears sound again.
-                    if (playing && visualizer != null && !micMode && nowMs - visualizerStartedAt > 2_500L &&
+                    // USB route changes can invalidate an AudioRecord. Give it time to recover.
+                    if (micMode && micSource?.isRunning != true) {
+                        stopMic()
+                        micRetryAt = nowMs + 2_500L
+                    }
+                    if (playing && visualizer != null && !micMode && nowMs >= micRetryAt &&
                         nowMs - lastVisualizerSoundAt > 2_500L &&
-                        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startMic()
+                        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        startMic()
+                        if (!micMode) micRetryAt = nowMs + 2_500L
+                    }
                     if (micMode && nowMs - lastVisualizerSoundAt < 500L) { stopMic(); hardstyleAudio.reset() }
                 }
                 if (showLyrics && lyrics.isNotEmpty() && !hardstyleOn) pos = positionMs()
@@ -3943,24 +3957,10 @@ class RaveActivity : ComponentActivity() {
             when {
                 lyricsState == "loading" -> Text("Henter tekst …", color = dim, fontSize = 22.us, textAlign = ta, fontFamily = statusFont)
                 lyrics.isNotEmpty() -> {
-                    // Song time as heard: + Tekst-synk shows the words later (car speakers lag behind).
-                    val now = pos - lyricsOffsetMs - autoLyricsOffsetMs
-                    // The line switches a little early so it can be read; the words fill on their own time.
-                    val idx = lyrics.indexOfLast { it.startMs <= now + LINE_LEAD_MS }.coerceAtLeast(0)
-                    // A known pause: the line is sung out and the next one is still a while away (or the intro / outro).
-                    // With guessed word timing the end of a line is uncertain, so wait longer before showing it.
-                    val cur = lyrics[idx]
-                    val nextStart = lyrics.getOrNull(idx + 1)?.startMs
-                    val after = if (lyricsTiming == LyricsTiming.GUESSED) PAUSE_AFTER_GUESSED_MS else PAUSE_AFTER_MS
-                    val farFromNext = nextStart == null || nextStart - now > PAUSE_BEFORE_NEXT_MS
-                    val intro = now + LINE_LEAD_MS < lyrics[0].startMs
-                    val pause = if (intro) true
-                        else farFromNext && (cur.words.isEmpty() || now > cur.endMs + after)
-                    val upcoming = if (intro) null else lyrics.getOrNull(idx + 1)?.text
-                    // Text colour from the cover, lifted so it reads on a dark background.
                     val accent = remember(colors) { colors.maxByOrNull { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }?.let { brighten(it) } ?: Color(0xFFFF7A3D) }
-                    StyledLyrics(lyricsStyle, lyrics, idx, now, align, accent, lyricsPulse, if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(260.u),
-                        pause = pause, intro = intro, upcoming = upcoming?.takeIf { it != "♪" })
+                    StyledLyrics(lyricsStyle, lyrics, lyricsTiming, align, accent, lyricsPulse,
+                        if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth().height(260.u),
+                        heardMs = { pos - lyricsOffsetMs - autoLyricsOffsetMs })
                 }
                 plainLyrics != null -> androidx.compose.runtime.key(lyricsKey) {
                     Text(
