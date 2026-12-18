@@ -5,8 +5,11 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.net.toUri
 import java.io.OutputStream
+import java.io.IOException
+import java.net.ServerSocket
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 private const val LOGIN_TAB = 7312
@@ -22,11 +25,34 @@ internal fun Activity.openSpotifyTab(url: String) {
     startActivityForResult(intent, LOGIN_TAB)
 }
 
-internal suspend fun Activity.finishSpotifyTab() {
-    delay(RETURN_SECONDS * 1000L)
+// Keep the loopback listener alive for the three seconds shown on the success page.
+// A local button avoids an external app chooser. It cannot authorize anything.
+internal suspend fun Activity.finishSpotifyTab(server: ServerSocket): Boolean {
+    val tapped = withContext(Dispatchers.IO) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(RETURN_SECONDS.toLong())
+        while (true) {
+            ensureActive()
+            val left = deadline - System.nanoTime()
+            if (left <= 0 || server.isClosed) break
+            try {
+                server.soTimeout = (TimeUnit.NANOSECONDS.toMillis(left) + 1).toInt()
+                server.accept().use { socket ->
+                    socket.soTimeout = 250
+                    val input = socket.getInputStream().buffered()
+                    val prefix = "GET /return HTTP/".toByteArray()
+                    val back = input.readNBytes(prefix.size).contentEquals(prefix)
+                    val reply = "HTTP/1.1 204 No Content\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n"
+                    runCatching { socket.getOutputStream().write(reply.toByteArray()) }
+                    if (back) return@withContext true
+                }
+            } catch (_: IOException) { /* Ignore speculative browser connections. */ }
+        }
+        false
+    }
     withContext(Dispatchers.Main) {
         if (!isDestroyed && !isFinishing) finishActivity(LOGIN_TAB)
     }
+    return tapped
 }
 
 internal enum class SpotifyResult(val title: String, val hint: String) {
@@ -37,7 +63,8 @@ internal enum class SpotifyResult(val title: String, val hint: String) {
 
 // The button is navigation only. Neither the page nor its link contains OAuth data.
 internal fun OutputStream.writeSpotifyPage(result: SpotifyResult, packageName: String) {
-    val link = "intent://${MUSIC_LINK.substringAfter("://")}#Intent;scheme=${MUSIC_LINK.substringBefore(':')};package=$packageName;end"
+    val link = if (result == SpotifyResult.CONNECTED) "/return" else
+        "intent://${MUSIC_LINK.substringAfter("://")}#Intent;scheme=${MUSIC_LINK.substringBefore(':')};package=$packageName;end"
     val page = """
         <!doctype html><html lang="nb"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">

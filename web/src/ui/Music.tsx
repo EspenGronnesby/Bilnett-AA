@@ -117,7 +117,7 @@ export function Music({ device, close }: { device?: string | null; close: () => 
     setSending(true); setPlayError('')
     try {
       await call('/me/player/play' + (device ? '?device_id=' + encodeURIComponent(device) : ''),
-        { method:'PUT', body:JSON.stringify(playBody(item, page.items)) })
+        { method:'PUT', body:JSON.stringify(playBody(item, page.items, list)) })
       close()
     } catch (e) { setPlayError(e instanceof Error && !(e instanceof TypeError) ? e.message : 'Sjekk nettforbindelsen.') }
     finally { setSending(false) }

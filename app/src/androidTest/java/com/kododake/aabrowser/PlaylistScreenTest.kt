@@ -58,6 +58,7 @@ class PlaylistScreenTest {
         try {
             for ((width, height) in listOf(800 to 480, 720 to 480, 640 to 360, 960 to 360, 390 to 844)) {
                 var skipped: Long? = null
+                val drops = mutableListOf<List<Long>>()
                 var picked: Genre? = null
                 var changes = 0
                 var closed = false
@@ -92,7 +93,8 @@ class PlaylistScreenTest {
                             key(width) {
                                 Box { Box(Modifier.requiredSize(width.dp, height.dp)) {
                                     Playlist(PlaylistOrigin.PLAYER, current, queue, true, true, history, { it.description.iconBitmap },
-                                        { skipped = it.queueId }, { _, value -> picked = value; changes++ }, {}, { closed = true }) {
+                                        { skipped = it.queueId }, { _, value -> picked = value; changes++ }, {}, { closed = true },
+                                        onReorder = { items -> drops.add(items.map { it.queueId }) }) {
                                         activity.TransportButtons {}
                                     }
                                 } }
@@ -147,6 +149,36 @@ class PlaylistScreenTest {
                 val tabY = if (wide) 88 else 158
                 tap(x, tabY + 72)
                 assertEquals(0L, skipped)
+                if (width == 800) {
+                    fun drag(endAction: Int) {
+                        val start = SystemClock.uptimeMillis()
+                        fun send(action: Int, y: Float) = test.runOnMainSync {
+                            val event = MotionEvent.obtain(start, SystemClock.uptimeMillis(), action, x.toFloat(), y, 0)
+                            activity.window.decorView.dispatchTouchEvent(event)
+                            event.recycle()
+                        }
+                        send(MotionEvent.ACTION_DOWN, 164f)
+                        SystemClock.sleep(android.view.ViewConfiguration.getLongPressTimeout() + 150L)
+                        for (y in listOf(180f, 197f, 212f, 235f, 250f)) {
+                            send(MotionEvent.ACTION_MOVE, y)
+                            SystemClock.sleep(40)
+                        }
+                        SystemClock.sleep(150)
+                        send(endAction, 250f)
+                        SystemClock.sleep(350)
+                    }
+                    drag(MotionEvent.ACTION_CANCEL)
+                    assertTrue(drops.isEmpty())
+                    drag(MotionEvent.ACTION_UP)
+                    assertEquals(listOf(listOf(1L, 0L, 2L, 3L, 4L)), drops)
+                    skipped = null
+                    tap(x, tabY + 72)
+                    assertNull("Don't jump in the old Spotify queue while the drop is pending", skipped)
+                    drag(MotionEvent.ACTION_UP)
+                    assertEquals(listOf(0L, 1L, 2L, 3L, 4L), drops.last())
+                    tap(x, tabY + 72)
+                    assertEquals("Undo restores jump immediately", 0L, skipped)
+                }
                 tap(x, tabY)
                 capture("history")
                 tap(x, tabY + 72)

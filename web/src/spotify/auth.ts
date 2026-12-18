@@ -140,40 +140,46 @@ async function finishLogin(): Promise<string | null> {
   }
 }
 
-async function refresh(): Promise<void> {
+let localRefresh: Promise<void> | undefined
+
+async function refresh(rejected?: string): Promise<void> {
   const run = async () => {
     // Another tab may have renewed while we waited for the lock.
     const t = readTokens()
     if (!t) throw new Error('logged out')
-    if (t.expiresAt - Date.now() > 60_000) return
+    if (t.access !== rejected && t.expiresAt - Date.now() > 60_000) return
+    // The refresh token can stay unchanged across several access tokens.
+    const current = () => {
+      const saved = readTokens()
+      return saved?.access === t.access && saved.refresh === t.refresh
+    }
     try {
       const next = await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh })
-      if (readTokens()?.refresh === t.refresh) saveTokens(next, t.refresh, t.scope)
+      if (current()) saveTokens(next, t.refresh, t.scope)
     } catch (e) {
       // A late reply must never overwrite or disconnect a newer login.
-      if (readTokens()?.refresh !== t.refresh) return
+      if (!current()) return
       if (e instanceof TokenError && e.expired) logout()
       else throw e
     }
   }
   if (navigator.locks) await navigator.locks.request('rave-spotify-token', run)
-  else await run()
+  else await (localRefresh ??= run().finally(() => { localRefresh = undefined }))
 }
 
 /**
  * A valid access token (renewed a minute before it runs out), or null when logged out.
+ * On 401, pass the rejected access token. Only the SDK lacks that detail and passes true.
  * Throws TemporaryError when renewing failed because of the network or a Spotify hiccup:
  * then the login is kept, so a PC that stays on all day isn't logged out by a Wi-Fi blip.
  */
-export async function accessToken(force = false): Promise<string | null> {
+export async function accessToken(rejected?: string | true): Promise<string | null> {
   let t = readTokens()
   if (!t) return null
-  if (force) {
-    localStorage.setItem(KEY, JSON.stringify({ ...t, expiresAt: 0 }))
-  }
+  const force = rejected === true || rejected === t.access
   if (force || t.expiresAt - Date.now() < 60_000) {
     try {
-      await refresh()
+      await refresh(force ? t.access : undefined)
     } catch (e) {
       if (e instanceof Error && e.message === 'logged out') return null
       const still = readTokens()

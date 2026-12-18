@@ -5,7 +5,8 @@ import java.time.Year
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal data class MusicItem(val id: String, val name: String, val by: String, val type: String, val image: String? = null) {
+internal data class MusicItem(val id: String, val name: String, val by: String, val type: String,
+    val image: String? = null, val sourcePosition: Int? = null) {
     val uri get() = "spotify:$type:$id"
 }
 internal data class MusicPage(val rows: List<MusicItem>, val next: Int? = null)
@@ -26,7 +27,7 @@ internal fun musicRows(data: JSONObject, offset: Int): MusicPage {
         val item = wrapper.optJSONObject("item") ?: wrapper.optJSONObject("track") ?: wrapper
         val type = item.optString("type")
         val id = item.optString("id")
-        if (!id.matches(Regex("[A-Za-z0-9]+")) || id == "null" || item.optBoolean("is_local") ||
+        if (!id.matches(Regex("[A-Za-z0-9]+")) || id == "null" || wrapper.optBoolean("is_local") || item.optBoolean("is_local") ||
             !item.optBoolean("is_playable", true) || item.isNull("name") ||
             type !in listOf("track","album","playlist","artist")) return@mapNotNull null
         val artists = item.optJSONArray("artists") ?: JSONArray()
@@ -38,13 +39,18 @@ internal fun musicRows(data: JSONObject, offset: Int): MusicPage {
         val images = (item.optJSONObject("album") ?: item).optJSONArray("images")
         val image = images?.optJSONObject(if (images.length() > 1) 1 else 0)?.optString("url")
             ?.takeIf { it.startsWith("https://") }
-        MusicItem(id, item.getString("name"), by, type, image)
+        // Spotify counts all entries, including unplayable tracks and earlier copies of the same song.
+        MusicItem(id, item.getString("name"), by, type, image, offset + i)
     }
     return MusicPage(rows, if (!page.isNull("next") && items.length() > 0 && !page.has("cursors")) offset + items.length() else null)
 }
 
-internal fun musicPlay(item: MusicItem, tracks: List<MusicItem>): JSONObject {
+internal fun musicPlay(item: MusicItem, tracks: List<MusicItem>, playlist: MusicItem? = null): JSONObject {
     if (item.type != "track") return JSONObject().put("context_uri", item.uri)
+    if (playlist?.type == "playlist" && item.sourcePosition != null) {
+        return JSONObject().put("context_uri", playlist.uri)
+            .put("offset", JSONObject().put("position", item.sourcePosition))
+    }
     val start = tracks.indexOfFirst { it === item }
     val queue = if (start < 0) listOf(item) else tracks.drop(start).filter { it.type == "track" }.take(50)
     return JSONObject().put("uris", JSONArray(queue.map { it.uri }))

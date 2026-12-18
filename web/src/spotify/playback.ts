@@ -75,8 +75,8 @@ export function usePlayback(enabled = true): Playback {
     const polling = startPolling(pollOnce, () => setStatus(s => s === 'loading' ? 'error' : s), POLL_IDLE_MS)
     pollNow.current = polling.refresh
 
-    async function pollOnce(signal: AbortSignal, retried = false): Promise<number | null> {
-      const token = await accessToken(retried)
+    async function pollOnce(signal: AbortSignal, rejected?: string): Promise<number | null> {
+      const token = await accessToken(rejected)
       if (signal.aborted) return null
       if (!token) { setStatus('loggedOut'); return null }
       const sentAt = performance.now()
@@ -88,7 +88,7 @@ export function usePlayback(enabled = true): Playback {
       const rtt = performance.now() - sentAt
       if (res.status === 401) {
         // Token rejected early: renew once and try again; a second 401 means the login is gone.
-        if (!retried) return pollOnce(signal, true)
+        if (!rejected) return pollOnce(signal, token)
         setStatus('loggedOut')
         return null
       }

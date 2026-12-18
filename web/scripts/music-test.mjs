@@ -13,6 +13,17 @@ test('beholder sangens plass og bruker rå sidelengde etter filtrering', () => {
 test('søk koder spesialtegn', () => {
   assert.equal(new URLSearchParams(searchPath('B & C + Æ').split('?')[1]).get('q'),'B & C + Æ')
 })
+test('siste synlige låt fortsetter i Spotify-listen fra riktig forekomst på side to', () => {
+  const playlist = { type:'playlist', id:'list' }
+  const page = parseMusic({items:[
+    {track:track('same')}, null, {item:{...track('unavailable'), is_playable:false}}, {item:track('same')},
+  ], next:'page'}, 50)
+  assert.equal(page.next,54)
+  assert.deepEqual(playBody(page.items[1], page.items, playlist),
+    {context_uri:'spotify:playlist:list', offset:{position:53}})
+  assert.deepEqual(playBody(playlist, page.items, playlist), {context_uri:'spotify:playlist:list'})
+  assert.deepEqual(playBody(page.items[1], page.items, null), {uris:['spotify:track:same']})
+})
 test('felles Kotlin-kjerne velger én ny per fire fra grunnlisten', async () => {
   const page = await mixPage('Hardstyle',20,{id:'list'}, async url => {
     if (url === '/playlists/list/items') return {items:['a','b','c','d','e'].map(track)}

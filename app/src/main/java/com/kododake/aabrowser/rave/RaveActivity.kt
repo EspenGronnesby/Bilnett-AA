@@ -633,8 +633,14 @@ class RaveActivity : ComponentActivity() {
     /** Android's «may Rave hear the phone's sound?» answer → start the system sound source. */
     private val askSystemAudio = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
         val data = r.data
-        if (r.resultCode == RESULT_OK && data != null) SystemAudioService.start(this, r.resultCode, data)
-        else android.util.Log.d("RaveGenre", "systemlyd: Espen sa nei / avbrøt")
+        if (r.resultCode == RESULT_OK && data != null) {
+            try {
+                SystemAudioService.start(this, r.resultCode, data)
+            } catch (e: RuntimeException) {
+                android.util.Log.w("RaveGenre", "systemlyd: kunne ikke starte", e)
+                rememberSystemAudio(false)
+            }
+        } else rememberSystemAudio(false)
     }
     /** Party hears the phone's own sound (Spotify) when allowed; the Visualizer and the microphone are backups. */
     private var systemAudioOn = false
@@ -645,12 +651,18 @@ class RaveActivity : ComponentActivity() {
         try {
             val pm = getSystemService(android.media.projection.MediaProjectionManager::class.java)
             askSystemAudio.launch(pm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()))
-        } catch (e: Exception) { android.util.Log.w("RaveGenre", "systemlyd: kan ikke spørre", e) }
+        } catch (e: Exception) {
+            android.util.Log.w("RaveGenre", "systemlyd: kan ikke spørre", e)
+            rememberSystemAudio(false)
+        }
     }
     private fun setSystemAudio(on: Boolean) {
+        rememberSystemAudio(on)
+        if (on) { if (!SystemAudioService.running) requestSystemAudio() } else SystemAudioService.stop(this)
+    }
+    private fun rememberSystemAudio(on: Boolean) {
         systemAudioOn = on
         getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("systemAudio", on).apply()
-        if (on) { if (!SystemAudioService.running) requestSystemAudio() } else SystemAudioService.stop(this)
     }
     private val pickPreset = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
@@ -3254,7 +3266,7 @@ class RaveActivity : ComponentActivity() {
      *  Visning → Party-scene, so neither has a tile of its own. */
     @Composable
     private fun SettingsMain() {
-        TileGrid(listOf(
+        TileGrid(overview = true, tiles = listOf(
             Tile(Icons.Rounded.LibraryMusic, "Min musikk") { musicOpen = true },
             Tile(Icons.AutoMirrored.Rounded.QueueMusic, "Kø og historikk") { playlistOrigin = PlaylistOrigin.SETTINGS },
             Tile(Icons.Rounded.Dashboard, "Visning") { settingsPage = SettingsPage.VIEW },
@@ -3421,16 +3433,16 @@ class RaveActivity : ComponentActivity() {
 
     /** A single row on wide car displays leaves room for the most common settings below. */
     @Composable
-    private fun TileGrid(tiles: List<Tile>) {
+    private fun TileGrid(tiles: List<Tile>, overview: Boolean = false) {
         val cfg = androidx.compose.ui.platform.LocalConfiguration.current
         val carRow = LocalCarScreen.current && wideScreen(cfg) &&
             cfg.screenWidthDp * .92f >= 550.u.value * androidx.compose.ui.platform.LocalDensity.current.fontScale
         Column(verticalArrangement = Arrangement.spacedBy(12.u)) {
-            tiles.chunked(if (carRow) 4 else 2).forEach { row ->
+            tiles.chunked(if (carRow) tiles.size else 2).forEach { row ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.u)) {
                     row.forEach { t ->
                         Column(
-                            Modifier.weight(1f).fillMaxHeight().heightIn(min = if (carRow) 104.u else 128.u)
+                            Modifier.weight(1f).fillMaxHeight().heightIn(min = if (carRow && !overview) 104.u else 128.u)
                                 .clip(RoundedCornerShape(20.u))
                                 .background(if (t.selected) ST_TEXT else ST_CARD)
                                 .clickable(role = Role.Button) { if (settingsReady()) t.onClick() }
@@ -3438,10 +3450,13 @@ class RaveActivity : ComponentActivity() {
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
                         ) {
                             val ink = if (t.selected) ST_ON else ST_TEXT
-                            Icon(t.icon, null, tint = ink, modifier = Modifier.size(if (carRow) 38.u else 44.u))
-                            Spacer(Modifier.height(12.u))
-                            Text(t.label, fontSize = 18.us, fontWeight = FontWeight.SemiBold,
-                                color = ink, textAlign = TextAlign.Center)
+                            Icon(t.icon, null, tint = ink, modifier = Modifier.size(if (carRow && !overview) 38.u else 44.u))
+                            Spacer(Modifier.height(if (overview) 8.u else 12.u))
+                            // Reserve two lines so the queue label doesn't push its icon above the others.
+                            Box(Modifier.heightIn(min = if (overview) 44.u else 0.dp), contentAlignment = Alignment.Center) {
+                                Text(t.label, fontSize = 18.us, fontWeight = FontWeight.SemiBold,
+                                    color = ink, textAlign = TextAlign.Center)
+                            }
                         }
                     }
                 }
@@ -3643,64 +3658,45 @@ class RaveActivity : ComponentActivity() {
     }
 
     private var reorderJob: Job? = null
+    private var queueReset by mutableIntStateOf(0)
 
-    /**
-     * Rave's own queue (Espen 2026-12-18): Spotify cannot move songs in its queue, so Rave plays the new order itself:
-     * the current song (same spot) followed by the upcoming songs as Espen dragged them, as one list on Spotify (Web API,
-     * Premium). Spotify's own queue then shows the same order. Songs further down than Rave can see are not included.
-     */
     private fun reorderQueue(items: List<android.media.session.MediaSession.QueueItem>) {
         reorderJob?.cancel()
-        val droppedOn = controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID)
+        val session = controller
+        val song = trackIdentity
+        fun snapshot() = if (queueIndex < 0) emptyList() else queue.drop(queueIndex + 1).queueKeys()
+        val before = snapshot()
+        val requested = items.queueKeys()
+        if (requested == before) return
+        if (requested.size != before.size || requested.toSet() != before.toSet()) {
+            queueReset++
+            return
+        }
+        fun unchanged() = session?.packageName == SPOTIFY && controller === session &&
+            trackIdentity == song && snapshot() == before
         reorderJob = lifecycleScope.launch {
-            delay(700L)   // a second drag right after: send only the last order
-            fun uriOf(id: String?) = id?.let { Regex("spotify:track:[A-Za-z0-9]{22}").find(it)?.value }
-            if (controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID) != droppedOn) {
-                android.widget.Toast.makeText(applicationContext, "Sangen byttet: flytt igjen", android.widget.Toast.LENGTH_SHORT).show()
-                return@launch
-            }
-            android.util.Log.d("RaveQueue", "flytt: nå=${controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID)} " +
-                "første=${items.firstOrNull()?.description?.mediaId} uri=${items.firstOrNull()?.description?.mediaUri}")
-            val result = try {
-                var current = uriOf(controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID))
-                var position = positionMs()
-                var playingNow = playing
-                var uris = items.map { uriOf(it.description.mediaId) ?: uriOf(it.description.mediaUri?.toString()) }
-                if (current == null || uris.any { it == null }) {
-                    // The phone's queue has no Spotify ids: ask Spotify itself, and match the songs by name.
-                    val player = spotifySession.request("/me/player")
-                    current = player.optJSONObject("item")?.optString("uri")?.takeIf { it.isNotBlank() } ?: current
-                    position = player.optLong("progress_ms", position); playingNow = player.optBoolean("is_playing", playingNow)
-                    val list = spotifySession.request("/me/player/queue").optJSONArray("queue")
-                    val pool = (0 until (list?.length() ?: 0)).map { list!!.getJSONObject(it) }.toMutableList()
-                    uris = items.mapIndexed { i, q ->
-                        uris[i] ?: run {
-                            val name = q.description.title?.toString().orEmpty()
-                            val at = pool.indexOfFirst { it.optString("name").equals(name, ignoreCase = true) }
-                            if (at >= 0) pool.removeAt(at).optString("uri") else null
-                        }
-                    }
+            delay(700L)
+            val failure = try {
+                if (!unchanged()) throw MusicError(0, "Køen ble endret. Prøv igjen.")
+                val current = QueueTrack(spotifyTrack(currentMediaId), title, artist)
+                val tracks = items.map { item ->
+                    val d = item.description
+                    QueueTrack(spotifyTrack(d.mediaId) ?: spotifyTrack(d.mediaUri?.toString()),
+                        d.title?.toString().orEmpty(), cleanArtist(d.subtitle?.toString()).orEmpty())
                 }
-                val next = uris.filterNotNull()
-                if (current == null || next.isEmpty()) "Fant ikke sangene hos Spotify"
-                else {
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                        spotifySession.request("/me/player/play", org.json.JSONObject()
-                            .put("uris", org.json.JSONArray(listOf(current) + next)).put("position_ms", position.coerceAtLeast(0L)))
-                        if (!playingNow) spotifySession.request("/me/player/pause", org.json.JSONObject())
-                    }
-                    if (next.size < items.size) "Køen er flyttet (${next.size} av ${items.size} sanger)" else "Køen er flyttet"
+                val uris = resolveQueue(current, tracks) { spotifySession.request("/me/player/queue") }
+                    ?: throw MusicError(0, "Fant ikke alle sangene. Køen er uendret.")
+                spotifySession.replaceQueue(uris) {
+                    if (!unchanged()) throw MusicError(0, "Køen ble endret. Prøv igjen.")
+                    QueuePlayback(positionMs().coerceAtLeast(0L), paused = !playing)
                 }
-            } catch (e: kotlinx.coroutines.CancellationException) { throw e
-            } catch (e: MusicError) {
-                if (e.status == 401 || e.status == 403) "Logg inn med Spotify på nytt (Min musikk)" else e.message ?: "Kunne ikke flytte køen"
-            } catch (e: Exception) {
-                android.util.Log.w("RaveQueue", "flytt feilet", e); "Kunne ikke flytte køen"
-            }
-            android.widget.Toast.makeText(applicationContext, result, android.widget.Toast.LENGTH_SHORT).show()
-            android.util.Log.d("RaveQueue", "svar: $result; sendt først: ${items.take(3).joinToString { it.description.title.toString() }}")
-            delay(3_000L)
-            android.util.Log.d("RaveQueue", "Spotify nå: ${controller?.queue?.let { q -> val i = queueIndex; q.drop(i + 1).take(3).joinToString { it.description.title.toString() } }}")
+                null
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: MusicError) {
+                if (e.status == 401) "Koble til Spotify i Min musikk" else e.message ?: "Kunne ikke flytte køen"
+            } catch (_: Exception) { "Kunne ikke flytte køen" }
+            if (failure != null) queueReset++
+            android.widget.Toast.makeText(applicationContext, failure ?: "Køen er flyttet", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3772,7 +3768,8 @@ class RaveActivity : ComponentActivity() {
             },
             onBack = { playlistOrigin = null },
             onClose = { playlistOrigin = null; settingsPage = null; controls = controls.tap(SystemClock.elapsedRealtime()) },
-            onReorder = { reorderQueue(it) },
+            orderVersion = queueReset,
+            onReorder = if (controller?.packageName == SPOTIFY) ::reorderQueue else null,
             transport = { TransportButtons(::buttonInteraction) })
     }
 

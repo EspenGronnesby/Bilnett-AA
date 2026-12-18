@@ -87,8 +87,10 @@ internal fun MusicPanel(activity: Activity, session: SpotifySession, image: @Com
     val connected by session.connection.collectAsState()
     var error by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
+    var waitingForBrowser by remember { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
-    val catalog = remember(connected) { MusicCatalog { session.request(it) } }
+    var loginVersion by remember { mutableIntStateOf(0) }
+    val catalog = remember(connected, loginVersion) { MusicCatalog { session.request(it) } }
     fun authenticate(out: Boolean) {
         if (working || car) return
         working = true
@@ -100,11 +102,15 @@ internal fun MusicPanel(activity: Activity, session: SpotifySession, image: @Com
                     prefs.edit { clear(); putBoolean("askedSpotify", true) }
                 } else {
                     prefs.edit { putBoolean("askedSpotify", true) }
-                    session.login(activity)
+                    val updating = connected == true
+                    waitingForBrowser = coroutineContext.job
+                    session.login(activity) { waitingForBrowser = null }
+                    // Renewed consent keeps the session connected. Reload the catalog and return home.
+                    if (updating) loginVersion++
                 }
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) { error = e.explain() }
-            finally { working = false }
+            finally { waitingForBrowser = null; working = false }
         }
     }
     // Opening Min musikk on the phone is the only automatic entry to browser consent.
@@ -115,17 +121,19 @@ internal fun MusicPanel(activity: Activity, session: SpotifySession, image: @Com
             authenticate(false)
         }
     }
-    key(connected) {
+    key(connected, loginVersion) {
         MusicBrowser(car, connected, working, error, catalog, prefs, image, ::authenticate,
             expired = { error = "Logg inn igjen for å fortsette." },
-            play = { body -> session.request("/me/player/play", body); close() }, back, close)
+            play = { body -> session.request("/me/player/play", body); close() }, back, close,
+            cancelLogin = waitingForBrowser?.let { job -> { job.cancel() } })
     }
 }
 
 @Composable
 internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, loginError: String, catalog: MusicCatalog,
     prefs: android.content.SharedPreferences, image: @Composable (String) -> Bitmap?, authenticate: (Boolean) -> Unit,
-    expired: () -> Unit, play: suspend (JSONObject) -> Unit, onBack: () -> Unit, close: () -> Unit) {
+    expired: () -> Unit, play: suspend (JSONObject) -> Unit, onBack: () -> Unit, close: () -> Unit,
+    cancelLogin: (() -> Unit)? = null) {
     var section by remember { mutableStateOf("") }
     var list by remember { mutableStateOf<MusicItem?>(null) }
     var genre by remember { mutableStateOf("") }
@@ -137,7 +145,6 @@ internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, l
     var term by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("track") }
     var account by remember { mutableStateOf(false) }
-    var retry by remember { mutableIntStateOf(0) }
     var pinned by remember(connected) { mutableStateOf(prefs.getStringSet("pins", emptySet()).orEmpty()) }
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
@@ -158,10 +165,11 @@ internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, l
     BackHandler { back() }
     fun start(item: MusicItem, tracks: List<MusicItem>) {
         if (sending) return
+        val playlist = list
         sending = true
         feedback = ""
         scope.launch {
-            try { play(musicPlay(item, tracks)) }
+            try { play(musicPlay(item, tracks, playlist)) }
             catch (e: CancellationException) { throw e }
             catch (e: Exception) { if ((e as? MusicError)?.status == 401) expired() else feedback = e.explain() }
             finally { sending = false }
@@ -194,11 +202,13 @@ internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, l
                         else -> "Koble til Spotify for å finne musikken din."
                     }, color = ST_TEXT, fontSize = 19.sp)
                     if (loginError.isNotEmpty()) Text(loginError, color = ST_MUTED)
-                    if (!car && !working && connected != null)
-                        Action(if (account) "Koble fra Spotify" else "Koble til Spotify", selected = true) {
-                            authenticate(account)
-                            account = false
+                    if (!car && cancelLogin != null) Action("Avbryt innlogging", run = cancelLogin)
+                    if (!car && !working && connected != null) {
+                        Action(if (account) "Oppdater tilgang" else "Koble til Spotify", selected = true) {
+                            authenticate(false)
                         }
+                        if (account) Action("Koble fra Spotify") { authenticate(true) }
+                    }
                 }
                 return@Column
             }
@@ -262,21 +272,25 @@ internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, l
                 mix -> "mix"
                 else -> return@Column
             }
-            val resultsKey = listOf(path, genre, ratio, source, retry)
+            val resultsKey = listOf(path, genre, ratio, source)
             val selectedGenre = genre
             val selectedRatio = ratio
             val selectedSource = source
             var rows by remember(resultsKey) { mutableStateOf<List<MusicItem>>(emptyList()) }
             var offset by remember(resultsKey) { mutableIntStateOf(0) }
+            var retry by remember(resultsKey) { mutableIntStateOf(0) }
             var next by remember(resultsKey) { mutableStateOf<Int?>(null) }
             var loading by remember(resultsKey) { mutableStateOf(true) }
             var error by remember(resultsKey) { mutableStateOf("") }
-            LaunchedEffect(resultsKey, offset) {
+            // A retry fetches the failed page without replacing earlier pages or their scroll state.
+            val requestedOffset = offset
+            LaunchedEffect(resultsKey, requestedOffset, retry) {
                 loading = true
+                error = ""
                 feedback = ""
                 try {
                     val page = withContext(Dispatchers.IO) {
-                        if (mix) catalog.mix(selectedGenre, selectedRatio, selectedSource) else catalog.page(path, offset)
+                        if (mix) catalog.mix(selectedGenre, selectedRatio, selectedSource) else catalog.page(path, requestedOffset)
                     }
                     rows = rows + page.rows
                     next = page.next
@@ -286,10 +300,7 @@ internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, l
             }
             if (sending || feedback.isNotBlank()) Text(if (sending) "Starter …" else feedback, color = ST_TEXT, fontSize = 17.sp)
             if (list != null) Action("Spill hele listen", selected = true) { start(list!!, emptyList()) }
-            if (error.isNotBlank()) {
-                Text(error, color = ST_MUTED, fontSize = 17.sp)
-                Action("Prøv igjen") { retry++ }
-            } else if (rows.isEmpty() && next == null) {
+            if (error.isBlank() && rows.isEmpty() && next == null) {
                 EmptySongs(if (loading) "Henter fra Spotify …" else if (mix) "For få ulike låter. Prøv en annen liste eller andel." else "Ingen treff.")
             }
             val sorted = remember(rows, pinned) { if (path == "/me/playlists") rows.sortedByDescending { it.id in pinned } else rows }
@@ -320,7 +331,17 @@ internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, l
                             }
                             Spacer(Modifier.fillMaxWidth().height(1.dp).background(ST_LINE))
                         }
-                        next?.let { more -> item { Action(if (loading) "Henter …" else "Vis flere", modifier = Modifier.fillMaxWidth()) { offset = more } } }
+                        if (error.isNotBlank()) {
+                            item {
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(error, Modifier.weight(1f), color = ST_MUTED, fontSize = 17.sp)
+                                    Action("Prøv igjen") { retry++ }
+                                }
+                            }
+                        } else next?.let { more ->
+                            item { Action(if (loading) "Henter …" else "Vis flere", Modifier.fillMaxWidth()) { offset = more } }
+                        }
                     }
                 }
             }

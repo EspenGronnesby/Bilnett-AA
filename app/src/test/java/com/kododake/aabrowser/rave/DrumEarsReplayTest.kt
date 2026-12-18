@@ -129,10 +129,14 @@ class DrumEarsReplayTest {
             val fr = frames(pcm, src)
             val old = HardstyleAudio(); val ears = DrumEars()
             val found = HashMap<String, MutableList<Double>>()
-            var lastKick = 0f
+            var lastKick = 0f; var lastBeat = 0L
             for ((t, b) in fr) {
                 val ms = (t * 1000).toLong() + 10_000L
                 val h = old.accept(b, rate, ms)
+                // The beat clock's own beats (what the shake follows): a kick each time it registers a new beat.
+                if (h.beatAt != lastBeat && h.beatAt > 0L && h.beatConfidence >= BEAT_CLOCK_MIN_CONFIDENCE)
+                    found.getOrPut("takt:kick") { ArrayList() } += (h.beatAt - 10_000L) / 1000.0
+                lastBeat = h.beatAt
                 if (h.kick >= .69f && h.kick > lastKick) found.getOrPut("gammel:kick") { ArrayList() } += t
                 lastKick = h.kick
                 if (h.snare >= 1f) found.getOrPut("gammel:snare") { ArrayList() } += t
@@ -143,8 +147,9 @@ class DrumEarsReplayTest {
                 if (e.hat) found.getOrPut("ny:hat") { ArrayList() } += t
                 if (e.bassHit) found.getOrPut("ny:bass") { ArrayList() } += t
             }
-            for (det in listOf("gammel", "ny")) for (k in kinds) {
-                if (det == "gammel" && k == "bass") continue
+            for (det in listOf("gammel", "ny", "takt")) for (k in kinds) {
+                if (det != "ny" && k == "bass") continue
+                if (det == "takt" && k != "kick") continue
                 val (t, lag) = score(song.truth.getValue(k), found["$det:$k"].orEmpty())
                 put("$src|$det:$k|${song.genre}", t, lag)
                 put("$src|$det:$k|ALLE", Tally().also { it.add(t) }, lag)
@@ -167,6 +172,7 @@ class DrumEarsReplayTest {
                 }
                 sb.append("\n")
             }
+            for (g in genres) res["$src|takt:kick|$g"]?.let { sb.append("taktklokke-kick $g: %3.0f/%3.0f\n".format(Locale.US, it.recall(), it.falseShare())) }
             val lagNew = lags["$src|ny:kick"].orEmpty().sorted(); val lagOld = lags["$src|gammel:kick"].orEmpty().sorted()
             sb.append("forsinkelse kick (median): gammel %.0f ms, ny %.0f ms\n\n".format(Locale.US,
                 1000 * (lagOld.getOrNull(lagOld.size / 2) ?: 0.0), 1000 * (lagNew.getOrNull(lagNew.size / 2) ?: 0.0)))

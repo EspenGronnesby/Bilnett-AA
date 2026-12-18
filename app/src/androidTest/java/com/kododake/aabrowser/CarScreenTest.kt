@@ -148,9 +148,9 @@ class CarScreenTest {
                         }
                         SystemClock.sleep(450)
                     }
-                    tap(.27f, "MusicOpen", true)
+                    tap(if (car) .15f else .27f, "MusicOpen", true)
                     assertEquals(true, SpotifySession.shared(context).connection.value)
-                    tap(.73f, "PlaylistOrigin", PlaylistOrigin.SETTINGS)
+                    tap(if (car) .33f else .73f, "PlaylistOrigin", PlaylistOrigin.SETTINGS)
                     continue
                 }
                 shot("standard")
@@ -170,7 +170,6 @@ class CarScreenTest {
                 assertCentered()
                 instrumentation.runOnMainSync {
                     show("CoverPct", 100)
-                    show("ShowAnalysis", false)
                     show("HardstyleOn", true)
                 }
                 shot("aura")

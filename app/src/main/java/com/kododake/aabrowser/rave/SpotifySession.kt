@@ -25,7 +25,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
+
+internal data class QueuePlayback(val positionMs: Long, val paused: Boolean)
 
 internal class MusicError(val status: Int, message: String) : IOException(message)
 
@@ -68,11 +71,11 @@ internal class SpotifySession private constructor(context: Context) {
     private fun random() = Base64.getUrlEncoder().withoutPadding()
         .encodeToString(ByteArray(32).apply { SecureRandom().nextBytes(this) })
 
-    suspend fun login(activity: Activity) = withContext(Dispatchers.IO) {
+    suspend fun login(activity: Activity, onCode: () -> Unit) = withContext(Dispatchers.IO) {
         if (clientId.isBlank()) throw MusicError(0, "Denne versjonen mangler Spotify-klient-ID.")
         val verifier = random()
         val state = random()
-        ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use listener@ { server ->
+        ServerSocket(0, 4, InetAddress.getByName("127.0.0.1")).use { server ->
             val redirect = "http://127.0.0.1:${server.localPort}/callback"
             val url = "https://accounts.spotify.com/authorize".toHttpUrl().newBuilder()
                 .addQueryParameter("client_id", clientId).addQueryParameter("response_type", "code")
@@ -85,7 +88,8 @@ internal class SpotifySession private constructor(context: Context) {
             }
             server.soTimeout = 500
             val deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(3)
-            while (System.nanoTime() < deadline) {
+            var authorized = false
+            while (!authorized && System.nanoTime() < deadline) {
                 ensureActive()
                 val socket = try { server.accept() } catch (_: SocketTimeoutException) { continue }
                 socket.use connection@ {
@@ -112,23 +116,24 @@ internal class SpotifySession private constructor(context: Context) {
                         throw e
                     }
                     if (code == null) return@connection
-                    ensureActive()
+                    withContext(Dispatchers.Main.immediate) { onCode() }
                     try {
                         mutex.withLock {
+                            ensureActive()
                             token(FormBody.Builder().add("grant_type", "authorization_code").add("code", code)
                                 .add("code_verifier", verifier).add("redirect_uri", redirect), null)
                         }
                         reply(SpotifyResult.CONNECTED)
+                        authorized = true
                     } catch (e: IOException) {
                         reply(SpotifyResult.FAILED)
                         throw e
                     }
-                    return@listener
                 }
             }
-            throw MusicError(0, "Tiden gikk ut. Prøv å logge inn igjen.")
+            if (!authorized) throw MusicError(0, "Tiden gikk ut. Prøv å logge inn igjen.")
+            activity.finishSpotifyTab(server)
         }
-        activity.finishSpotifyTab()
     }
 
     private fun token(form: FormBody.Builder, old: String?): String {
@@ -163,39 +168,60 @@ internal class SpotifySession private constructor(context: Context) {
     }
 
     suspend fun request(path: String, play: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
-        mutex.withLock {
-            ensureActive()
-            if (System.nanoTime() < blockedUntil) throw MusicError(429, "Spotify ber oss vente. Prøv igjen senere.")
-            val session = read() ?: throw MusicError(401, "Koble til Spotify på telefonen.")
-            var access = session.optString("access")
-            var renew = session.optLong("expires") < System.currentTimeMillis() + 60_000
-            for (attempt in 0..1) {
-                if (renew) {
-                    val refresh = read()?.getString("refresh") ?: throw IOException()
-                    access = token(FormBody.Builder().add("grant_type", "refresh_token").add("refresh_token", refresh), refresh)
-                }
-                ensureActive()
-                val request = Request.Builder().url("https://api.spotify.com/v1$path")
-                    .header("Authorization", "Bearer $access")
-                if (play != null) request.put(play.toString().toRequestBody("application/json".toMediaType()))
-                http.newCall(request.build()).execute().use { response ->
-                    when (response.code) {
-                        401 -> renew = true
-                        403 -> throw MusicError(403, if (play != null) "Avspilling ble avvist. Sjekk Spotify Premium og enheten." else "Spotify gir ikke tilgang til dette innholdet.")
-                        404 -> throw MusicError(404, if (play != null) "Start Spotify på telefonen og prøv igjen." else "Spotify deler ikke låtene i denne listen.")
-                        429 -> {
-                            blockedUntil = System.nanoTime() + TimeUnit.SECONDS.toNanos(response.header("Retry-After")?.toLongOrNull() ?: 30L)
-                            throw MusicError(429, "Spotify ber oss vente. Prøv igjen senere.")
-                        }
-                        else -> {
-                            if (!response.isSuccessful) throw MusicError(response.code, "Spotify kunne ikke fullføre. Prøv igjen.")
-                            return@withLock if (play != null) JSONObject() else JSONObject(response.body.string())
-                        }
+        mutex.withLock { requestLocked(path, play) }
+    }
+
+    suspend fun replaceQueue(uris: List<String>, playback: () -> QueuePlayback) = withContext(Dispatchers.IO) {
+        mutex.sendQueue(play = {
+            val body = JSONObject().put("uris", JSONArray(uris))
+            var paused = false
+            requestLocked("/me/player/play", body) {
+                // Refreshing credentials or waiting for another request may have taken seconds.
+                val state = withContext(Dispatchers.Main.immediate) { playback() }
+                body.put("position_ms", state.positionMs)
+                paused = state.paused
+            }
+            paused
+        }, pause = { requestLocked("/me/player/pause", JSONObject()) })
+    }
+
+    private suspend fun requestLocked(path: String, play: JSONObject?, beforeSend: suspend () -> Unit = {}): JSONObject {
+        currentCoroutineContext().ensureActive()
+        if (System.nanoTime() < blockedUntil) throw MusicError(429, "Spotify ber oss vente. Prøv igjen senere.")
+        val session = read() ?: throw MusicError(401, "Koble til Spotify på telefonen.")
+        var access = session.optString("access")
+        var renew = session.optLong("expires") < System.currentTimeMillis() + 60_000
+        for (attempt in 0..1) {
+            if (renew) {
+                val refresh = read()?.getString("refresh") ?: throw IOException()
+                access = token(FormBody.Builder().add("grant_type", "refresh_token").add("refresh_token", refresh), refresh)
+            }
+            currentCoroutineContext().ensureActive()
+            beforeSend()
+            val request = Request.Builder().url("https://api.spotify.com/v1$path")
+                .header("Authorization", "Bearer $access")
+            if (play != null) request.put(play.toString().toRequestBody("application/json".toMediaType()))
+            http.newCall(request.build()).execute().use { response ->
+                when (response.code) {
+                    401 -> renew = true
+                    403 -> throw MusicError(403, when {
+                        path == "/me/player/queue" -> "Oppdater tilgang under Min musikk → Spotify-konto på telefonen."
+                        play != null -> "Avspilling ble avvist. Sjekk Spotify Premium og enheten."
+                        else -> "Spotify gir ikke tilgang til dette innholdet."
+                    })
+                    404 -> throw MusicError(404, if (play != null) "Start Spotify på telefonen og prøv igjen." else "Spotify deler ikke låtene i denne listen.")
+                    429 -> {
+                        blockedUntil = System.nanoTime() + TimeUnit.SECONDS.toNanos(response.header("Retry-After")?.toLongOrNull() ?: 30L)
+                        throw MusicError(429, "Spotify ber oss vente. Prøv igjen senere.")
+                    }
+                    else -> {
+                        if (!response.isSuccessful) throw MusicError(response.code, "Spotify kunne ikke fullføre. Prøv igjen.")
+                        return if (play != null) JSONObject() else JSONObject(response.body.string())
                     }
                 }
             }
-            clear()
-            throw MusicError(401, "Logg inn med Spotify igjen.")
         }
+        clear()
+        throw MusicError(401, "Logg inn med Spotify igjen.")
     }
 }

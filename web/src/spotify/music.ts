@@ -1,6 +1,6 @@
 import { buildMusicMix } from '../core/generated/rave-core.mjs'
 
-export type MusicItem = { id: string; type: 'album' | 'track' | 'artist' | 'playlist'; name: string; by: string; image?: string }
+export type MusicItem = { id: string; type: 'album' | 'track' | 'artist' | 'playlist'; name: string; by: string; image?: string; position?: number }
 export type MusicPage = { items: MusicItem[]; next?: number }
 export const genres: Record<string, string> = {
   Hardstyle: 'hardstyle', EDM: 'edm', Rap: 'hip hop', Pop: 'pop', Rock: 'rock', Techno: 'techno', Reggaeton: 'reggaeton', Reggae: 'reggae',
@@ -15,13 +15,13 @@ type ResponsePage = { items?: (Raw | null)[]; next?: string; cursors?: object }
 export function parseMusic(data: ResponsePage & { tracks?: ResponsePage; albums?: ResponsePage; artists?: ResponsePage }, offset: number): MusicPage {
   const page = data.tracks ?? data.albums ?? data.artists ?? data
   const raw = page.items ?? []
-  const items = raw.flatMap((entry): MusicItem[] => {
+  const items = raw.flatMap((entry, index): MusicItem[] => {
     const t = entry?.item ?? entry?.track ?? entry
     if (!t?.name || !t.id || !/^[a-zA-Z0-9]+$/.test(t.id) || !t.type || !['track', 'playlist', 'album', 'artist'].includes(t.type)
       || t.is_local || t.is_playable === false) return []
     const images = t.album?.images ?? t.images
     const image = images?.[1]?.url ?? images?.[0]?.url
-    return [{ type: t.type, id: t.id, name: t.name, image: image?.startsWith('https://') ? image : undefined,
+    return [{ type: t.type, id: t.id, name: t.name, position: offset + index, image: image?.startsWith('https://') ? image : undefined,
       by: t.type === 'playlist' ? t.owner?.display_name || 'Spilleliste' : t.type === 'artist' ? 'Artist' : t.artists?.map(a => a.name).join(', ') ?? '' }]
   })
   return { items, next: page.next && raw.length && !page.cursors ? offset + raw.length : undefined }
@@ -38,8 +38,12 @@ export async function mixPage(genre: string, percent: number, source: MusicItem 
   return { items: buildMusicMix(a.map(x => x.id), b.map(x => x.id), percent).map(id => items.get(id)!) }
 }
 
-export function playBody(item: MusicItem, songs: MusicItem[]) {
+export function playBody(item: MusicItem, songs: MusicItem[], playlist?: MusicItem | null) {
   if (item.type !== 'track') return { context_uri: 'spotify:' + item.type + ':' + item.id }
+  // Keep Spotify's full playlist, including unseen pages. The raw index disambiguates duplicates.
+  if (playlist?.type === 'playlist' && item.position != null) {
+    return { context_uri: 'spotify:playlist:' + playlist.id, offset: { position: item.position } }
+  }
   const start = songs.indexOf(item)
   return { uris: (start === -1 ? [item] : songs.slice(start)).filter(s => s.type === 'track').slice(0, 50).map(s => 'spotify:track:' + s.id) }
 }

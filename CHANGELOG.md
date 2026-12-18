@@ -3,15 +3,22 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
-## Ikke publisert
+## Bilnett 3.3 (305) — 18. desember 2026
+
+- Når du velger en låt i en Spotify-spilleliste på Android eller web, fortsetter avspillingen i hele listen. Dette fungerer også for duplikater og låter på neste side.
+- På Android beholder «Prøv igjen» plassen i listen ved nettfeil. Du kan også avbryte innloggingen hvis du har lukket nettleseren.
+- En angret køflytting sendes ikke videre mens den venter på Spotify. Rave venter med å aktivere avspillingspilene til køen er oppdatert.
+- På web gjenbruker samtidige Spotify-forespørsler fornyet tilgang. Forsinkede svar fra en eldre innlogging skal ikke logge deg ut.
+- Hvis Spotify mangler tilgang til køen, kan du velge «Oppdater tilgang» under «Min musikk» → Spotify-konto på telefonen. Festede lister blir værende.
+- Rave avbryter flyttingen hvis en sang ikke kan identifiseres entydig, eller hvis sangen eller køen endres mens du flytter.
 
 - I «Kø» kan du holde på en sang og dra den dit du vil, slik som i Spotify. Rave sender den nye rekkefølgen til Spotify, og sangen som spilles fortsetter der den var. Etter en flytting spiller Spotify sangene som står i køen, men ikke resten av spillelisten. Hvis du var logget inn før, kan Spotify be om ny innlogging.
 - Innstillinger har like store kort: Min musikk, Kø og historikk, Visning, Bilen og Analyse. Tekst stilles på skjermen. Party-innstillingene ligger under Visning → Party-scene. Delene i Visning og Party-scene er lukket til du åpner dem.
 - Analyse åpnes i fullskjerm. Der ser du AI-en live og kan rette sangdeler, sjanger og effekter for hele sangen. Party-visningen vises uten analysepanel.
 - Under Analyse → Effekter kan du prøve «Systemlyd», som lar Party høre lyden fra telefonen direkte. Spotify gir foreløpig bare stillhet, så den er av som standard.
-- Nye «trommeører» lytter i bakgrunnen etter kick, snare, hi-hat og bass. De styrer ikke effektene ennå.
+- Vi tester nye «trommeører» for kick, snare, hi-hat og bass på lydklipp. Appen bruker fortsatt den eksisterende detektoren.
 
-- Etter vellykket Spotify-innlogging på Android kan du trykke «Tilbake til Rave» med én gang eller vente tre sekunder på automatisk retur til «Min musikk». Returknappen er også tilgjengelig ved avbrutt eller mislykket innlogging.
+- Etter vellykket Spotify-innlogging på Android kan du trykke «Tilbake til Rave» med én gang eller vente tre sekunder på automatisk retur til «Min musikk». Begge lukker innloggingsfanen uten å åpne Androids appvelger. Ved avbrutt eller mislykket innlogging får du en lenke tilbake.
 
 - «Min musikk» åpner Spotify-biblioteket fra bilskjermen, mobilen eller M på web. Finn topplåter og likte sanger, fest spillelister, åpne nylig spilte låter eller søk etter låter, album og artister. Bilskjermen viser siste søk fra telefonen.
 - «Oppdag» blander topplåter eller en valgt liste med utgivelser fra inneværende år. «Sjangre» avgrenser søket til én sjanger. Android og web bruker samme Kotlin-kode for rekkefølge, andeler og duplikater.

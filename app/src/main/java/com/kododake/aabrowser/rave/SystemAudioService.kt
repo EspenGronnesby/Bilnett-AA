@@ -24,7 +24,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 /**
- * Party's main sound source: the phone's own playback (Spotify), captured with AudioPlaybackCapture.
+ * Optional playback capture for apps that share their audio. Spotify may deliver silence.
  * Unlike the Visualizer (20 frames/s, 8-bit, every frame scaled on its own) this is the raw music in
  * full quality, so kick, snare, hi-hat and bass can be told apart. Unlike the microphone it hears no car.
  *
@@ -47,7 +47,13 @@ class SystemAudioService : Service() {
         val data = intent?.getParcelableExtra<Intent>(EXTRA_DATA)
         Log.d("RaveGenre", "systemlyd: start (lov=${data != null}, kjører=${projection != null})")
         // Order matters: foreground with the media projection type first (also on a repeated start), then the projection.
-        startForeground(NOTE_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        try {
+            startForeground(NOTE_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } catch (e: SecurityException) {
+            status = "Systemlyd: mangler tilgang"
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (projection != null) return START_NOT_STICKY
         if (data == null) { stopSelf(); return START_NOT_STICKY }
         val p = try {
@@ -60,6 +66,7 @@ class SystemAudioService : Service() {
         projection = p
         val rec = try { recorder(p) } catch (e: Exception) { Log.w("RaveGenre", "systemlyd: kan ikke ta opp", e); null }
         if (rec == null) { status = "Systemlyd: Android sa nei"; Log.w("RaveGenre", "systemlyd: fikk ikke opptaker"); stopSelf(); return START_NOT_STICKY }
+        lastSoundAt = 0L
         running = true
         status = "Systemlyd"
         loop = true
@@ -127,7 +134,13 @@ class SystemAudioService : Service() {
             try { rec.stop() } catch (_: Exception) { }
             rec.release()
             Wav.close()
-            running = false
+            // A read error can end the thread before Android stops the projection.
+            // Release the service too, so a subsequent start can create a new recorder.
+            if (loop) {
+                running = false
+                status = "Systemlyd stoppet"
+                stopSelf()
+            }
         }
     }
 
@@ -204,7 +217,7 @@ class SystemAudioService : Service() {
             private set
 
         /** Playing music is heard right now (not just a running capture of silence). */
-        fun hearing(nowMs: Long) = running && nowMs - lastSoundAt < 1_500L
+        fun hearing(nowMs: Long) = running && lastSoundAt > 0L && nowMs - lastSoundAt < 1_500L
 
         fun start(context: Context, code: Int, data: Intent) {
             context.startForegroundService(Intent(context, SystemAudioService::class.java)

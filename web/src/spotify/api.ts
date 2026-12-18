@@ -5,9 +5,9 @@ import { accessToken } from './auth'
 
 const BASE = 'https://api.spotify.com/v1'
 
-export async function spotifyFetch(path: string, init: RequestInit = {}, renewed = false): Promise<Response> {
+export async function spotifyFetch(path: string, init: RequestInit = {}, rejected?: string): Promise<Response> {
   init.signal?.throwIfAborted()
-  const token = await accessToken(renewed)
+  const token = await accessToken(rejected)
   if (!token) throw new Error('logged out')
   const timeout = AbortSignal.timeout(10_000)
   const res = await fetch(`${BASE}${path}`, {
@@ -15,7 +15,7 @@ export async function spotifyFetch(path: string, init: RequestInit = {}, renewed
     signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     headers: { ...(init.headers ?? {}), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   })
-  if (res.status === 401 && !renewed) return spotifyFetch(path, init, true)
+  if (res.status === 401 && !rejected) return spotifyFetch(path, init, token)
   // Never replay a delayed skip, seek or device transfer on a different song after a 429.
   return res
 }

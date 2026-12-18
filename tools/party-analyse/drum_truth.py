@@ -128,6 +128,121 @@ def truth_of(drums, bass, genre, dur):
     }
 
 
+GRID_GENRES = {"HARDSTYLE": (135.0, 200.0), "EDM": (115.0, 140.0)}
+
+
+def grid_kicks(drums, bass, lo_bpm, hi_bpm, hint=0.0, all_beats=False):
+    """Four-on-the-floor (hardstyle, EDM): the kick is on every beat, and in hardstyle it IS the bass, so Demucs splits it
+    between the drum and bass tracks. Instead of trusting one track: the low thump of both together gives a beat strength
+    per frame; a fine search over tempo and phase lays the grid on it; every grid beat with a clear thump is a kick, moved
+    to the thump itself (±35 ms). Beats without a thump (breakdown) are no kick."""
+    f = np.fft.rfftfreq(N_FFT, 1 / SR)
+    s = spec(drums + bass)
+    low = s[(f >= 30) & (f < 200)]
+    lg = np.log1p(1000 * low)
+    o = np.maximum(0, np.diff(lg, axis=1, prepend=lg[:, :1])).sum(0)
+    o = o / (np.percentile(o, 99) + 1e-9)
+    fps = SR / HOP
+    n = len(o)
+    best = (-1.0, 0.0, 0.0)
+    bpms = np.arange(lo_bpm, hi_bpm, 0.05)
+    if hint:
+        h = [b for b in (hint, hint * 2, hint / 2) if lo_bpm <= b <= hi_bpm]
+        if h:
+            bpms = np.arange(h[0] * 0.98, h[0] * 1.02, 0.02)
+    win = np.maximum.reduce([np.roll(o, k) for k in range(-2, 3)])   # tolerate ±2 frames (±12 ms)
+    for bpm in bpms:
+        per = 60.0 / bpm * fps
+        idx0 = np.arange(0, n - 1, per)
+        for ph in np.arange(0, per, 1.0):
+            idx = (idx0 + ph).astype(int)
+            idx = idx[idx < n]
+            sc = win[idx].mean()
+            if sc > best[0]:
+                best = (sc, bpm, ph)
+    _, bpm, ph = best
+    per = 60.0 / bpm * fps
+    strong = []
+    reach = int(0.035 * fps)
+    for g in np.arange(ph, n - 1, per):
+        a, b = max(0, int(g) - reach), min(n, int(g) + reach + 1)
+        i = a + int(np.argmax(o[a:b]))
+        strong.append((i, o[i]))
+    vals = np.array([v for _, v in strong])
+    thr = max(0.12, 0.35 * np.percentile(vals, 75)) if len(vals) else 1
+    if all_beats:
+        return [round(at(i), 4) for i, _ in strong], round(float(bpm), 2)
+    kicks = [round(at(i), 4) for i, v in strong if v >= thr]
+    return kicks, round(float(bpm), 2)
+
+
+def thump(drums, bass):
+    """Low thump per STFT frame (drums + bass, 30-200 Hz, log flux), scaled to its 99th percentile."""
+    f = np.fft.rfftfreq(N_FFT, 1 / SR)
+    lg = np.log1p(1000 * spec(drums + bass)[(f >= 30) & (f < 200)])
+    o = np.maximum(0, np.diff(lg, axis=1, prepend=lg[:, :1])).sum(0)
+    return o / (np.percentile(o, 99) + 1e-9)
+
+
+def frame_of(t):
+    return int(round((t * SR - N_FFT / 2 + HOP / 2) / HOP))
+
+
+def beat_tempo(beats, lo_bpm, hi_bpm):
+    """N beats span N - 1 intervals. Return the tempo of the actual, possibly doubled, beat grid."""
+    if len(beats) < 8 or beats[-1] <= beats[0]:
+        return None
+    bpm = 60.0 * (len(beats) - 1) / float(beats[-1] - beats[0])
+    return bpm if lo_bpm * 0.97 <= bpm <= hi_bpm * 1.03 else None
+
+
+def beat_kicks(drums, bass, mix, lo_bpm, hi_bpm, hint=0.0):
+    """Four-on-the-floor kicks from two beat finders, checked by ear 2026-12-18 (Espen: Essentia right on 2 of 3 songs
+    where they disagreed, the grid on 1): the fixed-tempo grid and Essentia's beat tracker (follows small tempo drift).
+    Essentia at half tempo gets the missing middle beats. Fall back to the fixed grid for out-of-range tempo. Each
+    beat moves to the thump (±35 ms), and beats without one (breakdown) are no kick."""
+    import essentia.standard as es
+    o = thump(drums, np.zeros_like(bass))   # the drum track only: hardstyle's bass thumps between the kicks
+    n = len(o)
+    ebpm, eb, _, _, _ = es.RhythmExtractor2013(method="multifeature")(mix.astype(np.float32))
+    eb = list(eb)
+    if lo_bpm * 0.97 <= ebpm * 2 <= hi_bpm * 1.03 and len(eb) > 1:
+        eb = sorted(eb + [(a + b) / 2 for a, b in zip(eb, eb[1:])])
+    reach = int(0.035 * SR / HOP)
+    def snap(times):
+        out = []
+        for t in times:
+            i = frame_of(t)
+            if i < 0 or i >= n:
+                continue
+            a, b = max(0, i - reach), min(n, i + reach + 1)
+            j = a + int(np.argmax(o[a:b]))
+            out.append((j, o[j]))
+        return out
+    # Essentia by default (right by ear on 2 of 3); the grid only when Essentia found too few beats in range.
+    bpm = beat_tempo(eb, lo_bpm, hi_bpm)
+    pick = "essentia"
+    if bpm is None:
+        pick = "grid"
+        eb, bpm = grid_kicks(drums, bass, lo_bpm, hi_bpm, hint=hint, all_beats=True)
+    s = snap(eb)
+    vals = np.array([v for _, v in s])
+    thr = max(0.12, 0.35 * np.percentile(vals, 75)) if len(vals) else 1
+    kicks = sorted({round(at(j), 4) for j, v in s if v >= thr})
+    return kicks, round(float(bpm), 2), pick
+
+
+def hint_bpm(name):
+    try:
+        sb = json.load(open(os.path.join(DATA, "style-book.json")))
+    except Exception:
+        return 0.0
+    for k, v in sb.items():
+        if slug(k) == name:
+            return float(v.get("bpm") or 0.0)
+    return 0.0
+
+
 KICK_FLOOR = -14
 BLEED = 0.3
 SNARE_FLOOR = -20
@@ -139,12 +254,17 @@ def main():
     ap.add_argument("--only", default="", help="kommaseparerte sjangre, f.eks. RAP,HARDSTYLE")
     ap.add_argument("--cache", default="", help="lagre trommer/bass-sporene her (for å justere uten Demucs)")
     ap.add_argument("--redo", default="", help="regn fasiten på nytt fra --cache uten Demucs")
+    ap.add_argument("--fresh", action="store_true", help="lag fasiten på nytt også for sanger som har en")
     a = ap.parse_args()
     if a.redo:
         for fn in sorted(os.listdir(a.redo)):
             z = np.load(os.path.join(a.redo, fn)); name = fn[:-4]
             old = json.load(open(os.path.join(OUT, name + ".json")))
             t = truth_of(z["drums"], z["bass"], old["genre"], old["durS"])
+            if old["genre"] in GRID_GENRES:
+                with gzip.open(os.path.join(OUT, "pcm", name + ".pcm.gz")) as fz:
+                    mix = np.frombuffer(fz.read(), dtype="<i2").astype(np.float32) / 32768
+                t["kick"], t["gridBpm"], t["kickFrom"] = beat_kicks(z["drums"], z["bass"], mix, *GRID_GENRES[old["genre"]], hint=hint_bpm(name))
             json.dump(t, open(os.path.join(OUT, name + ".json"), "w"))
             print(f"{old['genre']:10} {name[:40]:40} kick {len(t['kick'])} snare {len(t['snare'])} hat {len(t['hat'])} bass {len(t['bass'])}")
         return
@@ -172,7 +292,7 @@ def main():
     t0 = time.time()
     for n, (name, genre, path) in enumerate(picked):
         js = os.path.join(OUT, name + ".json")
-        if os.path.exists(js):
+        if os.path.exists(js) and not a.fresh:
             continue
         try:
             x = load(path)
@@ -188,6 +308,8 @@ def main():
         if a.cache:
             np.savez_compressed(os.path.join(a.cache, name + ".npz"), drums=drums, bass=bass)
         truth = truth_of(drums, bass, genre, x.shape[1] / SR)
+        if genre in GRID_GENRES:
+            truth["kick"], truth["gridBpm"], truth["kickFrom"] = beat_kicks(drums, bass, x.mean(0), *GRID_GENRES[genre], hint=hint_bpm(name))
         mono = (x.mean(0) * 32767).clip(-32768, 32767).astype("<i2")
         with gzip.open(os.path.join(OUT, "pcm", name + ".pcm.gz"), "wb", compresslevel=6) as fz:
             fz.write(mono.tobytes())
