@@ -78,7 +78,7 @@ internal class SpotifySession private constructor(context: Context) {
                 .addQueryParameter("client_id", clientId).addQueryParameter("response_type", "code")
                 .addQueryParameter("redirect_uri", redirect).addQueryParameter("state", state)
                 .addQueryParameter("code_challenge_method", "S256").addQueryParameter("code_challenge", spotifyChallenge(verifier))
-                .addQueryParameter("scope", "playlist-read-private playlist-read-collaborative user-library-read user-top-read user-read-recently-played user-modify-playback-state")
+                .addQueryParameter("scope", "playlist-read-private playlist-read-collaborative user-library-read user-top-read user-read-recently-played user-modify-playback-state user-read-playback-state")
                 .build()
             withContext(Dispatchers.Main) {
                 activity.openSpotifyTab(url.toString())

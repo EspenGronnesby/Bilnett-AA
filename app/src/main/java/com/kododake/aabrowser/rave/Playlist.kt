@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -30,6 +31,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -108,7 +110,10 @@ internal fun Playlist(
     origin: PlaylistOrigin, current: SongSummary?, upcoming: List<QueueItem>?, canJump: Boolean, canNext: Boolean,
     history: List<GenreBook.Entry>?, coverFor: @Composable (QueueItem) -> Bitmap?, onJump: (QueueItem) -> Unit,
     onGenre: (GenreBook.Entry, Genre?) -> Unit, onBack: () -> Unit, onClose: () -> Unit,
-    liveGenre: GenreStatus? = null, transport: @Composable () -> Unit
+    liveGenre: GenreStatus? = null,
+    /** Rave's own order (drag and drop): Spotify gets the new order once the finger lets go. Null = no reordering. */
+    onReorder: ((List<QueueItem>) -> Unit)? = null,
+    transport: @Composable () -> Unit
 ) {
     var past by remember { mutableStateOf(origin == PlaylistOrigin.PARTY) }
     var editing by remember { mutableStateOf<GenreBook.Entry?>(null) }
@@ -116,6 +121,12 @@ internal fun Playlist(
     val queueScroll = rememberLazyListState()
     LaunchedEffect(upcoming?.firstOrNull()?.queueId) { queueScroll.scrollToItem(0) }
     val historyScroll = rememberLazyListState()
+    // Rave's queue: Spotify's upcoming songs in the order Espen dragged them to. Follows Spotify again as soon as
+    // Spotify sends a queue in another order (also after our own reorder reached Spotify).
+    val order = remember { mutableStateListOf<QueueItem>() }
+    LaunchedEffect(upcoming) { order.clear(); upcoming?.let { order.addAll(it) } }
+    var dragKey by remember { mutableStateOf<Long?>(null) }
+    var dragDy by remember { mutableFloatStateOf(0f) }
     fun back() { if (editing != null) editing = null else onBack() }
     BackHandler { back() }
     BoxWithConstraints(Modifier.fillMaxSize().background(ST_BG).pointerInput(Unit) { detectTapGestures { } }) {
@@ -189,18 +200,49 @@ internal fun Playlist(
                         })
                     } else {
                         LazyColumn(Modifier.fillMaxSize(), state = queueScroll) {
-                            itemsIndexed(upcoming) { index, item ->
+                            itemsIndexed(order, key = { _, it -> it.queueId }) { index, item ->
                                 val d = item.description
                                 val song = SongSummary(d.title?.toString().orEmpty(), cleanArtist(d.subtitle?.toString()).orEmpty(), coverFor(item))
                                 val playable = canJump || (index == 0 && canNext)
+                                val dragged = dragKey == item.queueId
+                                Column((if (dragged) Modifier.zIndex(1f).graphicsLayer { translationY = dragDy; scaleX = 1.02f; scaleY = 1.02f }
+                                        else Modifier.animateItem())
+                                    .clip(rounding).background(if (dragged) ST_CARD else androidx.compose.ui.graphics.Color.Transparent)) {
                                 Row(Modifier.fillMaxWidth().heightIn(min = rowHeight - 1.dp).clip(rounding)
                                     .then(if (playable) Modifier.clickable(role = Role.Button, onClickLabel = "Hopp til sang") { onJump(item) } else Modifier)
                                     .padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Artwork(song.cover, Modifier.size(52.dp), index + 1)
                                     SongText(song, Modifier.weight(1f).padding(horizontal = 12.dp))
                                     if (playable) Icon(Icons.Rounded.PlayArrow, null, tint = ST_TEXT, modifier = Modifier.size(30.dp))
+                                    // Drag handle: hold and drag up or down (a big target for the car).
+                                    if (onReorder != null && order.size > 1) Box(Modifier.size(48.dp)
+                                        .pointerInput(item.queueId) {
+                                            detectDragGestures(
+                                                onDragStart = { dragKey = item.queueId; dragDy = 0f },
+                                                onDrag = { change, amount ->
+                                                    change.consume()
+                                                    dragDy += amount.y
+                                                    val info = queueScroll.layoutInfo.visibleItemsInfo
+                                                    val me = info.firstOrNull { it.key == item.queueId } ?: return@detectDragGestures
+                                                    val centre = me.offset + dragDy + me.size / 2f
+                                                    val target = info.firstOrNull { it.key != item.queueId && centre >= it.offset && centre < it.offset + it.size }
+                                                    if (target != null) {
+                                                        val from = order.indexOfFirst { it.queueId == item.queueId }
+                                                        val to = order.indexOfFirst { it.queueId == target.key }
+                                                        if (from >= 0 && to >= 0) { order.add(to, order.removeAt(from)); dragDy -= (target.offset - me.offset) }
+                                                    }
+                                                },
+                                                onDragEnd = {
+                                                    dragKey = null; dragDy = 0f
+                                                    if (order.toList() != upcoming) onReorder(order.toList())
+                                                },
+                                                onDragCancel = { dragKey = null; dragDy = 0f })
+                                        }, contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Rounded.DragHandle, "Flytt", tint = ST_MUTED, modifier = Modifier.size(28.dp))
+                                    }
                                 }
                                 Separator()
+                                }
                             }
                         }
                     }

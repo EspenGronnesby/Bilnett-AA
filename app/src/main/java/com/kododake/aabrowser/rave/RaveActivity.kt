@@ -3642,6 +3642,58 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
+    private var reorderJob: Job? = null
+
+    /**
+     * Rave's own queue (Espen 2026-12-18): Spotify cannot move songs in its queue, so Rave plays the new order itself:
+     * the current song (same spot) followed by the upcoming songs as Espen dragged them, as one list on Spotify (Web API,
+     * Premium). Spotify's own queue then shows the same order. Songs further down than Rave can see are not included.
+     */
+    private fun reorderQueue(items: List<android.media.session.MediaSession.QueueItem>) {
+        reorderJob?.cancel()
+        reorderJob = lifecycleScope.launch {
+            delay(700L)   // a second drag right after: send only the last order
+            fun uriOf(id: String?) = id?.let { Regex("spotify:track:[A-Za-z0-9]{22}").find(it)?.value }
+            android.util.Log.d("RaveQueue", "flytt: nå=${controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID)} " +
+                "første=${items.firstOrNull()?.description?.mediaId} uri=${items.firstOrNull()?.description?.mediaUri}")
+            val result = try {
+                var current = uriOf(controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID))
+                var position = positionMs()
+                var playingNow = playing
+                var uris = items.map { uriOf(it.description.mediaId) ?: uriOf(it.description.mediaUri?.toString()) }
+                if (current == null || uris.any { it == null }) {
+                    // The phone's queue has no Spotify ids: ask Spotify itself, and match the songs by name.
+                    val player = spotifySession.request("/me/player")
+                    current = player.optJSONObject("item")?.optString("uri")?.takeIf { it.isNotBlank() } ?: current
+                    position = player.optLong("progress_ms", position); playingNow = player.optBoolean("is_playing", playingNow)
+                    val list = spotifySession.request("/me/player/queue").optJSONArray("queue")
+                    val pool = (0 until (list?.length() ?: 0)).map { list!!.getJSONObject(it) }.toMutableList()
+                    uris = items.mapIndexed { i, q ->
+                        uris[i] ?: run {
+                            val name = q.description.title?.toString().orEmpty()
+                            val at = pool.indexOfFirst { it.optString("name").equals(name, ignoreCase = true) }
+                            if (at >= 0) pool.removeAt(at).optString("uri") else null
+                        }
+                    }
+                }
+                val next = uris.filterNotNull()
+                if (current == null || next.isEmpty()) "Fant ikke sangene hos Spotify"
+                else {
+                    spotifySession.request("/me/player/play", org.json.JSONObject()
+                        .put("uris", org.json.JSONArray(listOf(current) + next)).put("position_ms", position.coerceAtLeast(0L)))
+                    if (!playingNow) spotifySession.request("/me/player/pause", org.json.JSONObject())
+                    if (next.size < items.size) "Køen er flyttet (${next.size} av ${items.size} sanger)" else "Køen er flyttet"
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e
+            } catch (e: MusicError) {
+                if (e.status == 401 || e.status == 403) "Logg inn med Spotify på nytt (Min musikk)" else e.message ?: "Kunne ikke flytte køen"
+            } catch (e: Exception) {
+                android.util.Log.w("RaveQueue", "flytt feilet", e); "Kunne ikke flytte køen"
+            }
+            android.widget.Toast.makeText(applicationContext, result, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     // Only visible queue rows fetch artwork. No speculative catalogue searches or full-size cache.
     private val queueArt = android.util.LruCache<String, Bitmap>(16)
 
@@ -3710,6 +3762,7 @@ class RaveActivity : ComponentActivity() {
             },
             onBack = { playlistOrigin = null },
             onClose = { playlistOrigin = null; settingsPage = null; controls = controls.tap(SystemClock.elapsedRealtime()) },
+            onReorder = { reorderQueue(it) },
             transport = { TransportButtons(::buttonInteraction) })
     }
 
