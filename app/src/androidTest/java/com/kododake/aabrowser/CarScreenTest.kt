@@ -16,6 +16,7 @@ import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.PixelCopy
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kododake.aabrowser.rave.*
@@ -33,11 +34,21 @@ class CarScreenTest {
 
     @Test fun landscape() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("screens") == "true")
+        val shortcuts = InstrumentationRegistry.getArguments().getString("shortcuts") == "true"
+        // Only seed a throwaway install. No personal tokens or library requests in this test.
+        val fixture = File(context.noBackupFilesDir, "spotify-session.json")
+        if (shortcuts) {
+            assumeTrue(context.packageName.endsWith(".screenqa"))
+            check(fixture.createNewFile())
+            fixture.writeText("""{"access":"test","refresh":"test","expires":4102444800000}""")
+        }
         val intent = Intent(context, RaveActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val activity = instrumentation.startActivitySync(intent) as RaveActivity
         val handler = Handler(Looper.getMainLooper())
         try {
-            for ((width, height) in listOf(720 to 480, 800 to 480, 960 to 360, 640 to 360)) {
+            val sizes = listOf(720 to 480, 800 to 480, 960 to 360, 640 to 360)
+            for ((width, height) in if (shortcuts) sizes + listOf(390 to 844, 320 to 640) else sizes) {
+                val car = width > height
                 // Supply temporary metadata in memory only, without controlling Spotify or saving a preset.
                 fun show(name: String, value: Any?) {
                     RaveActivity::class.java.declaredMethods.single { it.name == "set$name" && it.parameterCount == 1 }
@@ -59,21 +70,26 @@ class CarScreenTest {
                 }
                 instrumentation.runOnMainSync {
                     val cfg = Configuration(activity.resources.configuration).apply {
-                        fontScale = if (width == 800) 1.15f else 1f
+                        fontScale = when (width) { 800 -> 1.15f; 320 -> 1.35f; else -> 1f }
                         screenWidthDp = width
                         screenHeightDp = height
-                        orientation = Configuration.ORIENTATION_LANDSCAPE
-                        uiMode = (uiMode and Configuration.UI_MODE_TYPE_MASK.inv()) or Configuration.UI_MODE_TYPE_CAR
+                        orientation = if (car) Configuration.ORIENTATION_LANDSCAPE else Configuration.ORIENTATION_PORTRAIT
+                        uiMode = (uiMode and Configuration.UI_MODE_TYPE_MASK.inv()) or
+                            (if (car) Configuration.UI_MODE_TYPE_CAR else Configuration.UI_MODE_TYPE_NORMAL)
                     }
                     activity.setContent {
                         CompositionLocalProvider(LocalDensity provides Density(1f, cfg.fontScale), LocalConfiguration provides cfg) {
                             androidx.compose.runtime.key(width) {
-                                Box { Box(Modifier.requiredSize(width.dp, height.dp)) { activity.RaveContent(car = true) } }
+                                Box { Box(Modifier.requiredSize(width.dp, height.dp)) { activity.RaveContent(car = car) } }
                             }
                         }
                     }
                     // Simulate an authorised session without granting the test app notification access.
                     show("HasAccess", true)
+                    if (shortcuts) {
+                        show("SettingsPage", SettingsPage.MAIN)
+                        return@runOnMainSync
+                    }
                     show("SettingsPage", null)
                     show("ShowLyrics", false)
                     show("Lyrics", emptyList<LyricLine>())
@@ -111,7 +127,60 @@ class CarScreenTest {
                     show("HardstyleOn", false)
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
                 }
+                if (shortcuts) {
+                    shot("settings")
+                    fun tap(x: Float, field: String, expected: Any) {
+                        instrumentation.runOnMainSync {
+                            val t = SystemClock.uptimeMillis()
+                            val y = height * .03f + (if (car) 126f else 138f) *
+                                (if (car) minOf(width / 720f, height / 400f) else width / 400f)
+                            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                                val event = MotionEvent.obtain(t, t, action, width * x, y, 0)
+                                activity.window.decorView.dispatchTouchEvent(event)
+                                event.recycle()
+                            }
+                        }
+                        SystemClock.sleep(450)
+                        instrumentation.runOnMainSync {
+                            val getter = RaveActivity::class.java.getDeclaredMethod("get$field").apply { isAccessible = true }
+                            assertEquals("$field at $width", expected, getter.invoke(activity))
+                            activity.onBackPressedDispatcher.onBackPressed()
+                        }
+                        SystemClock.sleep(450)
+                    }
+                    tap(.27f, "MusicOpen", true)
+                    assertEquals(true, SpotifySession.shared(context).connection.value)
+                    tap(.73f, "PlaylistOrigin", PlaylistOrigin.SETTINGS)
+                    continue
+                }
                 shot("standard")
+                instrumentation.runOnMainSync {
+                    show("Title", "Hear The Rhythm")
+                    show("Artist", "Cryex, Mutilator")
+                    show("Controls", RaveControls(transport = false, media = false))
+                }
+                shot("centered")
+                fun assertCentered() {
+                    instrumentation.runOnMainSync {
+                        val rect = RaveActivity::class.java.getDeclaredField("coverRectInRoot")
+                            .apply { isAccessible = true }.get(activity) as androidx.compose.ui.geometry.Rect
+                        assertEquals("Cover at $width × $height", height / 2f, rect.center.y, 1f)
+                    }
+                }
+                assertCentered()
+                instrumentation.runOnMainSync {
+                    show("CoverPct", 100)
+                    show("ShowAnalysis", false)
+                    show("HardstyleOn", true)
+                }
+                shot("aura")
+                assertCentered()
+                instrumentation.runOnMainSync {
+                    show("CoverPct", 160)
+                    show("HardstyleOn", false)
+                    show("Artist", "Fjord Sessions")
+                }
+                if (InstrumentationRegistry.getArguments().getString("centerOnly") == "true") continue
                 instrumentation.runOnMainSync {
                     show("Title", "Northern Lights Over the Fjord (Extended Midnight Radio Mix)")
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
@@ -206,6 +275,7 @@ class CarScreenTest {
             }
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
+            if (shortcuts) fixture.delete()
         }
     }
 }

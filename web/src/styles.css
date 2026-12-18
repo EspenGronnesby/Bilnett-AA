@@ -277,6 +277,13 @@ body {
 /* Top-right corner: a generous area around the buttons, so they show as the mouse comes near. */
 .corner-zone { position: absolute; top: 0; right: 0; z-index: 6; padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(32 * var(--u)) calc(48 * var(--u)); }
 .corner-buttons { display: flex; gap: calc(10 * var(--u)); }
+.screen.with-clock[data-clock="tr"] .corner-zone {
+  left: 0; right: auto; padding-left: calc(16 * var(--u)); padding-right: calc(48 * var(--u));
+}
+@media (max-width: 680px) {
+  .screen.with-clock[data-clock="tc"] .corner-zone { top: calc(30 * var(--u) + 16px); }
+  .corner-buttons { gap: 6px; }
+}
 @media (hover: hover) and (pointer: fine) {
   .screen.autohide .corner-zone .corner-buttons { opacity: 0; pointer-events: none; transition: opacity 180ms var(--ease-out); }
   .screen.autohide .corner-zone:hover .corner-buttons, .screen.autohide .corner-zone:focus-within .corner-buttons { opacity: 1; pointer-events: auto; }

@@ -29,6 +29,14 @@ android {
         }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 10 }.getOrElse(10)
         versionName = "3.3"
 
+        // Public OAuth client ID only. Use the website's registration for local builds.
+        val spotifyId = providers.environmentVariable("VITE_SPOTIFY_CLIENT_ID").orNull
+            ?: rootProject.file("web/.env.local").takeIf { it.exists() }?.let { env ->
+                Properties().apply { env.inputStream().use { load(it) } }.getProperty("VITE_SPOTIFY_CLIENT_ID")
+            }
+        val publicId = spotifyId?.trim()?.trim('"', '\'')?.takeIf { it.matches(Regex("[a-zA-Z0-9]{32}")) }.orEmpty()
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"$publicId\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // The YouTube key is NOT built into the app (2026-12-10): searches go through /api/youtube on Espen's server,

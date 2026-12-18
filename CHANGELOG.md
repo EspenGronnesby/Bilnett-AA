@@ -3,6 +3,19 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
+## Ikke publisert
+
+- Etter vellykket Spotify-innlogging på Android kan du trykke «Tilbake til Rave» med én gang eller vente tre sekunder på automatisk retur til «Min musikk». Returknappen er også tilgjengelig ved avbrutt eller mislykket innlogging.
+
+- «Min musikk» åpner Spotify-biblioteket fra bilskjermen, mobilen eller M på web. Finn topplåter og likte sanger, fest spillelister, åpne nylig spilte låter eller søk etter låter, album og artister. Bilskjermen viser siste søk fra telefonen.
+- «Oppdag» blander topplåter eller en valgt liste med utgivelser fra inneværende år. «Sjangre» avgrenser søket til én sjanger. Android og web bruker samme Kotlin-kode for rekkefølge, andeler og duplikater.
+- På Android har «Min musikk» og «Kø og historikk» fått store kort øverst i Innstillinger. Første gang du åpner «Min musikk» på telefonen, ber Spotify om tilgang i nettleseren. Bilen bruker samme tilgang.
+- På web ber Rave om avspilling og bibliotek i én innlogging. Eldre økter kan fortsatt brukes til avspilling uten å gi bibliotektilgang.
+
+- Standard på bilskjermen sentrerer cover og sanginformasjon når knappene og tekstpanelet er skjult. Klokken og innstillingene får plass når de trenger det.
+- «Kø og historikk» åpnes fra Innstillinger eller «Neste». Du kan bytte sang direkte når avspilleren støtter det. I Party-historikken velger du sjanger for neste avspilling eller går tilbake til Auto.
+- På web åpner Q avspillingskøen. Historikken husker opptil 50 unike spor i økten, og plussknappen legger en sang i køen.
+
 ## Bilnett 3.3 (294) — 17. desember 2026
 
 - På bilskjermen viser «Myk rulling» skarpere nabolinjer og tilpasser skriftstørrelsen til plassen. Etter lange spolehopp sentreres sanglinjen ut fra målt høyde, også på pause.

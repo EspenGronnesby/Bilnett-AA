@@ -27,7 +27,7 @@ function IconButton({ label, icon, onClick, big = false }: { label: string; icon
   )
 }
 
-export function Controls({ now }: { now: NowPlaying }) {
+export function Controls({ now, compact = false }: { now: NowPlaying; compact?: boolean }) {
   const { controls, status } = now
   const playing = status === 'playing'
   return (
@@ -35,7 +35,7 @@ export function Controls({ now }: { now: NowPlaying }) {
       <IconButton label="Forrige" icon={Icon.prev} onClick={controls.previous} />
       <IconButton label={playing ? 'Pause' : 'Spill'} icon={playing ? Icon.pause : Icon.play} onClick={controls.toggle} big />
       <IconButton label="Neste" icon={Icon.next} onClick={controls.next} />
-      <VolumeControl key={now.device?.id ?? now.source} now={now} />
+      {!compact && <VolumeControl key={now.device?.id ?? now.source} now={now} />}
     </div>
   )
 }

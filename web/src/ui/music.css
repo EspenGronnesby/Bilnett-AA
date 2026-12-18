@@ -1,0 +1,28 @@
+.music header { gap: 12px; flex: none; }
+.music h2 { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.music-grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; overflow: auto; }
+.music .music-grid button { display: grid; align-content: center; justify-items: center; gap: 9px; min-height: 78px; border-radius: 16px; font-size: clamp(18px, 2vw, 26px); }
+.music-grid svg { width: clamp(28px, 5vh, 44px); stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.music form { display: flex; gap: 8px; margin-bottom: 10px; }
+.music form button, .music .pl-empty button, .music li > button { padding-inline: 16px; }
+.music .pl-empty button { margin-top: 12px; }
+.music input { flex: 1; min-width: 0; padding-inline: 16px; border-radius: 24px; border: 1px solid var(--muted); font-size: 18px; color: var(--fg); background: var(--pl-surface); }
+.music .music-source { margin-bottom: 8px; padding-inline: 12px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; flex: none; }
+.music .music-row:not(.icon-pill) { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; text-align: left; background: transparent; padding: 0; border-radius: 10px; }
+.music-row svg { width: 26px; fill: currentColor; }
+.music .pl-rows li { min-height: calc(100cqh / max(1, round(down, 100cqh / 84px, 1))); }
+@media (max-width: 800px), (max-height: 570px) {
+  .music .pl-rows li { min-height: calc(100cqh / max(1, round(down, 100cqh / 72px, 1))); }
+  .music .pl-rows img, .music .pl-number { width: 50px; }
+}
+.music .pl-song span { font-weight: 400; }
+.music .pl-rows { margin-top: 4px; }
+.music button:disabled { opacity: .6; cursor: wait; }
+.music .pl-options { flex-wrap: wrap; }
+@media (orientation:portrait), (max-width:579px) {
+  .music-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .music .pl-options button { flex-basis: 30%; }
+  .music .pl-options:has(:nth-child(4)) button { flex-basis: 45%; }
+  .music .music-row:not(.icon-pill) { gap: 8px; }
+  .music .pl-rows li { gap: 5px; }
+}

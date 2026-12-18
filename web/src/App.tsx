@@ -1,6 +1,7 @@
 import { lazy, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { CLIENT_ID, handleCallback, isLoggedIn, login, needsNewPermissions } from './spotify/auth'
 import { useNowPlaying, type NowPlaying as Now } from './spotify/nowPlaying'
+import { rememberSong, type QueueSong } from './spotify/queue'
 import type { Track } from './spotify/playback'
 import { LyricsPanel, ModeButtons } from './lyrics/LyricsPanel'
 import { useLyrics } from './lyrics/useLyrics'
@@ -34,6 +35,8 @@ import { useZone, ZoneLinger } from './ui/useZone'
 
 const Trainer = lazy(() => import('./party/Trainer').then(m => ({ default: m.Trainer })))
 
+const Music = lazy(() => import('./ui/Music').then(m => ({ default: m.Music })))
+const Playlist = lazy(() => import('./ui/Playlist').then(m => ({ default: m.Playlist })))
 const SettingsSheet = lazy(() => import('./ui/Settings').then(m => ({ default: m.SettingsSheet })))
 
 export default function App() {
@@ -129,7 +132,7 @@ function useDemoCycle(base: Now, seconds: number | null): Now {
   const songs = [base.track, { id: 'demo-2', title: 'Levels', artist: 'Avicii', album: '', coverUrl: DEMO_COVER_2, durationMs: 200_000, kind: 'track' as const }]
   const track = songs[count % 2], upcoming = songs[(count + 1) % 2]
   const t0 = performance.now()
-  const result: Now = { ...base, track, nextSong: upcoming, positionMs: () => track.durationMs - seconds * 1000 + performance.now() - t0 }
+  const result: Now = { ...base, track, nextSong: upcoming, queue: [{ ...upcoming, isNext: true }], positionMs: () => track.durationMs - seconds * 1000 + performance.now() - t0 }
   now.clear(); now.set(count, result)
   return result
 }
@@ -167,13 +170,26 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
   const now = demo ? demoNow : live
   const { status, track } = now
   const [fullscreen, toggleFullscreen] = useFullscreen(settings.autoFullscreen)
+  const [musicOpen, setMusicOpen] = useState(() => !demo && location.hash === '#min-musikk')
+  useEffect(() => {
+    if (musicOpen && location.hash === '#min-musikk') history.replaceState(null, '', location.pathname + location.search)
+  }, [musicOpen])
+  useShortcut(['m'], () => setMusicOpen(true), !demo)
+  const [playlistOpen, setPlaylistOpen] = useState(false)
+  const recent = useRef<QueueSong[]>([])
+  useEffect(() => {
+    if (status === 'loggedOut') recent.current = []
+    else if (track && status === 'playing' && (recent.current[0]?.id !== track.id || recent.current[0]?.kind !== track.kind))
+      recent.current = rememberSong(recent.current, track)
+  }, [status, track])
+  useShortcut(['q'], () => setPlaylistOpen(true), !!track)
   const [settingsOpen, setSettingsOpen] = useState(() => demo && (demoParams!.has('settings') || demoParams!.has('partyfx')))
   useWakeLock(settings.keepAwake)
   // The mouse pointer hides after 3 s still; the buttons only show over their own area.
-  const idle = useIdle(settings.autoHide && !settingsOpen, settings.hideAfter * 1000)
+  const idle = useIdle(settings.autoHide && !settingsOpen && !playlistOpen && !musicOpen, settings.hideAfter * 1000)
   // Tre raske trykk viser Tekst/Video-knappene på skjermen, som i bilappen.
-  const [mediaShown] = useTripleTap(!settingsOpen)
-  const autoHide = settings.autoHide && !settingsOpen
+  const [mediaShown] = useTripleTap(!settingsOpen && !playlistOpen && !musicOpen)
+  const autoHide = settings.autoHide && !settingsOpen && !playlistOpen && !musicOpen
   const problem = playerProblemText(now)
   const lyrics = useLyrics(track)
   // Keep the «Tekst» preference for the next track, but release the space after the notice.
@@ -271,7 +287,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       {party.on && (settings.koko || demoParams?.has('koko')) && <Koko party={party} playing={status === 'playing'} volume={partyVolume} dp={dp} quick={!!demoParams?.has('koko')} />}
       {party.on && <PartyGrain />}
       {/* «NESTE» card in every mode (Espen 2026-12-02); the afterglow wash stays Party's. */}
-      <TrackChange now={now} color={css(accent)} party={party.on} energetic={party.engine.dropOn && !reduceMotion} remoteQueue={!demo} />
+      <TrackChange now={now} color={css(accent)} party={party.on} energetic={party.engine.dropOn && !reduceMotion} remoteQueue={!demo && !playlistOpen && !musicOpen} />
       {content}
       {flight.node}
       <PartyBanner party={party} />
@@ -286,12 +302,24 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       <button className="icon-pill small-icon" aria-label="Innstillinger" title="Innstillinger" onClick={() => setSettingsOpen(true)}>
         <svg viewBox="0 0 24 24" aria-hidden><path d={GEAR} /></svg>
       </button>
+      {!demo && <button className="icon-pill small-icon" aria-label="Min musikk" title="Min musikk (M)" onClick={() => setMusicOpen(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M9 3v12.2a3.5 3.5 0 1 0 2 3.2V8l9-2v7.2a3.5 3.5 0 1 0 2 3.2V1zM2 4h2v11H2z" /></svg>
+      </button>}
+      {track && <button className="icon-pill small-icon" aria-label="Kø og historikk" title="Kø og historikk (Q)" onClick={() => setPlaylistOpen(true)}>
+        <svg viewBox="0 0 24 24" aria-hidden><path d="M3 5h18v2H3zm0 6h11v2H3zm0 6h9v2H3zm13-6 6 4.5-6 4.5z" /></svg>
+      </button>}
       <button data-fullscreen className="icon-pill small-icon" aria-label={fullscreen ? 'Avslutt fullskjerm' : 'Åpne fullskjerm'}
         title={fullscreen ? 'Avslutt fullskjerm' : 'Åpne fullskjerm'} aria-pressed={fullscreen} onClick={toggleFullscreen}>
         <svg viewBox="0 0 24 24" aria-hidden><path d={fullscreen ? EXIT_FULL : ENTER_FULL} /></svg>
       </button>
       </div>
       </Zone>
+      {musicOpen && <DeferredPanel onClose={() => setMusicOpen(false)}>
+        <Music device={now.device?.id ?? now.raveDeviceId} close={() => setMusicOpen(false)} />
+      </DeferredPanel>}
+      {playlistOpen && <DeferredPanel onClose={() => setPlaylistOpen(false)}>
+        <Playlist now={now} demo={demo} recent={recent.current} onClose={() => setPlaylistOpen(false)} />
+      </DeferredPanel>}
       {keysOpen && <ShortcutsSheet onClose={() => setKeysOpen(false)} />}
       {party.on && trainer.trainerOpen && (
         <DeferredPanel onClose={() => trainer.closeTrainer()}>
@@ -369,7 +397,7 @@ function NowPlaying({ demo = false }: { demo?: boolean }) {
       )}
       <div ref={dockHeight} className="dock">
         <Zone className="dock-zone">
-          <div className="hideable dock-controls"><Controls now={now} />{settings.progress && <SongProgress key={track?.id} now={now} />}</div>
+          <div className="hideable dock-controls"><Controls now={now} />{settings.progress && !playlistOpen && <SongProgress key={track?.id} now={now} />}</div>
         </Zone>
       </div>
       {now.playerProblem === 'autoplay' && (

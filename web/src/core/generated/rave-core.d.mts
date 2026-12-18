@@ -1,6 +1,7 @@
 type Nullable<T> = T | null | undefined
 declare function KtSingleton<T>(): T & (abstract new() => any);
 export declare function raveCoreVersion(): number;
+export declare function buildMusicMix(base: Array<string>, releases: Array<string>, percent: number): Array<string>;
 export declare class WebPartyEngine {
     constructor(fftSize?: number);
     get hop(): number;

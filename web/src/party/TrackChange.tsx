@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { whileVisible } from '../ui/whileVisible'
+import { readQueue } from '../spotify/queue'
 import { spotifyFetch } from '../spotify/api'
 import type { NowPlaying } from '../spotify/nowPlaying'
 import { accentOf, css, useCoverColors } from '../ui/colors'
@@ -36,12 +37,9 @@ export function TrackChange({ now, color, party, energetic, remoteQueue }: {
       try {
         const res = await spotifyFetch('/me/player/queue', { signal: controller.signal })
         if (!res.ok) return
-        const data = await res.json()
-        const t = data.currently_playing?.id === id && data.queue?.[0]
-        if (!controller.signal.aborted) setRemote(t?.type === 'track' && id ? { forId: id, song: {
-          id: t.id, title: t.name, artist: t.artists.map((a: { name: string }) => a.name).join(', '),
-          coverUrl: t.album?.images?.[0]?.url ?? null,
-        } } : null)
+        if (!id || controller.signal.aborted) return
+        const song = readQueue(await res.json(), id)?.[0]
+        if (!controller.signal.aborted) setRemote(song?.isNext && song.kind === 'track' ? { forId: id, song } : null)
       } catch { /* Playback continues when the queue is unavailable. */ }
       if (!controller.signal.aborted) timer = window.setTimeout(refresh, 3000)
     }

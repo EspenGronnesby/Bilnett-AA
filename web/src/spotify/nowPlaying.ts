@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { upcoming, type Upcoming } from './queue'
 import * as api from './api'
 import { usePlayback, type Device, type Status, type Track } from './playback'
 import { playHere, useRavePlayer, type PlayerProblem } from './sdk'
@@ -22,6 +23,8 @@ export interface Controls {
 }
 
 export interface NowPlaying {
+  queue?: Upcoming[]
+  skipBlocked?: boolean
   nextSong?: Pick<Track, 'id' | 'title' | 'artist' | 'coverUrl'>
   source: 'local' | 'remote'
   status: Status
@@ -85,6 +88,8 @@ export function useNowPlaying(enabled: boolean, playerOn: boolean, volume: numbe
     const player = rave.player
     return {
       source: 'local',
+      get queue() { return upcoming(s.track_window.next_tracks ?? []) },
+      skipBlocked: !!s.disallows?.skipping_next,
       nextSong: next?.type === 'track' ? { id: next.id ?? next.uri, title: next.name, artist: next.artists.map(a => a.name).join(', '), coverUrl: biggestImage(next.album?.images ?? []) } : undefined,
       status: isAd ? 'ad' : s.paused ? 'paused' : 'playing',
       track: lastLocalTrack.current,

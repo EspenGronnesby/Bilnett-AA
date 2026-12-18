@@ -295,3 +295,16 @@ Takk også til bidragsytere i AABrowser:
 ## Lisens
 
 GPL-3.0. Se [LICENSE](LICENSE).
+
+### Min musikk i Rave
+
+Android og web bruker Spotifys Web API. Registrer `http://127.0.0.1:5173/callback` i Spotify Dashboard i tillegg til den publiserte nettadressen. Android bruker [PKCE med lokal returadresse](https://developer.spotify.com/personal/documentation/web-api/concepts/redirect_uri) på telefonen og velger ledig port. Bygget leser den offentlige `VITE_SPOTIFY_CLIENT_ID` fra miljøet eller `web/.env.local`. Ingen klienthemmelighet skal inn i appen.
+
+1. Åpne **Innstillinger → Min musikk** på telefonen. Første gang åpnes Spotify i nettleseren. Etter godkjenning lukker Rave innloggingsfanen etter tre sekunder. Trykk **Tilbake til Rave** for å gå rett tilbake, eller hvis nettleseren blir stående åpen. Hvis du avbrøt eller koblet fra, velger du **Koble til Spotify**. Bilskjermen bruker samme tilgang som telefonen. På web inkluderer nye innlogginger biblioteket. Har du en eldre innlogging, kan du gi den ekstra tilgangen én gang via **M**.
+2. Start Spotify på ønsket enhet. Avspillingsstyring krever Premium. Android bruker den aktive Spotify-enheten. Web bruker den valgte spilleren.
+3. Velg en liste eller åpne **Oppdag**. Trykk på en låt for å starte fra den raden i utvalget. Bruk **Spill hele listen** for å spille hele Spotify-listen.
+4. For å koble fra på telefonen åpner du kontoknappen i Min musikk. Tilgangsnøklene oppbevares i appens private mappe uten sikkerhetskopiering.
+
+«Favoritter» viser Spotifys rangering for omtrent fire uker, seks måneder eller ett år, og en egen fane for likte sanger. «Oppdag» bruker topplåter fra de siste fire ukene som grunnlag. Under «Sjangre» kan du bruke treff fra sjangersøk eller velge en egen liste. En valgt liste brukes som den er. Nye låter hentes med Spotifys årssøk, med sjangerfilter når du har valgt sjanger. Utvalget er midlertidig og endrer ingen lagrede spillelister.
+
+[Spotify-eide lister](https://developer.spotify.com/personal/documentation/web-api/concepts/playlists) kan mangle tilgjengelig låtinnhold. Hvis en slik liste vises, kan du prøve avspillingsknappen direkte. Rave har ingen egen DJ-start.

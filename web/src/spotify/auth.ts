@@ -3,9 +3,14 @@
 // before it runs out, and only one tab renews at a time (navigator.locks), because a
 // rotated refresh token would otherwise invalidate the other tab's copy.
 
-export const CLIENT_ID: string = import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? ''
+export const CLIENT_ID: string = import.meta.env?.VITE_SPOTIFY_CLIENT_ID ?? ''
 // Reading what plays, controlling it, and playing in the page itself (Web Playback SDK).
 const SCOPES = 'user-read-playback-state user-read-currently-playing user-modify-playback-state streaming user-read-email user-read-private'
+const LIBRARY = 'playlist-read-private playlist-read-collaborative user-library-read user-top-read user-read-recently-played'
+export function hasLibraryAccess() {
+  const granted = new Set(readTokens()?.scope?.split(' '))
+  return LIBRARY.split(' ').every(scope => granted.has(scope))
+}
 const KEY = 'rave.spotify.tokens'
 const PENDING = 'rave.spotify.pending'
 
@@ -42,7 +47,10 @@ export function isLoggedIn(): boolean {
 /** Logged in, but from before Rave could play music itself. */
 export const needsNewPermissions = () => readTokens() !== null && !isLoggedIn()
 
-export function logout() { localStorage.removeItem(KEY) }
+export function logout() {
+  localStorage.removeItem(KEY)
+  localStorage.removeItem('rave.music.pins')
+}
 
 function randomString(length: number): string {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~'
@@ -57,14 +65,14 @@ async function challengeFor(verifier: string): Promise<string> {
 }
 
 /** Sends the browser to Spotify's login page. */
-export async function login() {
+export async function login(returnToMusic = false) {
   const verifier = randomString(64)
   const state = randomString(16)
-  localStorage.setItem(PENDING, JSON.stringify({ verifier, state }))
+  localStorage.setItem(PENDING, JSON.stringify({ verifier, state, library: returnToMusic }))
   const params = new URLSearchParams({
     response_type: 'code',
     client_id: CLIENT_ID,
-    scope: SCOPES,
+    scope: SCOPES + ' ' + LIBRARY,
     redirect_uri: redirectUri(),
     code_challenge_method: 'S256',
     code_challenge: await challengeFor(verifier),
@@ -80,13 +88,17 @@ async function tokenRequest(body: Record<string, string>) {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_id: CLIENT_ID, ...body }),
   })
-  if (!res.ok) throw new TokenError(res.status)
+  if (!res.ok) {
+    const problem = await res.json().catch(() => null)
+    throw new TokenError(problem?.error === 'invalid_grant')
+  }
   return res.json()
 }
 
 /** Spotify answered the token request with an error code (fetch itself throwing = no network). */
 class TokenError extends Error {
-  constructor(readonly status: number) { super(`token ${status}`) }
+  readonly expired: boolean
+  constructor(expired: boolean) { super('token request failed'); this.expired = expired }
 }
 
 /** The network or Spotify hiccuped: keep the login and try again later. */
@@ -110,7 +122,7 @@ async function finishLogin(): Promise<string | null> {
   const code = url.searchParams.get('code')
   const error = url.searchParams.get('error')
   const pending = (() => {
-    try { return JSON.parse(localStorage.getItem(PENDING) ?? 'null') as { verifier: string; state: string } | null }
+    try { return JSON.parse(localStorage.getItem(PENDING) ?? 'null') as { verifier: string; state: string; library?: boolean } | null }
     catch { return null }
   })()
   localStorage.removeItem(PENDING)
@@ -121,6 +133,7 @@ async function finishLogin(): Promise<string | null> {
     saveTokens(await tokenRequest({
       grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: pending.verifier,
     }))
+    if (pending.library && hasLibraryAccess()) history.replaceState(null, '', '/#min-musikk')
     return null
   } catch {
     return 'Innloggingen feilet. Prøv igjen.'
@@ -133,7 +146,15 @@ async function refresh(): Promise<void> {
     const t = readTokens()
     if (!t) throw new Error('logged out')
     if (t.expiresAt - Date.now() > 60_000) return
-    saveTokens(await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh }), t.refresh, t.scope)
+    try {
+      const next = await tokenRequest({ grant_type: 'refresh_token', refresh_token: t.refresh })
+      if (readTokens()?.refresh === t.refresh) saveTokens(next, t.refresh, t.scope)
+    } catch (e) {
+      // A late reply must never overwrite or disconnect a newer login.
+      if (readTokens()?.refresh !== t.refresh) return
+      if (e instanceof TokenError && e.expired) logout()
+      else throw e
+    }
   }
   if (navigator.locks) await navigator.locks.request('rave-spotify-token', run)
   else await run()
@@ -154,8 +175,6 @@ export async function accessToken(force = false): Promise<string | null> {
     try {
       await refresh()
     } catch (e) {
-      // Only a refused refresh token (400/401) means the login is gone for good.
-      if (e instanceof TokenError && (e.status === 400 || e.status === 401)) { logout(); return null }
       if (e instanceof Error && e.message === 'logged out') return null
       const still = readTokens()
       if (!force && still && still.expiresAt > Date.now()) return still.access

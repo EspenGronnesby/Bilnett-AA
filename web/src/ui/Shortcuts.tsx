@@ -2,6 +2,8 @@ import { Fragment, useEffect } from 'react'
 
 const KEYS: [string[], string][] = [
   [['F'], 'Fullskjerm av/på'],
+  [['M'], 'Åpne Min musikk'],
+  [['Q'], 'Åpne kø og historikk'],
   [['H'], 'Ren visning av/på'],
   [['Esc'], 'Avslutt ren visning eller lukk vindu'],
   [['←', '→'], 'Bytt tekststil'],
