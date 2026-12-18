@@ -332,7 +332,7 @@ class RaveActivity : ComponentActivity() {
         get() = settingsPageState
         set(v) {
             if (v != settingsPageState) settingsPageAt = SystemClock.uptimeMillis()
-            if (v != SettingsPage.EFFECTS && tapMode) stopTapTest()
+            if (v != SettingsPage.EFFECTS && v != SettingsPage.PARTY && tapMode) stopTapTest()
             // The sheet hides the «NESTE» card: after a size change, show it for a moment when the sheet closes.
             if (v == null && nextCardSizeChanged) { nextCardSizeChanged = false; nextCardPreviewUntil = SystemClock.uptimeMillis() + 5_000L }
             settingsPageState = v
@@ -3286,24 +3286,58 @@ class RaveActivity : ComponentActivity() {
             }
         })
         Spacer(Modifier.height(16.u))
+        // Everything below is folded away until opened (Espen 2026-12-18: «sammenleggbar som standard», clean to navigate).
         SettingsSection(null) {
             NavRow(Icons.Rounded.AutoAwesome, "Party-scene", if (hardstyleOn) "På" else "Av") { settingsPage = SettingsPage.PARTY }
         }
-        SettingsSection(null) {
+        val wide = wideScreen(androidx.compose.ui.platform.LocalConfiguration.current)
+        FoldSection("Skjerm", listOfNotNull(if (videoOn) "Video" else null, if (progressOn) "Tidslinje" else null).joinToString(" · ").ifEmpty { "Enkel" }) {
             ToggleRow("Video", videoOn, Icons.Rounded.Videocam) { videoOn = !videoOn; videoPlaying = false }
             SettingsDivider()
             ToggleRow("Tidslinje", progressOn, Icons.Rounded.LinearScale) { progressOn = !progressOn; saveLyricsPrefs() }
             SettingsDivider()
-            val car = LocalCarScreen.current
+            StepperRow("Mørkere bakgrunn", "$dimPct %",
+                onMinus = { dimPct = (dimPct - DIM_STEP).coerceAtLeast(0); saveLyricsPrefs() },
+                onPlus = { dimPct = (dimPct + DIM_STEP).coerceAtMost(100); saveLyricsPrefs() })
+        }
+        val car = LocalCarScreen.current
+        FoldSection("Størrelse", if (wide && layoutPreset == null) "Cover $coverPct %" else "Tekst $lyricsScale %") {
+            if (wide) {
+                StepperRow("Coverstørrelse", if (layoutPreset != null) "Oppsett" else "$coverPct %",
+                    onMinus = { if (layoutPreset == null) { coverPct = (coverPct - COVER_PCT_STEP).coerceAtLeast(COVER_PCT_MIN); saveLyricsPrefs() } },
+                    onPlus = { if (layoutPreset == null) { coverPct = (coverPct + COVER_PCT_STEP).coerceAtMost(COVER_PCT_MAX); saveLyricsPrefs() } })
+                SettingsDivider()
+            }
+            StepperRow("Tekststørrelse", if (layoutPreset != null) "Oppsett" else "$lyricsScale %",
+                onMinus = { if (layoutPreset == null) { lyricsScale = (lyricsScale - LYRICS_SCALE_STEP).coerceAtLeast(LYRICS_SCALE_MIN); saveLyricsPrefs() } },
+                onPlus = { if (layoutPreset == null) { lyricsScale = (lyricsScale + LYRICS_SCALE_STEP).coerceAtMost(LYRICS_SCALE_MAX); saveLyricsPrefs() } })
+            SettingsDivider()
             StepperRow(if (car) "NESTE-kort i bilen" else "NESTE-kort på telefonen",
                 "${kotlin.math.round((if (car) nextCardSizeCar else nextCardSizePhone) * 100f).toInt()} %",
                 onMinus = { stepNextCardSize(-1) }, onPlus = { stepNextCardSize(1) })
-            SettingsDivider()
-            if (wideScreen(androidx.compose.ui.platform.LocalConfiguration.current)) StepperRow("Coverstørrelse", if (layoutPreset != null) "Oppsett" else "$coverPct %",
-                onMinus = { if (layoutPreset == null) { coverPct = (coverPct - COVER_PCT_STEP).coerceAtLeast(COVER_PCT_MIN); saveLyricsPrefs() } },
-                onPlus = { if (layoutPreset == null) { coverPct = (coverPct + COVER_PCT_STEP).coerceAtMost(COVER_PCT_MAX); saveLyricsPrefs() } })
-            if (wideScreen(androidx.compose.ui.platform.LocalConfiguration.current)) SettingsDivider()
-            NavRow(Icons.Rounded.Dashboard, "Mine oppsett", layoutPreset?.name ?: "Av") { settingsPage = SettingsPage.LAYOUTS }
+        }
+        // With «Mine oppsett» active the layout decides the clock (as on the website); this is the normal layout's.
+        FoldSection("Klokke", if (clockPlace == ClockPlace.OFF) "Av" else "${clockPlace.label} · ${clockSize.label}") {
+            ClockPlace.entries.forEachIndexed { i, place ->
+                if (i > 0) SettingsDivider()
+                ChoiceRow(place.label, place == clockPlace) {
+                    clockPlace = place
+                    try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("clockPlace", place.name).apply() } catch (_: Exception) { }
+                }
+            }
+            if (clockPlace != ClockPlace.OFF) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ST_LINE))
+                ClockSize.entries.forEachIndexed { i, size ->
+                    if (i > 0) SettingsDivider()
+                    ChoiceRow("Størrelse: ${size.label}", size == clockSize) {
+                        clockSize = size
+                        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("clockSize", size.name).apply() } catch (_: Exception) { }
+                    }
+                }
+            }
+        }
+        FoldSection("Mine oppsett", layoutPreset?.name ?: "Av") {
+            NavRow(Icons.Rounded.Dashboard, "Velg og rediger", layoutPreset?.name ?: "Av") { settingsPage = SettingsPage.LAYOUTS }
             layoutPreset?.let { p ->
                 SettingsDivider()
                 NavRow(Icons.Rounded.Check, "Lagre innstillingene i «${p.name}»", null) {
@@ -3316,51 +3350,10 @@ class RaveActivity : ComponentActivity() {
                 LaunchedEffect(msg) { delay(2500); presetSaved = null }
                 Text(msg, fontSize = 15.us, color = ST_ACCENT, modifier = Modifier.padding(horizontal = 16.u, vertical = 10.u))
             }
-            SettingsDivider()
-            StepperRow("Tekststørrelse", if (layoutPreset != null) "Oppsett" else "$lyricsScale %",
-                onMinus = { if (layoutPreset == null) { lyricsScale = (lyricsScale - LYRICS_SCALE_STEP).coerceAtLeast(LYRICS_SCALE_MIN); saveLyricsPrefs() } },
-                onPlus = { if (layoutPreset == null) { lyricsScale = (lyricsScale + LYRICS_SCALE_STEP).coerceAtMost(LYRICS_SCALE_MAX); saveLyricsPrefs() } })
-            SettingsDivider()
-            StepperRow("Mørkere bakgrunn", "$dimPct %",
-                onMinus = { dimPct = (dimPct - DIM_STEP).coerceAtLeast(0); saveLyricsPrefs() },
-                onPlus = { dimPct = (dimPct + DIM_STEP).coerceAtMost(100); saveLyricsPrefs() })
-        }
-        // With «Mine oppsett» active the layout decides the clock (as on the website); this is the normal layout's.
-        SettingsSection("Klokke") {
-            ClockPlace.entries.forEachIndexed { i, place ->
-                if (i > 0) SettingsDivider()
-                val on = place == clockPlace
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable {
-                    if (settingsReady()) {
-                        clockPlace = place
-                        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("clockPlace", place.name).apply() } catch (_: Exception) { }
-                    }
-                }.padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
-                    Text(place.label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f))
-                    if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
-                }
-            }
-        }
-        SettingsSection("Størrelse på klokka") {
-            ClockSize.entries.forEachIndexed { i, size ->
-                if (i > 0) SettingsDivider()
-                val on = size == clockSize
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable {
-                    if (settingsReady()) {
-                        clockSize = size
-                        try { getSharedPreferences("rave", MODE_PRIVATE).edit().putString("clockSize", size.name).apply() } catch (_: Exception) { }
-                    }
-                }.padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
-                    Text(size.label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f))
-                    if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
-                }
-            }
         }
     }
 
-    /** Visning → Party-scene: on/off, effect level, sync with the car and Koko, all in one place. */
+    /** Visning → Party-scene: on/off, then how intense, sync with the car and Koko, each folded away until opened. */
     @Composable
     private fun SettingsParty() {
         val fx = partyFxVersion.let { partyFx }
@@ -3372,26 +3365,54 @@ class RaveActivity : ComponentActivity() {
             }
         }
         // Effekter (Espen 2026-12-09): Lav / Middels / Høy i stedet for åtte glidebrytere (rave-core PartyLevel).
-        SettingsSection("Effekter") {
-            val now = PartyLevel.matching { fx[it] }
+        val now = PartyLevel.matching { fx[it] }
+        FoldSection("Hvor intens", now?.label ?: "Egen") {
             PartyLevel.entries.forEachIndexed { i, level ->
                 if (i > 0) SettingsDivider()
-                val on = level == now
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable { if (settingsReady()) setPartyLevel(level) }
-                    .padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
-                    Text(level.label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f))
-                    if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
-                }
+                ChoiceRow(level.label, level == now) { setPartyLevel(level) }
             }
         }
+        FoldSection("Synk med bilen", "${if (syncMs > 0) "+" else ""}$syncMs ms") { SettingsEffectsRows() }
         SettingsSection(null) {
-            NavRow(Icons.Rounded.GraphicEq, "Synk med bilen", "${if (syncMs > 0) "+" else ""}$syncMs ms") { settingsPage = SettingsPage.EFFECTS }
-            SettingsDivider()
             ToggleRow("Koko", showKoko, Icons.Rounded.Face) {
                 showKoko = !showKoko
                 try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("koko", showKoko).apply() } catch (_: Exception) { }
             }
+        }
+    }
+
+    /**
+     * A card that is closed until tapped (Espen 2026-12-18): the title and the current value on one row, ⌄ to open.
+     * Opens again closed every time the page is shown, so the pages always look clean.
+     */
+    @Composable
+    private fun FoldSection(title: String, summary: String, rows: @Composable () -> Unit) {
+        var open by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.u)).background(ST_CARD).border(1.dp, ST_LINE, RoundedCornerShape(12.u))) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable(role = Role.Button) { if (settingsReady()) open = !open }
+                .padding(horizontal = 16.u, vertical = 8.u), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, fontSize = 16.us, fontWeight = FontWeight.SemiBold, color = ST_TEXT, modifier = Modifier.weight(1f))
+                Text(summary, fontSize = 14.us, color = ST_MUTED, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.u).widthIn(max = 200.u))
+                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, if (open) "Lukk" else "Åpne", tint = ST_MUTED,
+                    modifier = Modifier.padding(start = 6.u).size(24.u).graphicsLayer { rotationZ = if (open) -90f else 90f })
+            }
+            if (open) {
+                Box(Modifier.fillMaxWidth().height(1.dp).background(ST_LINE))
+                rows()
+            }
+        }
+        Spacer(Modifier.height(12.u))
+    }
+
+    /** One choice in a list: the name, ✓ on the chosen one. */
+    @Composable
+    private fun ChoiceRow(label: String, on: Boolean, onClick: () -> Unit) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable { if (settingsReady()) onClick() }
+            .padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.weight(1f))
+            if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
         }
     }
 
@@ -3429,8 +3450,11 @@ class RaveActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun SettingsEffects() {
-        SettingsSection(null) {
+    private fun SettingsEffects() { SettingsSection(null) { SettingsEffectsRows() } }
+
+    @Composable
+    private fun SettingsEffectsRows() {
+        run {
             StepperRow("Lyset", "${if (syncMs > 0) "+" else ""}$syncMs ms",
                 onMinus = { syncMs = (syncMs - SYNC_STEP_MS).coerceAtLeast(-SYNC_LIMIT_MS); saveSync() },
                 onPlus = { syncMs = (syncMs + SYNC_STEP_MS).coerceAtMost(SYNC_LIMIT_MS); saveSync() })
