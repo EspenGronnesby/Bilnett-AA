@@ -25,7 +25,7 @@ PKG = "no.espen.bilnett.aa"
 DATA = os.path.expanduser("~/Vibe-kode/Projects/Bilnett-AA-assets/party-analyse")
 RAW = os.path.join(DATA, "raw")
 STATE = os.path.join(DATA, "state.json")
-REMOTE_DIRS = ["files/rave-analyse", "files/rave-analyse/fft"]
+REMOTE_DIRS = ["files/rave-analyse", "files/rave-analyse/fft", "files/rave-analyse/pcm"]
 REMOTE_FILES = ["files/song-marks.json", "files/genre-book.json", "files/song-records.txt"]
 VENV_PY = os.path.join(DATA, "venv", "bin", "python")
 # Sangkart: notatboka på Mac-en (telefon + nettside flettet). Legges på telefonen som en EGEN fil som appen fletter inn.
