@@ -8,7 +8,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.gestures.scrollBy
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -124,9 +128,42 @@ internal fun Playlist(
     // Rave's queue: Spotify's upcoming songs in the order Espen dragged them to. Follows Spotify again as soon as
     // Spotify sends a queue in another order (also after our own reorder reached Spotify).
     val order = remember { mutableStateListOf<QueueItem>() }
-    LaunchedEffect(upcoming) { order.clear(); upcoming?.let { order.addAll(it) } }
+    // After a drop, Spotify keeps sending the old order for a moment: keep showing the new one until Spotify's queue
+    // really changes (then it is ours), at most 10 s.
     var dragKey by remember { mutableStateOf<Long?>(null) }
-    var dragDy by remember { mutableFloatStateOf(0f) }
+    var sentFrom by remember { mutableStateOf<List<Long>?>(null) }
+    var sentAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(upcoming) {
+        val ids = upcoming?.map { it.queueId }
+        if (sentFrom != null && ids == sentFrom && android.os.SystemClock.uptimeMillis() - sentAt < 10_000L) return@LaunchedEffect
+        sentFrom = null
+        // Never under a held song: the new list arrives when it is let go.
+        if (dragKey != null) return@LaunchedEffect
+        order.clear(); upcoming?.let { order.addAll(it) }
+    }
+    // Drag and drop like Spotify: hold anywhere on a song, move it anywhere (the list scrolls at the edges), let go.
+    // The gesture lives on the list, not on the row, so it is never lost when the row moves or leaves the screen.
+    var fingerY by remember { mutableFloatStateOf(0f) }
+    var grab by remember { mutableFloatStateOf(0f) }
+    val dragScope = rememberCoroutineScope()
+    // The activity hands a new lambda on every recomposition: the gesture must not restart (and drop the song) because of it.
+    val reorder by rememberUpdatedState(onReorder)
+    val latestUpcoming by rememberUpdatedState(upcoming)
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    fun moveUnderFinger() {
+        val key = dragKey ?: return
+        val info = queueScroll.layoutInfo.visibleItemsInfo
+        val me = info.firstOrNull { it.key == key } ?: return
+        val centre = fingerY - grab + me.size / 2f
+        val target = info.firstOrNull { it.key != key && centre >= it.offset && centre < it.offset + it.size } ?: return
+        val from = order.indexOfFirst { it.queueId == key }
+        val to = order.indexOfFirst { it.queueId == target.key }
+        if (from < 0 || to < 0) return
+        // The list keeps its first row in place: moving to or from the top would push the dragged song out of sight.
+        val first = queueScroll.firstVisibleItemIndex; val firstOffset = queueScroll.firstVisibleItemScrollOffset
+        order.add(to, order.removeAt(from))
+        if (from == first || to == first) dragScope.launch { queueScroll.scrollToItem(first, firstOffset) }
+    }
     fun back() { if (editing != null) editing = null else onBack() }
     BackHandler { back() }
     BoxWithConstraints(Modifier.fillMaxSize().background(ST_BG).pointerInput(Unit) { detectTapGestures { } }) {
@@ -199,14 +236,58 @@ internal fun Playlist(
                             else -> "Ingen flere sanger i køen."
                         })
                     } else {
-                        LazyColumn(Modifier.fillMaxSize(), state = queueScroll) {
+                        LazyColumn(Modifier.fillMaxSize().then(if (onReorder == null) Modifier else Modifier.pointerInput(Unit) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val long = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
+                                val hit = queueScroll.layoutInfo.visibleItemsInfo.firstOrNull { long.position.y >= it.offset && long.position.y < it.offset + it.size }
+                                    ?: return@awaitEachGesture
+                                if (order.size < 2) return@awaitEachGesture
+                                dragKey = hit.key as? Long; fingerY = long.position.y; grab = long.position.y - hit.offset
+                                android.util.Log.d("RaveQueue", "tar tak i ${order.indexOfFirst { it.queueId == dragKey }} av ${order.size}")
+                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                // At the top or bottom edge the list scrolls by itself while the song is held there.
+                                val edge = 72.dp.toPx()
+                                val scroller = dragScope.launch {
+                                    while (true) {
+                                        val h = queueScroll.layoutInfo.viewportSize.height
+                                        val step = when { fingerY < edge -> -(edge - fingerY) / 4f; fingerY > h - edge -> (fingerY - (h - edge)) / 4f; else -> 0f }
+                                        if (step != 0f) { queueScroll.scrollBy(step); moveUnderFinger() }
+                                        kotlinx.coroutines.delay(16)
+                                    }
+                                }
+                                try {
+                                    while (true) {
+                                        // Initial pass: the song's own tap and the list's scrolling never see these events.
+                                        val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                        val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                                        e.changes.forEach { it.consume() }
+                                        if (!c.pressed) break
+                                        fingerY = c.position.y
+                                        moveUnderFinger()
+                                    }
+                                } finally {
+                                    scroller.cancel()
+                                    dragKey = null
+                                    val before = latestUpcoming?.map { it.queueId }
+                                    val changed = order.map { it.queueId } != before
+                                    android.util.Log.d("RaveQueue", "slipper: endret=$changed")
+                                    if (changed) {
+                                        sentFrom = before; sentAt = android.os.SystemClock.uptimeMillis()
+                                        reorder?.invoke(order.toList())
+                                    }
+                                }
+                            }
+                        }), state = queueScroll, userScrollEnabled = dragKey == null) {
                             itemsIndexed(order, key = { _, it -> it.queueId }) { index, item ->
                                 val d = item.description
                                 val song = SongSummary(d.title?.toString().orEmpty(), cleanArtist(d.subtitle?.toString()).orEmpty(), coverFor(item))
                                 val playable = canJump || (index == 0 && canNext)
                                 val dragged = dragKey == item.queueId
-                                Column((if (dragged) Modifier.zIndex(1f).graphicsLayer { translationY = dragDy; scaleX = 1.02f; scaleY = 1.02f }
-                                        else Modifier.animateItem())
+                                Column((if (dragged) Modifier.zIndex(1f).graphicsLayer {
+                                            val at = queueScroll.layoutInfo.visibleItemsInfo.firstOrNull { it.key == item.queueId }?.offset ?: 0
+                                            translationY = fingerY - grab - at; scaleX = 1.03f; scaleY = 1.03f; shadowElevation = 12f
+                                        } else Modifier.animateItem())
                                     .clip(rounding).background(if (dragged) ST_CARD else androidx.compose.ui.graphics.Color.Transparent)) {
                                 Row(Modifier.fillMaxWidth().heightIn(min = rowHeight - 1.dp).clip(rounding)
                                     .then(if (playable) Modifier.clickable(role = Role.Button, onClickLabel = "Hopp til sang") { onJump(item) } else Modifier)
@@ -214,32 +295,9 @@ internal fun Playlist(
                                     Artwork(song.cover, Modifier.size(52.dp), index + 1)
                                     SongText(song, Modifier.weight(1f).padding(horizontal = 12.dp))
                                     if (playable) Icon(Icons.Rounded.PlayArrow, null, tint = ST_TEXT, modifier = Modifier.size(30.dp))
-                                    // Drag handle: hold and drag up or down (a big target for the car).
-                                    if (onReorder != null && order.size > 1) Box(Modifier.size(48.dp)
-                                        .pointerInput(item.queueId) {
-                                            detectDragGestures(
-                                                onDragStart = { dragKey = item.queueId; dragDy = 0f },
-                                                onDrag = { change, amount ->
-                                                    change.consume()
-                                                    dragDy += amount.y
-                                                    val info = queueScroll.layoutInfo.visibleItemsInfo
-                                                    val me = info.firstOrNull { it.key == item.queueId } ?: return@detectDragGestures
-                                                    val centre = me.offset + dragDy + me.size / 2f
-                                                    val target = info.firstOrNull { it.key != item.queueId && centre >= it.offset && centre < it.offset + it.size }
-                                                    if (target != null) {
-                                                        val from = order.indexOfFirst { it.queueId == item.queueId }
-                                                        val to = order.indexOfFirst { it.queueId == target.key }
-                                                        if (from >= 0 && to >= 0) { order.add(to, order.removeAt(from)); dragDy -= (target.offset - me.offset) }
-                                                    }
-                                                },
-                                                onDragEnd = {
-                                                    dragKey = null; dragDy = 0f
-                                                    if (order.toList() != upcoming) onReorder(order.toList())
-                                                },
-                                                onDragCancel = { dragKey = null; dragDy = 0f })
-                                        }, contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Rounded.DragHandle, "Flytt", tint = ST_MUTED, modifier = Modifier.size(28.dp))
-                                    }
+                                    // Like Spotify: hold the song anywhere to move it; the lines only show that it can be moved.
+                                    if (onReorder != null && order.size > 1)
+                                        Icon(Icons.Rounded.DragHandle, null, tint = ST_MUTED, modifier = Modifier.padding(start = 6.dp).size(26.dp))
                                 }
                                 Separator()
                                 }

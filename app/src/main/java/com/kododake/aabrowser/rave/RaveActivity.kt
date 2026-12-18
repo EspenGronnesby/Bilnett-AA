@@ -3691,6 +3691,9 @@ class RaveActivity : ComponentActivity() {
                 android.util.Log.w("RaveQueue", "flytt feilet", e); "Kunne ikke flytte køen"
             }
             android.widget.Toast.makeText(applicationContext, result, android.widget.Toast.LENGTH_SHORT).show()
+            android.util.Log.d("RaveQueue", "svar: $result; sendt først: ${items.take(3).joinToString { it.description.title.toString() }}")
+            delay(3_000L)
+            android.util.Log.d("RaveQueue", "Spotify nå: ${controller?.queue?.let { q -> val i = queueIndex; q.drop(i + 1).take(3).joinToString { it.description.title.toString() } }}")
         }
     }
 
