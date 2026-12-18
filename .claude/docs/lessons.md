@@ -5,6 +5,69 @@
 
 ---
 
+### Rave: egen kø med dra og slipp (Spotify kan ikke flytte sanger i kø)
+**Dato:** 2026-12-18
+**Kategori:** Android / Spotify (kø, Compose)
+**Berørte filer:** `app/src/main/java/com/kododake/aabrowser/rave/RaveActivity.kt` (`reorderQueue`), `app/src/main/java/com/kododake/aabrowser/rave/Playlist.kt` (LazyColumn-dra)
+
+**Problem:** Spotify kan ikke flytte eller fjerne enkeltsanger i sin egen kø. MediaSession og Web API kan bare legge til sanger og hoppe til en sang.
+
+**Løsning:**
+- `reorderQueue` kaller `PUT /me/player/play` med `{uris: [nåværende sang] + ny rekkefølge, position_ms: posisjon nå}`. Lista blir ny kontekst, og sangen fortsetter der den var. Er Spotify på pause, kalles `/me/player/pause` etterpå.
+- Queue-items er `spotify:track:`-URI-er, så ingen ekstra oppslag trengs.
+- Dra og slipp: gesten ligger på LazyColumn (ikke raden). Callbacken holdes med `rememberUpdatedState`. Hendelsene leses i `PointerEventPass.Initial` og consumes. `userScrollEnabled = false` mens en sang holdes.
+- Flytting til/fra første synlige rad: `scrollToItem(first, offset)`.
+- Den nye rekkefølgen vises til Spotify sender ny kø (maks 10 s), ellers hopper den tilbake.
+
+**Ulempe:** Etter flyttingen spiller bare sangene som sto i køen. Resten av spillelista fortsetter ikke av seg selv.
+
+**Forebygging:**
+- Ikke anta at Spotify kan redigere køen. Sjekk API-et først.
+- Gesten på listeelementet mister grepet når raden flyttes. Legg den på lista.
+- Lambdaer i `pointerInput(key)` restarter gesten ved recomposition. Bruk `rememberUpdatedState`.
+
+**🟢 Enkelt forklart:** Spotify kan ikke flytte sanger, så Rave starter avspillingen på nytt med den nye rekkefølgen og hopper til der sangen var. Dra og slipp følger fingeren, uten å miste grepet.
+
+---
+
+### Bygg fra ny worktree mangler git-ignorerte filer: Spotify gir «invalid_client»
+**Dato:** 2026-12-18
+**Kategori:** Build / Git (worktree, gitignore)
+**Berørte filer:** `app/build.gradle.kts` (leser `SPOTIFY_CLIENT_ID` fra `web/.env.local`), `local.properties`
+
+**Problem:** Spotify-kall i Rave feilet med «Sjekk Spotify-oppsettet for Rave» (`invalid_client` ved token-fornyelse). Bare i bygget fra worktreet `Bilnett-AA-samlet`.
+
+**Årsak:** `web/.env.local` og `local.properties` er git-ignorert og følger ikke med i en ny worktree. `VITE_SPOTIFY_CLIENT_ID` ble tom, og bygget fikk ingen id.
+
+**Løsning:** Kopier fila fra hovedmappa med `cp`. Ikke vis innholdet. Sjekk at `BuildConfig` i det genererte bygget har en id på 32 tegn før du installerer.
+
+**Forebygging:**
+- Ny worktree: kopier `web/.env.local` og `local.properties` først.
+- Sjekk `BuildConfig` etter bygg, før `adb install`.
+
+**🟢 Enkelt forklart:** Worktreet manglet hemmelige innstillinger som ligger utenfor git. Appen hadde derfor ingen Spotify-id. Kopier dem over, så virker det.
+
+---
+
+### Systemlyd (AudioPlaybackCapture) gir stillhet fra Spotify: slått av som standard
+**Dato:** 2026-12-18
+**Kategori:** Android / Lyd (Party)
+**Berørte filer:** `app/src/main/java/com/kododake/aabrowser/rave/SystemAudioService.kt`, `app/src/main/java/com/kododake/aabrowser/rave/RaveActivity.kt`
+
+**Problem:** Spotify har flagget `ALLOW_AUDIO_PLAYBACK_CAPTURE`, men systemlyden var 0,0 % (Pixel 9, Android 17), selv mens Spotify spilte.
+
+**Årsak:** Ikke bevist. Mistanke: Spotify spiller via AAudio, og den raske lydveien kan ikke tas opp av AudioPlaybackCapture.
+
+**Løsning:** `SystemAudioService` er av som standard. Party bruker Visualizer og mikrofon som kilder.
+
+**Forebygging:**
+- Test systemlyd med faktisk avspilling før du bygger videre på den.
+- Når en kilde gir 0,0 %, sjekk først at kilden faktisk spiller, og så om kilden kan tas opp.
+
+**🟢 Enkelt forklart:** Lyden fra Spotify kunne ikke leses av Rave på denne telefonen. Derfor er den funksjonen av til den er fikset eller testet på nytt.
+
+---
+
 ### Chrome: fullskjerm og skjermdeling i samme klikk — fullskjerm først
 **Dato:** 2026-12-09
 **Kategori:** Web / Browser-API (Fullscreen, getDisplayMedia)
