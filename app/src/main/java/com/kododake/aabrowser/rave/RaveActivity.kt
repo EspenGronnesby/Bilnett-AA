@@ -624,6 +624,28 @@ class RaveActivity : ComponentActivity() {
             post = { runOnUiThread(it) },
         )
     }
+    /** Android's «may Rave hear the phone's sound?» answer → start the system sound source. */
+    private val askSystemAudio = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { r ->
+        val data = r.data
+        if (r.resultCode == RESULT_OK && data != null) SystemAudioService.start(this, r.resultCode, data)
+        else android.util.Log.d("RaveGenre", "systemlyd: Espen sa nei / avbrøt")
+    }
+    /** Party hears the phone's own sound (Spotify) when allowed; the Visualizer and the microphone are backups. */
+    private var systemAudioOn = false
+    /** The system sound is what Party hears right now (running and not silent). */
+    private var sysMode by mutableStateOf(false)
+    private fun requestSystemAudio() {
+        askedSystemAudio = true
+        try {
+            val pm = getSystemService(android.media.projection.MediaProjectionManager::class.java)
+            askSystemAudio.launch(pm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay()))
+        } catch (e: Exception) { android.util.Log.w("RaveGenre", "systemlyd: kan ikke spørre", e) }
+    }
+    private fun setSystemAudio(on: Boolean) {
+        systemAudioOn = on
+        getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("systemAudio", on).apply()
+        if (on) { if (!SystemAudioService.running) requestSystemAudio() } else SystemAudioService.stop(this)
+    }
     private val pickPreset = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         // Same limit as the website (64 KB); anything bigger is handed over empty, so the editor says it can't read it.
@@ -766,7 +788,7 @@ class RaveActivity : ComponentActivity() {
 
     private fun startMic() {
         if (micSource?.isRunning == true) return
-        val src = MicFftSource(this, if (hardstyleOn) 2048 else 512) { fft, rate -> if (micMode) handleFft(fft, rate) }
+        val src = MicFftSource(this, if (hardstyleOn) 2048 else 512) { fft, rate -> if (micMode && !sysMode) handleFft(fft, rate) }
         if (src.start()) { micSource = src; micMode = true; reactive = true; hardstyleAudio.reset(); hardstyleAudio.setBassCutInput(src.bassCut); newMapSource() }
     }
 
@@ -929,6 +951,7 @@ class RaveActivity : ComponentActivity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // A new key: the old «autoParts» was off by default, and opening the page must not stop the AI.
         autoParts = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("partsByAi", true) } catch (_: Exception) { true }
+        systemAudioOn = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("systemAudio", false) } catch (_: Exception) { false }
         showKoko = try { getSharedPreferences("rave", MODE_PRIVATE).getBoolean("koko", false) } catch (_: Exception) { false }
         syncMs = try { getSharedPreferences("rave", MODE_PRIVATE).getInt("syncMs", 0) } catch (_: Exception) { 0 }
             .coerceIn(-SYNC_LIMIT_MS, SYNC_LIMIT_MS)
@@ -1432,11 +1455,14 @@ class RaveActivity : ComponentActivity() {
         visualizer = null
         try { old?.release() } catch (_: Exception) { }
         if (micMode) stopMic()
+        SystemAudioService.listener = null
         reactive = false
     }
 
     private fun startVisualizer() {
         if (visualizer != null) return
+        SystemAudioService.fftSize = if (hardstyleOn) 2048 else 512
+        SystemAudioService.listener = { fft, rate -> if (sysMode) handleFft(fft, rate) }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             reactive = false
             return
@@ -1456,7 +1482,7 @@ class RaveActivity : ComponentActivity() {
                         var loud = 0
                         for (i in 2 until minOf(fft.size, 130)) loud = maxOf(loud, kotlin.math.abs(fft[i].toInt()))
                         if (loud > 2) lastVisualizerSoundAt = SystemClock.uptimeMillis()
-                        if (!micMode) handleFft(fft, samplingRate / 1000)
+                        if (!micMode && !sysMode) handleFft(fft, samplingRate / 1000)
                     }
                 }
             }, Visualizer.getMaxCaptureRate(), false, true)
@@ -1803,7 +1829,7 @@ class RaveActivity : ComponentActivity() {
                     // The aura (rave-core OrbGeometry): same inputs as the website. The cover is drawn with the same
                     // pulse scale the aura is shaped around, so the aura always lies outside the cover.
                     if (orbTrack != trackIdentity) { orbTrack = trackIdentity; orb.newSong() }   // dims softly, never blinks off
-                    orb.source = if (micMode) OrbSource.PCM else OrbSource.VISUALIZER
+                    orb.source = if (micMode || sysMode) OrbSource.PCM else OrbSource.VISUALIZER
                     // Espen's aura sliders (Party-innstillinger → Auraen), read every frame.
                     orb.auraSize = partyFx.auraSize; orb.auraFloor = partyFx.auraFloor; orb.auraReach = partyFx.auraReach; orb.auraSharpness = partyFx.auraSharp
                     orbCoverKick = easeCoverKick(orbCoverKick, displayedFrame.kick, dt)
@@ -1907,11 +1933,20 @@ class RaveActivity : ComponentActivity() {
                     // Visualizer silent for 2.5 s while music plays → listen through the microphone;
                     // switch back when the Visualizer hears sound again.
                     // USB route changes can invalidate an AudioRecord. Give it time to recover.
+                    // The phone's own sound (Spotify) first; the Visualizer and the microphone only when it is silent.
+                    val sys = SystemAudioService.hearing(nowMs)
+                    if (sys != sysMode) {
+                        sysMode = sys
+                        hardstyleAudio.reset(); hardstyleAudio.setBassCutInput(!sys && micSource?.bassCut == true); newMapSource()
+                        android.util.Log.d("RaveGenre", "Party lytter via: ${if (sys) "systemlyd" else "telefonens lyd / mikrofon"}")
+                    }
+                    if (sys && micMode) stopMic()
+                    if (systemAudioOn && !askedSystemAudio && hardstyleOn && playing && !SystemAudioService.running && !onCarScreen()) requestSystemAudio()
                     if (micMode && micSource?.isRunning != true) {
                         stopMic()
                         micRetryAt = nowMs + 2_500L
                     }
-                    if (playing && visualizer != null && !micMode && nowMs >= micRetryAt &&
+                    if (playing && visualizer != null && !micMode && !sys && nowMs >= micRetryAt &&
                         nowMs - lastVisualizerSoundAt > 2_500L &&
                         checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
                         startMic()
@@ -3162,21 +3197,18 @@ class RaveActivity : ComponentActivity() {
                         SettingsPage.VIEW -> SettingsView()
                         SettingsPage.PARTY -> SettingsParty()
                         SettingsPage.EFFECTS -> SettingsEffects()
-                        SettingsPage.PARTY_VIEW -> SettingsPartyView()
-                        SettingsPage.LYRICS -> SettingsLyrics()
                     }
                 }
             }
         }
     }
 
-    /** The overview: five big tiles, nothing else (Espen 2026-11-26: always clean, easy in the car). */
+    /** The overview: big tiles, nothing else (Espen 2026-11-26: always clean, easy in the car). Tekst is set on the
+     *  screen itself and Party under Visning → Party-scene (Espen 2026-12-18), so neither has a tile of its own. */
     @Composable
     private fun SettingsMain() {
         TileGrid(listOf(
             Tile(Icons.Rounded.Dashboard, "Visning") { settingsPage = SettingsPage.VIEW },
-            Tile(Icons.Rounded.Subtitles, "Tekst") { settingsPage = SettingsPage.LYRICS },
-            Tile(Icons.Rounded.AutoAwesome, "Party") { settingsPage = SettingsPage.PARTY },
             Tile(Icons.Rounded.Insights, "Analyse") { settingsPage = SettingsPage.ANALYSIS },
             Tile(Icons.Rounded.DirectionsCar, "Bilen") { settingsPage = null; exitToApps() },
         ))
@@ -3206,6 +3238,9 @@ class RaveActivity : ComponentActivity() {
         })
         Spacer(Modifier.height(16.u))
         SettingsSection(null) {
+            NavRow(Icons.Rounded.AutoAwesome, "Party-scene", if (hardstyleOn) "På" else "Av") { settingsPage = SettingsPage.PARTY }
+        }
+        SettingsSection(null) {
             ToggleRow("Video", videoOn, Icons.Rounded.Videocam) { videoOn = !videoOn; videoPlaying = false }
             SettingsDivider()
             ToggleRow("Tidslinje", progressOn, Icons.Rounded.LinearScale) { progressOn = !progressOn; saveLyricsPrefs() }
@@ -3232,6 +3267,10 @@ class RaveActivity : ComponentActivity() {
                 LaunchedEffect(msg) { delay(2500); presetSaved = null }
                 Text(msg, fontSize = 15.us, color = ST_ACCENT, modifier = Modifier.padding(horizontal = 16.u, vertical = 10.u))
             }
+            SettingsDivider()
+            StepperRow("Tekststørrelse", if (layoutPreset != null) "Oppsett" else "$lyricsScale %",
+                onMinus = { if (layoutPreset == null) { lyricsScale = (lyricsScale - LYRICS_SCALE_STEP).coerceAtLeast(LYRICS_SCALE_MIN); saveLyricsPrefs() } },
+                onPlus = { if (layoutPreset == null) { lyricsScale = (lyricsScale + LYRICS_SCALE_STEP).coerceAtMost(LYRICS_SCALE_MAX); saveLyricsPrefs() } })
             SettingsDivider()
             StepperRow("Mørkere bakgrunn", "$dimPct %",
                 onMinus = { dimPct = (dimPct - DIM_STEP).coerceAtLeast(0); saveLyricsPrefs() },
@@ -3272,7 +3311,7 @@ class RaveActivity : ComponentActivity() {
         }
     }
 
-    /** Party: on/off and the three groups of Party settings. */
+    /** Visning → Party-scene: on/off, effect level, sync with the car and Koko, all in one place. */
     @Composable
     private fun SettingsParty() {
         val fx = partyFxVersion.let { partyFx }
@@ -3300,8 +3339,9 @@ class RaveActivity : ComponentActivity() {
         SettingsSection(null) {
             NavRow(Icons.Rounded.GraphicEq, "Synk med bilen", "${if (syncMs > 0) "+" else ""}$syncMs ms") { settingsPage = SettingsPage.EFFECTS }
             SettingsDivider()
-            NavRow(Icons.Rounded.Visibility, "Party-visning", if (showKoko) "Koko" else "Av") {
-                settingsPage = SettingsPage.PARTY_VIEW
+            ToggleRow("Koko", showKoko, Icons.Rounded.Face) {
+                showKoko = !showKoko
+                try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("koko", showKoko).apply() } catch (_: Exception) { }
             }
         }
     }
@@ -3380,45 +3420,6 @@ class RaveActivity : ComponentActivity() {
                 !beatClock.active -> "Venter på takt (trykk = avbryt)"
                 else -> "Trykk på slaget $tapCount/$SYNC_TAPS"
             }, fontSize = 16.us, fontWeight = FontWeight.Medium, color = if (tapMode) ST_ON else ST_TEXT, maxLines = 1)
-        }
-    }
-
-    @Composable
-    private fun SettingsPartyView() {
-        SettingsSection(null) {
-            ToggleRow("Koko", showKoko, Icons.Rounded.Face) {
-                showKoko = !showKoko
-                try { getSharedPreferences("rave", MODE_PRIVATE).edit().putBoolean("koko", showKoko).apply() } catch (_: Exception) { }
-            }
-        }
-    }
-
-    @Composable
-    private fun SettingsLyrics() {
-        SettingsSection(null) {
-            ToggleRow("Tekst", showLyrics, Icons.Rounded.Subtitles) { showLyrics = !showLyrics; if (showLyrics) pos = positionMs() }
-        }
-        SettingsSection("Stil") {
-            LyricsStyle.entries.forEachIndexed { i, style ->
-                if (i > 0) SettingsDivider()
-                val on = style == lyricsStyle
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.u).clickable { if (settingsReady()) { lyricsStyle = style; saveLyricsPrefs() } }
-                    .padding(horizontal = 16.u), verticalAlignment = Alignment.CenterVertically) {
-                    Text(style.label, fontSize = 16.us, color = ST_TEXT, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.weight(1f))
-                    if (on) Icon(Icons.Rounded.Check, null, tint = ST_ACCENT, modifier = Modifier.size(22.u))
-                }
-            }
-        }
-        SettingsSection("Boks og synk") {
-            ToggleRow("Frostet glass", lyricsGlass, Icons.Rounded.BlurOn) { lyricsGlass = !lyricsGlass; saveLyricsPrefs() }
-            SettingsDivider()
-            StepperRow("Tekst-synk", "${if (lyricsOffsetMs > 0) "+" else ""}$lyricsOffsetMs ms", onMinus = { stepLyricsOffset(-1) }, onPlus = { stepLyricsOffset(1) })
-        }
-        SettingsSection("Størrelse") {
-            StepperRow("Tekststørrelse", if (layoutPreset != null) "Oppsett" else "$lyricsScale %",
-                onMinus = { if (layoutPreset == null) { lyricsScale = (lyricsScale - LYRICS_SCALE_STEP).coerceAtLeast(LYRICS_SCALE_MIN); saveLyricsPrefs() } },
-                onPlus = { if (layoutPreset == null) { lyricsScale = (lyricsScale + LYRICS_SCALE_STEP).coerceAtMost(LYRICS_SCALE_MAX); saveLyricsPrefs() } })
         }
     }
 
@@ -3696,6 +3697,19 @@ class RaveActivity : ComponentActivity() {
         override fun songGenre(e: GenreBook.Entry, g: Genre?) = setSongGenre(e, g)
         override fun stepTune(part: SongPart, more: Boolean) = rave.stepTune(part, more)
         override fun choose(level: PartyLevel) = setPartyLevel(level)
+        override val sound get() = when {
+            sysMode -> "Systemlyd (rå lyd fra telefonen)"
+            micMode -> "Mikrofon: ${micSource?.deviceName ?: "telefonens mikrofon"}"
+            reactive -> "Telefonens lyd (Visualizer, 20/s)"
+            else -> "Ingen lyd"
+        } + if (SystemAudioService.running && !sysMode) " · systemlyd er stille" else ""
+        override val systemAudio get() = SystemAudioService.running
+        override val recording get() = SystemAudioService.recording()
+        override fun toggleSystemAudio() = setSystemAudio(!SystemAudioService.running)
+        override fun record() {
+            say(if (SystemAudioService.record(java.io.File(filesDir, "rave-analyse/pcm"), "${rave.artist}-${rave.title}")) "Tar opp 60 s"
+                else "Slå på systemlyd først")
+        }
         override fun stepSync(dir: Int) { rave.syncMs = (rave.syncMs + dir * SYNC_STEP_MS).coerceIn(-SYNC_LIMIT_MS, SYNC_LIMIT_MS); saveSync() }
         override fun save(map: SongMap): Boolean {
             val saved = songMaps.approve(rave.title, rave.artist, songDurationMs, map)
@@ -3883,6 +3897,9 @@ internal val LocalCarScreen = androidx.compose.runtime.staticCompositionLocalOf 
 /** The active «Mine oppsett» variant for this side of the screen (null = normal layout). */
 internal val LocalPresetVariant = androidx.compose.runtime.staticCompositionLocalOf<PresetVariant?> { null }
 
+/** Android asked once this app run (asking again on every Party start would nag; Analyse → Lyd asks on demand). */
+private var askedSystemAudio = false
+
 private fun raveScaleFor(widthDp: Float, heightDp: Float): Float {
     val wide = widthDp > heightDp
     // Reference = Android Auto on a 6.8" Kenwood (800x480): the app gets about 720x480 dp
@@ -3956,8 +3973,8 @@ internal enum class RaveMode(val label: String) {
 
 /** The pages of the settings sheet (main overview and its subpages). */
 internal enum class SettingsPage(val title: String, val parentName: String?) {
-    MAIN("Innstillinger", null), VIEW("Visning", "MAIN"), LYRICS("Tekst", "MAIN"), PARTY("Party", "MAIN"),
-    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Synk med bilen", "PARTY"), PARTY_VIEW("Party-visning", "PARTY"),
+    MAIN("Innstillinger", null), VIEW("Visning", "MAIN"), PARTY("Party-scene", "VIEW"),
+    LAYOUTS("Mine oppsett", "VIEW"), EFFECTS("Synk med bilen", "PARTY"),
     ANALYSIS("Analyse", "MAIN");
     /** One level up (‹ / Back); null = close the sheet. */
     val parent: SettingsPage? get() = parentName?.let { valueOf(it) }

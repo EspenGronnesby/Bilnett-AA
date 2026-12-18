@@ -107,6 +107,13 @@ internal interface AnalysisDesk {
     fun stepTune(part: SongPart, more: Boolean): Float
     fun choose(level: PartyLevel)
     fun stepSync(dir: Int)
+    /** Where Party hears the music from right now. */
+    val sound: String
+    val systemAudio: Boolean
+    val recording: Boolean
+    fun toggleSystemAudio()
+    /** 60 s raw sound for the drum answer key. */
+    fun record()
     /** Saves a corrected map for this song; it steers the show at once. */
     fun save(map: SongMap): Boolean
 }
@@ -473,6 +480,10 @@ private fun EffectsTab(desk: AnalysisDesk) {
         (listOf(SongPart.INTRO, SongPart.BUILDUP, SongPart.DROP, SongPart.BREAKDOWN, SongPart.OUTRO)).forEach { p ->
             Stepper(partName(p), "${(desk.tune(p) * 100).toInt()} %", desk, partColor(p)) { desk.stepTune(p, it > 0) }
         }
+    }
+    Card("Lyd: ${desk.sound}") {
+        Chip("Systemlyd", desk.systemAudio, desk = desk) { desk.toggleSystemAudio() }
+        Chip(if (desk.recording) "Tar opp …" else "Ta opp 60 s", desk.recording, desk = desk) { desk.record() }
     }
     Card("Nivå i Party") {
         PartyLevel.entries.forEach { l -> Chip(l.label, desk.level == l, desk = desk) { desk.choose(l) } }
