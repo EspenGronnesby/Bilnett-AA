@@ -46,9 +46,10 @@ class SystemAudioService : Service() {
         @Suppress("DEPRECATION")
         val data = intent?.getParcelableExtra<Intent>(EXTRA_DATA)
         Log.d("RaveGenre", "systemlyd: start (lov=${data != null}, kjører=${projection != null})")
-        if (data == null || projection != null) return START_NOT_STICKY
-        // Order matters: foreground with the media projection type first, then the projection.
+        // Order matters: foreground with the media projection type first (also on a repeated start), then the projection.
         startForeground(NOTE_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        if (projection != null) return START_NOT_STICKY
+        if (data == null) { stopSelf(); return START_NOT_STICKY }
         val p = try {
             getSystemService(MediaProjectionManager::class.java).getMediaProjection(code, data)
         } catch (e: Exception) { Log.w("RaveGenre", "systemlyd: fikk ikke lov", e); null }

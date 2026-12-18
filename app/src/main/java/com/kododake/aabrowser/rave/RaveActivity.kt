@@ -3651,9 +3651,14 @@ class RaveActivity : ComponentActivity() {
      */
     private fun reorderQueue(items: List<android.media.session.MediaSession.QueueItem>) {
         reorderJob?.cancel()
+        val droppedOn = controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID)
         reorderJob = lifecycleScope.launch {
             delay(700L)   // a second drag right after: send only the last order
             fun uriOf(id: String?) = id?.let { Regex("spotify:track:[A-Za-z0-9]{22}").find(it)?.value }
+            if (controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID) != droppedOn) {
+                android.widget.Toast.makeText(applicationContext, "Sangen byttet: flytt igjen", android.widget.Toast.LENGTH_SHORT).show()
+                return@launch
+            }
             android.util.Log.d("RaveQueue", "flytt: nå=${controller?.metadata?.getString(android.media.MediaMetadata.METADATA_KEY_MEDIA_ID)} " +
                 "første=${items.firstOrNull()?.description?.mediaId} uri=${items.firstOrNull()?.description?.mediaUri}")
             val result = try {
@@ -3679,9 +3684,11 @@ class RaveActivity : ComponentActivity() {
                 val next = uris.filterNotNull()
                 if (current == null || next.isEmpty()) "Fant ikke sangene hos Spotify"
                 else {
-                    spotifySession.request("/me/player/play", org.json.JSONObject()
-                        .put("uris", org.json.JSONArray(listOf(current) + next)).put("position_ms", position.coerceAtLeast(0L)))
-                    if (!playingNow) spotifySession.request("/me/player/pause", org.json.JSONObject())
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                        spotifySession.request("/me/player/play", org.json.JSONObject()
+                            .put("uris", org.json.JSONArray(listOf(current) + next)).put("position_ms", position.coerceAtLeast(0L)))
+                        if (!playingNow) spotifySession.request("/me/player/pause", org.json.JSONObject())
+                    }
                     if (next.size < items.size) "Køen er flyttet (${next.size} av ${items.size} sanger)" else "Køen er flyttet"
                 }
             } catch (e: kotlinx.coroutines.CancellationException) { throw e

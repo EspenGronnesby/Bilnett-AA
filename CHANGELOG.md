@@ -5,6 +5,12 @@ Endringer under er gjort i Bilnett fra november 2026.
 
 ## Ikke publisert
 
+- I «Kø» kan du holde på en sang og dra den dit du vil, slik som i Spotify. Rave sender den nye rekkefølgen til Spotify, og sangen som spilles fortsetter der den var. Etter en flytting spiller Spotify sangene som står i køen, men ikke resten av spillelisten. Hvis du var logget inn før, kan Spotify be om ny innlogging.
+- Innstillinger har like store kort: Min musikk, Kø og historikk, Visning, Bilen og Analyse. Tekst stilles på skjermen. Party-innstillingene ligger under Visning → Party-scene. Delene i Visning og Party-scene er lukket til du åpner dem.
+- Analyse åpnes i fullskjerm. Der ser du AI-en live og kan rette sangdeler, sjanger og effekter for hele sangen. Party-visningen vises uten analysepanel.
+- Under Analyse → Effekter kan du prøve «Systemlyd», som lar Party høre lyden fra telefonen direkte. Spotify gir foreløpig bare stillhet, så den er av som standard.
+- Nye «trommeører» lytter i bakgrunnen etter kick, snare, hi-hat og bass. De styrer ikke effektene ennå.
+
 - Etter vellykket Spotify-innlogging på Android kan du trykke «Tilbake til Rave» med én gang eller vente tre sekunder på automatisk retur til «Min musikk». Returknappen er også tilgjengelig ved avbrutt eller mislykket innlogging.
 
 - «Min musikk» åpner Spotify-biblioteket fra bilskjermen, mobilen eller M på web. Finn topplåter og likte sanger, fest spillelister, åpne nylig spilte låter eller søk etter låter, album og artister. Bilskjermen viser siste søk fra telefonen.

@@ -133,6 +133,11 @@ internal fun Playlist(
     var dragKey by remember { mutableStateOf<Long?>(null) }
     var sentFrom by remember { mutableStateOf<List<Long>?>(null) }
     var sentAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(sentAt) {
+        if (sentFrom == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(10_000L)
+        if (sentFrom != null && dragKey == null) { sentFrom = null; order.clear(); upcoming?.let { order.addAll(it) } }
+    }
     LaunchedEffect(upcoming) {
         val ids = upcoming?.map { it.queueId }
         if (sentFrom != null && ids == sentFrom && android.os.SystemClock.uptimeMillis() - sentAt < 10_000L) return@LaunchedEffect
@@ -141,6 +146,8 @@ internal fun Playlist(
         if (dragKey != null) return@LaunchedEffect
         order.clear(); upcoming?.let { order.addAll(it) }
     }
+    // Two songs with the same (or an unknown) queue id would break the list's keys: no moving then.
+    val uniqueIds = order.none { it.queueId == QueueItem.UNKNOWN_ID.toLong() } && order.map { it.queueId }.toSet().size == order.size
     // Drag and drop like Spotify: hold anywhere on a song, move it anywhere (the list scrolls at the edges), let go.
     // The gesture lives on the list, not on the row, so it is never lost when the row moves or leaves the screen.
     var fingerY by remember { mutableFloatStateOf(0f) }
@@ -236,7 +243,7 @@ internal fun Playlist(
                             else -> "Ingen flere sanger i køen."
                         })
                     } else {
-                        LazyColumn(Modifier.fillMaxSize().then(if (onReorder == null) Modifier else Modifier.pointerInput(Unit) {
+                        LazyColumn(Modifier.fillMaxSize().then(if (onReorder == null || !uniqueIds) Modifier else Modifier.pointerInput(Unit) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val long = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
@@ -279,7 +286,7 @@ internal fun Playlist(
                                 }
                             }
                         }), state = queueScroll, userScrollEnabled = dragKey == null) {
-                            itemsIndexed(order, key = { _, it -> it.queueId }) { index, item ->
+                            itemsIndexed(order, key = { i, it -> if (uniqueIds) it.queueId else "i$i" }) { index, item ->
                                 val d = item.description
                                 val song = SongSummary(d.title?.toString().orEmpty(), cleanArtist(d.subtitle?.toString()).orEmpty(), coverFor(item))
                                 val playable = canJump || (index == 0 && canNext)
@@ -296,7 +303,7 @@ internal fun Playlist(
                                     SongText(song, Modifier.weight(1f).padding(horizontal = 12.dp))
                                     if (playable) Icon(Icons.Rounded.PlayArrow, null, tint = ST_TEXT, modifier = Modifier.size(30.dp))
                                     // Like Spotify: hold the song anywhere to move it; the lines only show that it can be moved.
-                                    if (onReorder != null && order.size > 1)
+                                    if (onReorder != null && uniqueIds && order.size > 1)
                                         Icon(Icons.Rounded.DragHandle, null, tint = ST_MUTED, modifier = Modifier.padding(start = 6.dp).size(26.dp))
                                 }
                                 Separator()
