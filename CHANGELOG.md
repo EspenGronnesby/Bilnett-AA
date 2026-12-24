@@ -3,6 +3,13 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
+## Ikke publisert
+
+- I Standard på bilskjermen beholder coveret størrelsen og plasseringen når sangteksten overtar høyre kolonne. Tittel og artist vises mens teksten lastes, før første og etter siste tekstlinje og når teksten mangler.
+- Avspillingsknappene og tidslinjen står i ro når teksten kommer. Lange titler tilpasser seg plassen over artistnavnet, og «Neste» får mer luft.
+- «Neste» venter til de siste åtte sekundene i stedet for å sjekke posisjonen fem ganger i sekundet gjennom hele låten. Ved spoling eller endret avspillingshastighet beregnes starttidspunktet på nytt.
+- Systemlyd sjekker at opptakstillatelsen fortsatt er gyldig før lydopptakeren opprettes.
+
 ## Bilnett 3.3 (305) — 18. desember 2026
 
 - Når du velger en låt i en Spotify-spilleliste på Android eller web, fortsetter avspillingen i hele listen. Dette fungerer også for duplikater og låter på neste side.

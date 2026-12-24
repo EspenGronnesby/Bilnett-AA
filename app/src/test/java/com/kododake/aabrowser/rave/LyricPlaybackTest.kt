@@ -7,6 +7,26 @@ class LyricPlaybackTest {
     private fun line(start: Long) =
         LyricLine(start, start + 1000, "Hei", listOf(LyricWord("Hei", start, start + 1000, 1)))
 
+    @Test fun waitsForActualTextEvenWithAnInstrumentalIntro() {
+        val intro = listOf(line(0).copy(text = "  "), line(2000).copy(text = "♪"))
+        assertTrue(standardLyricWindow(emptyList(), null).isEmpty())
+        assertTrue(standardLyricWindow(intro, null).isEmpty())
+        val window = standardLyricWindow(intro + line(9000).copy(words = emptyList()), null)
+        assertFalse(8999L - LINE_LEAD_MS in window)
+        assertTrue(9000L - LINE_LEAD_MS in window)
+        assertTrue(0L in standardLyricWindow(listOf(line(0)), null))
+    }
+
+    @Test fun returnsToTitleOnlyAfterFinalLineAndUsesTimingGrace() {
+        val lines = listOf(line(0), line(12000), line(15000).copy(text = "♪"))
+        val window = standardLyricWindow(lines, LyricsTiming.WORDS)
+        assertTrue(7000L in window)
+        assertTrue(13700L in window)
+        assertFalse(13701L in window)
+        assertTrue(15000L in standardLyricWindow(lines, LyricsTiming.GUESSED))
+        assertFalse(15001L in standardLyricWindow(lines, LyricsTiming.GUESSED))
+    }
+
     @Test fun handlesIntroDuplicatesAndSeeksInBothDirections() {
         val lines = listOf(line(1000), line(5000), line(5000), line(9000))
         assertEquals(-1, lyricIndexAt(emptyList(), 10L))

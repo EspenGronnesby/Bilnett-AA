@@ -25,6 +25,17 @@ internal fun playbackPosition(position: Long, updatedAt: Long, now: Long, speed:
     return (position + ((now - updatedAt) * speed).toLong()).coerceAtLeast(0L)
 }
 
+internal const val NEXT_CARD_WINDOW_MS = 8_000L
+
+/** Sleep until the countdown starts. Pauses, seeks and track changes come from MediaSession. */
+internal fun nextCardDelayMs(remainingMs: Long, speed: Float): Long? {
+    if (remainingMs <= 0L || !speed.isFinite() || speed <= 0f) return null
+    val before = remainingMs - NEXT_CARD_WINDOW_MS
+    val mediaMs = if (before > 0) before else remainingMs
+    val wait = kotlin.math.ceil(mediaMs / speed.toDouble()).toLong().coerceAtLeast(1L)
+    return if (before > 0) wait else minOf(100L, wait)
+}
+
 internal fun playbackClock(ms: Long): String {
     val seconds = ms.coerceAtLeast(0) / 1000
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"

@@ -1,5 +1,16 @@
 package com.kododake.aabrowser.rave
 
+private fun lyricGraceMs(timing: LyricsTiming?) =
+    if (timing == LyricsTiming.GUESSED) PAUSE_AFTER_GUESSED_MS else PAUSE_AFTER_MS
+
+/** Show metadata during the intro and outro, without switching back between verses. */
+internal fun standardLyricWindow(lines: List<LyricLine>, timing: LyricsTiming?): LongRange {
+    fun hasText(line: LyricLine) = line.text.isNotBlank() && line.text.trim() != "♪"
+    val first = lines.firstOrNull(::hasText) ?: return LongRange.EMPTY
+    val last = lines.last(::hasText)
+    return (first.startMs - LINE_LEAD_MS)..(last.endMs + lyricGraceMs(timing))
+}
+
 /** Both lyrics parsers sort by start time. Use the last match even for duplicate timestamps.
  * -1 denotes the intro, before the first line is due. Works equally for forward and backward seeks.
  */
@@ -18,6 +29,5 @@ internal fun lyricPauseAt(lines: List<LyricLine>, index: Int, heardMs: Long, tim
     val current = lines.getOrNull(index) ?: return true
     val next = lines.getOrNull(index + 1)
     if (next != null && next.startMs - heardMs <= PAUSE_BEFORE_NEXT_MS) return false
-    val grace = if (timing == LyricsTiming.GUESSED) PAUSE_AFTER_GUESSED_MS else PAUSE_AFTER_MS
-    return current.words.isEmpty() || heardMs > current.endMs + grace
+    return current.words.isEmpty() || heardMs > current.endMs + lyricGraceMs(timing)
 }

@@ -17,6 +17,23 @@ class PlaybackProgressTest {
         assertEquals(0L, playbackPosition(200L, 200L, 500L, -1f))
     }
 
+    @Test fun nextCardWaitsForTheEightSecondWindowAtPlaybackSpeed() {
+        assertEquals(232000L, nextCardDelayMs(240000L, 1f))
+        assertEquals(1000L, nextCardDelayMs(10000L, 2f))
+        assertEquals(2000L, nextCardDelayMs(9000L, .5f))
+        assertEquals(1L, nextCardDelayMs(8001L, 2f))
+        assertEquals(100L, nextCardDelayMs(8000L, 1f))
+        assertEquals(35L, nextCardDelayMs(70L, 2f))
+    }
+
+    @Test fun nextCardDoesNotPollWhenStoppedOrWithoutAValidClock() {
+        for (speed in listOf(0f, -1f, Float.NaN, Float.POSITIVE_INFINITY)) {
+            assertEquals(null, nextCardDelayMs(5000L, speed))
+        }
+        assertEquals(null, nextCardDelayMs(0L, 1f))
+        assertEquals(null, nextCardDelayMs(-1L, 1f))
+    }
+
     @Test fun seekMatchesDrawnEndpoints() {
         for (x in listOf(-5f, 8f)) assertEquals(0f, seekFraction(x, 116, 8f), 0f)
         assertEquals(.25f, seekFraction(33f, 116, 8f), 0f)

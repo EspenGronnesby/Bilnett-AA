@@ -4,7 +4,9 @@ Utgangspunktet er Kenwood 800 × 480. Kontroller også 720 × 480, 960 × 360 og
 
 ## Standard
 
-Når knapper og tekstpanel er skjult, skal cover og gruppen med tittel og artist ha samme vertikale midtpunkt. Fordel bredden likt rundt mellomrommet. En lysramme skal beholde samme sentrum som selve coveret. Ved plassmangel får klokken og synlige kontroller plass før coveret. Med sangtekst får tekstpanelet sin egen kolonne.
+Coveret har fast plass i venstre kolonne. Fordel bredden likt rundt mellomrommet. Cover og gruppen med tittel og artist skal ha samme vertikale midtpunkt når det er plass. Lysrammen har samme sentrum som coveret. Ved plassmangel får klokken og synlige kontroller plass først.
+
+Vis tittel og artist til høyre under introen, etter siste tekstlinje og når sangtekst mangler. Første tekstlinje erstatter begge i samme kolonne. La åpen tekst bruke hele den ledige bredden. Behold størrelsen og plasseringen til coveret når teksten kommer og går. Avspillingsknapper og tidslinje har fast plass nederst til høyre. «Neste» kan bruke plassen når knappene er skjult.
 
 ## Kø og historikk
 

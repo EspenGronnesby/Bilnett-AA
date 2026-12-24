@@ -18,6 +18,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.PixelCopy
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Rect as ComposeRect
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kododake.aabrowser.rave.*
 import org.junit.Assert.*
@@ -31,6 +37,25 @@ import java.util.concurrent.TimeUnit
 class CarScreenTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
+
+    private lateinit var composeRoot: ViewRootForTest
+
+    private fun boundsOf(label: String) = checkNotNull(findBounds(label)) { "Missing $label in car layout" }
+
+    private fun findBounds(label: String): ComposeRect? {
+        fun find(node: SemanticsNode): ComposeRect? {
+            val config = node.config
+            if (config.getOrNull(SemanticsProperties.Text)?.any { it.text == label } == true ||
+                config.getOrNull(SemanticsProperties.ContentDescription)?.contains(label) == true
+            ) return node.boundsInRoot
+            return node.children.firstNotNullOfOrNull(::find)
+        }
+        var bounds: ComposeRect? = null
+        instrumentation.runOnMainSync {
+            bounds = find(composeRoot.semanticsOwner.unmergedRootSemanticsNode)
+        }
+        return bounds
+    }
 
     @Test fun landscape() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("screens") == "true")
@@ -78,6 +103,7 @@ class CarScreenTest {
                             (if (car) Configuration.UI_MODE_TYPE_CAR else Configuration.UI_MODE_TYPE_NORMAL)
                     }
                     activity.setContent {
+                        composeRoot = LocalView.current as ViewRootForTest
                         CompositionLocalProvider(LocalDensity provides Density(1f, cfg.fontScale), LocalConfiguration provides cfg) {
                             androidx.compose.runtime.key(width) {
                                 Box { Box(Modifier.requiredSize(width.dp, height.dp)) { activity.RaveContent(car = car) } }
@@ -153,20 +179,26 @@ class CarScreenTest {
                     tap(if (car) .33f else .73f, "PlaylistOrigin", PlaylistOrigin.SETTINGS)
                     continue
                 }
+                fun coverBounds(): ComposeRect {
+                    lateinit var bounds: ComposeRect
+                    instrumentation.runOnMainSync {
+                        bounds = RaveActivity::class.java.getDeclaredField("coverRectInRoot")
+                            .apply { isAccessible = true }.get(activity) as ComposeRect
+                    }
+                    return bounds
+                }
                 shot("standard")
+                val controlsCover = coverBounds()
+                val previousButton = boundsOf("Forrige")
+                val artistHeight = boundsOf("Fjord Sessions").height
                 instrumentation.runOnMainSync {
                     show("Title", "Hear The Rhythm")
                     show("Artist", "Cryex, Mutilator")
                     show("Controls", RaveControls(transport = false, media = false))
                 }
                 shot("centered")
-                fun assertCentered() {
-                    instrumentation.runOnMainSync {
-                        val rect = RaveActivity::class.java.getDeclaredField("coverRectInRoot")
-                            .apply { isAccessible = true }.get(activity) as androidx.compose.ui.geometry.Rect
-                        assertEquals("Cover at $width × $height", height / 2f, rect.center.y, 1f)
-                    }
-                }
+                val restingCover = coverBounds()
+                fun assertCentered() = assertEquals("Cover at $width × $height", height / 2f, coverBounds().center.y, 1f)
                 assertCentered()
                 instrumentation.runOnMainSync {
                     show("CoverPct", 100)
@@ -185,6 +217,8 @@ class CarScreenTest {
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
                 }
                 shot("long")
+                assertEquals("Artist clipped at $width", artistHeight, boundsOf("Fjord Sessions").height, 1f)
+                assertEquals("Long title moved controls at $width", previousButton, boundsOf("Forrige"))
                 instrumentation.runOnMainSync { show("Title", "Northern Lights (Extended Mix)") }
                 instrumentation.runOnMainSync {
                     show("ShowLyrics", true)
@@ -193,12 +227,14 @@ class CarScreenTest {
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
                 }
                 shot("lyrics")
+                assertEquals("Plain text at $width", controlsCover, coverBounds())
+                assertEquals("Plain text moved controls at $width", previousButton, boundsOf("Forrige"))
                 instrumentation.runOnMainSync {
                     val lines = listOf("Ute ved havet", "Under en åpen himmel", "Og en stille by i blått",
                         "Vi kan se det første toget", "Gjennom disen der vi står")
-                    show("PlainLyrics", null)
                     val extended = lines + List(24) { "På vei mot lyset" } +
                         "Når natten faller over fjorden, ser vi alle lysene fra byen" + "Gjennom disen der vi står"
+                    show("PlainLyrics", null)
                     show("Lyrics", extended.mapIndexed { n, text ->
                         val start = n * 5000L
                         LyricLine(start, start + 4500, text, listOf(LyricWord(text, start, start + 4500, 4)))
@@ -208,6 +244,8 @@ class CarScreenTest {
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
                 }
                 shot("synced")
+                assertEquals("Synced text and controls at $width", controlsCover, coverBounds())
+                assertEquals("Synced text moved controls at $width", previousButton, boundsOf("Forrige"))
                 // Seek far outside the lazy list while paused. The new wrapped line must be centred
                 // without waiting for playback to resume or for a guessed row height.
                 instrumentation.runOnMainSync {
@@ -216,15 +254,49 @@ class CarScreenTest {
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
                 }
                 shot("seek-lyrics")
+                // Reproduce the Kenwood photos with the toolbar hidden and a three-line lyric.
                 instrumentation.runOnMainSync {
+                    show("Controls", RaveControls(transport = false, media = false))
+                    show("LastState", android.media.session.PlaybackState.Builder()
+                        .setState(android.media.session.PlaybackState.STATE_PAUSED, 11000L, 0f).build())
+                    show("Title", "Mine")
+                    show("Artist", "1nonly")
+                    val text = "Når natten faller over fjorden, ser vi alle lysene fra byen"
+                    show("Lyrics", listOf(
+                        LyricLine(10000L, 14500L, text, listOf(LyricWord(text, 10000L, 14500L, 12))),
+                        LyricLine(15000L, 18000L, "Gjennom disen der vi står", emptyList())
+                    ))
+                }
+                shot("lyrics-rest")
+                assertEquals("Synced text at rest at $width", restingCover, coverBounds())
+                instrumentation.runOnMainSync {
+                    show("LastState", android.media.session.PlaybackState.Builder()
+                        .setState(android.media.session.PlaybackState.STATE_PAUSED, 1000L, 0f).build())
+                }
+                shot("intro")
+                assertTrue("Missing intro title at $width", boundsOf("Mine").height > 0)
+                assertEquals("Intro at $width", restingCover, coverBounds())
+                if (width == 800) {
+                    instrumentation.runOnMainSync {
+                        show("HardstyleOn", true)
+                        show("LastState", android.media.session.PlaybackState.Builder()
+                            .setState(android.media.session.PlaybackState.STATE_PAUSED, 11000L, 0f).build())
+                    }
+                    shot("lyrics-aura")
+                    assertCentered()
+                    instrumentation.runOnMainSync { show("HardstyleOn", false) }
+                }
+                instrumentation.runOnMainSync {
+                    show("Title", "Northern Lights (Extended Mix)")
+                    show("Artist", "Fjord Sessions")
                     show("PlainLyrics", null)
                     show("Lyrics", emptyList<LyricLine>())
                     show("LastState", null)
                     show("LyricsState", "none")
                     show("Controls", RaveControls(transport = false, media = false))
                 }
-                SystemClock.sleep(3000)
                 shot("missing")
+                assertEquals("No lyrics at $width", restingCover, coverBounds())
                 instrumentation.runOnMainSync {
                     show("NextPreview", android.media.MediaDescription.Builder()
                         .setTitle("Morgenlys").setSubtitle("Nordhavn")
@@ -236,6 +308,42 @@ class CarScreenTest {
                     show("Playing", true)
                 }
                 shot("next")
+                assertEquals("Next track at $width", restingCover, coverBounds())
+                assertTrue(boundsOf("Morgenlys").height > 0)
+                if (width == 800) {
+                    // Seek away, then start just before the window. No second callback at the boundary.
+                    fun seekTo(ms: Long) = instrumentation.runOnMainSync {
+                        show("LastState", android.media.session.PlaybackState.Builder()
+                            .setState(android.media.session.PlaybackState.STATE_PLAYING, ms, 1f).build())
+                    }
+                    seekTo(30000L)
+                    shot("next-away")
+                    assertNull("Countdown after backward seek", findBounds("Morgenlys"))
+                    seekTo(238200L)
+                    shot("next-enter")
+                    assertTrue(boundsOf("Morgenlys").height > 0)
+                    instrumentation.runOnMainSync {
+                        show("LastState", android.media.session.PlaybackState.Builder()
+                            .setState(android.media.session.PlaybackState.STATE_PAUSED, 242000L, 0f).build())
+                    }
+                }
+                val lastLine = "Når natten faller over fjorden, ser vi alle lysene fra byen"
+                instrumentation.runOnMainSync {
+                    show("HardstyleOn", true)
+                    show("LyricsGlass", true)
+                    show("LyricsState", "ok")
+                    show("Lyrics", listOf(LyricLine(240000L, 246000L, lastLine,
+                        listOf(LyricWord(lastLine, 240000L, 246000L, 12)))))
+                }
+                shot("lyrics-next")
+                assertCentered()
+                assertTrue("Final line over next card at $width", boundsOf(lastLine).bottom < boundsOf("Morgenlys").top)
+                instrumentation.runOnMainSync {
+                    show("Lyrics", emptyList<LyricLine>())
+                    show("LyricsState", "none")
+                    show("LyricsGlass", false)
+                    show("HardstyleOn", false)
+                }
                 if (width == 640 || width == 800) {
                     instrumentation.runOnMainSync {
                         show("Title", "Northern Lights Over the Fjord (Extended Midnight Radio Mix)")
