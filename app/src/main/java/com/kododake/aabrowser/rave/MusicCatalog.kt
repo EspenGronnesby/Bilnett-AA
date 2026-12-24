@@ -56,6 +56,26 @@ internal fun musicPlay(item: MusicItem, tracks: List<MusicItem>, playlist: Music
     return JSONObject().put("uris", JSONArray(queue.map { it.uri }))
 }
 
+/** Which Spotify device is this phone? Null when it cannot be told, so Spotify's active device is used as before. */
+internal fun phoneDevice(data: JSONObject, name: String): String? {
+    val devices = data.optJSONArray("devices") ?: return null
+    val phones = (0 until devices.length()).mapNotNull { devices.optJSONObject(it) }.filter {
+        it.optString("type").equals("Smartphone", true) && !it.optBoolean("is_restricted") &&
+            !it.isNull("id") && it.optString("id").isNotBlank()
+    }
+    val phone = phones.filter { it.optString("name").equals(name, true) }.singleOrNull() ?: phones.singleOrNull()
+    return phone?.optString("id")
+}
+
+/** True when Spotify would play somewhere else than on a phone, such as Rave on the PC. */
+internal fun playsElsewhere(data: JSONObject): Boolean {
+    val devices = data.optJSONArray("devices") ?: return false
+    return (0 until devices.length()).mapNotNull { devices.optJSONObject(it) }
+        .any { it.optBoolean("is_active") && !it.optString("type").equals("Smartphone", true) }
+}
+
+internal const val PIN_SEARCH_LIMIT = 500
+
 internal class MusicCatalog(private val get: suspend (String) -> JSONObject) {
     // Bounded to one visit to Min musikk. Changing ratios reuses the two source pages.
     private val pages = LinkedHashMap<String, MusicPage>()
@@ -70,6 +90,21 @@ internal class MusicCatalog(private val get: suspend (String) -> JSONObject) {
             pages[key] = page
         }
         return page
+    }
+
+    /** The first page of the user's playlists, plus further pages until every pinned list is found.
+     * All in one answer, so rows never move under a finger. */
+    suspend fun playlists(pins: Set<String>): MusicPage {
+        val path = "/me/playlists"
+        var found = page(path)
+        while (true) {
+            val next = found.next ?: break
+            if (next >= PIN_SEARCH_LIMIT || found.rows.mapTo(HashSet()) { it.id }.containsAll(pins)) break
+            // Keep what we have if a later page fails. «Vis flere» continues from there.
+            val more = try { page(path, next) } catch (_: java.io.IOException) { break }
+            found = MusicPage(found.rows + more.rows, more.next)
+        }
+        return found
     }
 
     suspend fun mix(genre: String, ratio: Int, source: MusicItem?): MusicPage {

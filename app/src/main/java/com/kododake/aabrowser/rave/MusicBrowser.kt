@@ -124,7 +124,7 @@ internal fun MusicPanel(activity: Activity, session: SpotifySession, image: @Com
     key(connected, loginVersion) {
         MusicBrowser(car, connected, working, error, catalog, prefs, image, ::authenticate,
             expired = { error = "Logg inn igjen for å fortsette." },
-            play = { body -> session.request("/me/player/play", body); close() }, back, close,
+            play = { body -> if (car) session.playOnPhone(body) else session.request("/me/player/play", body); close() }, back, close,
             cancelLogin = waitingForBrowser?.let { job -> { job.cancel() } })
     }
 }
@@ -290,7 +290,11 @@ internal fun MusicBrowser(car: Boolean, connected: Boolean?, working: Boolean, l
                 feedback = ""
                 try {
                     val page = withContext(Dispatchers.IO) {
-                        if (mix) catalog.mix(selectedGenre, selectedRatio, selectedSource) else catalog.page(path, requestedOffset)
+                        when {
+                            mix -> catalog.mix(selectedGenre, selectedRatio, selectedSource)
+                            path == "/me/playlists" && requestedOffset == 0 -> catalog.playlists(pinned)
+                            else -> catalog.page(path, requestedOffset)
+                        }
                     }
                     rows = rows + page.rows
                     next = page.next

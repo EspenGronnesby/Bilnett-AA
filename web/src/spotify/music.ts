@@ -29,6 +29,18 @@ export function parseMusic(data: ResponsePage & { tracks?: ResponsePage; albums?
 
 export const searchPath = (q: string, type = 'track') => '/search?' + new URLSearchParams({ type, q })
 
+/** The first page of playlists, plus further pages until every pinned list is found (at most 500 lists). */
+export async function pinnedPage(pins: string[], read: (offset: number) => Promise<MusicPage>): Promise<MusicPage> {
+  let found = await read(0)
+  while (found.next != null && found.next < 500 && pins.some(id => !found.items.some(item => item.id === id))) {
+    let more: MusicPage
+    // Keep what we have if a later page fails. «Vis flere» continues from there.
+    try { more = await read(found.next) } catch { break }
+    found = { items: [...found.items, ...more.items], next: more.next }
+  }
+  return found
+}
+
 export async function mixPage(genre: string, percent: number, source: MusicItem | null, read: (path: string) => Promise<MusicPage>): Promise<MusicPage> {
   const term = genres[genre] ? 'genre:"' + genres[genre] + '"' : ''
   const base = source ? '/playlists/' + source.id + '/items' : term ? searchPath(term) : '/me/top/tracks?time_range=short_term'

@@ -84,6 +84,56 @@ class MusicCatalogTest {
         assertEquals(listOf(1, 3), (first.rows + second.rows).map { it.sourcePosition })
     }
 
+    private fun lists(calls: MutableList<Int>, failAt: Int = -1) = MusicCatalog { url ->
+        val offset = url.substringAfter("offset=").toInt()
+        calls += offset
+        if (offset == failAt) throw java.io.IOException("offline")
+        val items = (offset until offset + 50).joinToString(",") { """{"type":"playlist","id":"p$it","name":"P$it"}""" }
+        JSONObject("""{"items":[$items],"next":"more"}""")
+    }
+
+    @Test fun pinnedListsBeyondTheFirstPageAreFound() = runBlocking {
+        val calls = mutableListOf<Int>()
+        val page = lists(calls).playlists(setOf("p3", "p120"))
+        assertEquals(listOf(0, 50, 100), calls)
+        assertTrue(page.rows.any { it.id == "p120" })
+        assertEquals(150, page.rows.distinct().size)
+        assertEquals(150, page.next)
+    }
+
+    @Test fun pinSearchStopsEarlyAndSurvivesAFailedPage() = runBlocking {
+        val none = mutableListOf<Int>()
+        lists(none).playlists(emptySet())
+        assertEquals(listOf(0), none)
+        val deleted = mutableListOf<Int>()
+        assertEquals(PIN_SEARCH_LIMIT, lists(deleted).playlists(setOf("gone")).next)
+        assertEquals(10, deleted.size)
+        val page = lists(mutableListOf(), failAt = 50).playlists(setOf("p120"))
+        assertEquals(50, page.rows.size)
+        assertEquals(50, page.next)
+    }
+
+    @Test fun carPlaysOnThisPhone() {
+        fun device(id: String?, name: String, type: String, restricted: Boolean = false) =
+            """{"id":${id?.let { "\"$it\"" }},"name":"$name","type":"$type","is_restricted":$restricted}"""
+        fun pick(vararg d: String) = phoneDevice(JSONObject("""{"devices":[${d.joinToString(",")}]}"""), "Pixel 9")
+        val pc = device("pc", "Rave PC", "Computer")
+        assertEquals("a", pick(pc, device("a", "Annet navn", "Smartphone")))
+        assertEquals("b", pick(pc, device("a", "Gammel", "Smartphone"), device("b", "pixel 9", "smartphone")))
+        assertNull(pick(device("a", "En", "Smartphone"), device("b", "To", "Smartphone")))
+        assertNull(pick(pc, device(null, "Pixel 9", "Smartphone"), device("r", "Pixel 9", "Smartphone", true)))
+        assertNull(phoneDevice(JSONObject("{}"), "Pixel 9"))
+    }
+
+    @Test fun carNeverStartsMusicOnAnotherActiveDevice() {
+        fun elsewhere(type: String, active: Boolean) =
+            playsElsewhere(JSONObject("""{"devices":[{"id":"x","type":"$type","is_active":$active}]}"""))
+        assertTrue(elsewhere("Computer", true))
+        assertFalse(elsewhere("Computer", false))
+        assertFalse(elsewhere("Smartphone", true))
+        assertFalse(playsElsewhere(JSONObject()))
+    }
+
     @Test fun searchAndGenre() = runBlocking {
         val requests = mutableListOf<String>()
         val catalog = MusicCatalog { path ->

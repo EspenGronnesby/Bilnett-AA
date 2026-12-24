@@ -2,6 +2,8 @@ package com.kododake.aabrowser.rave
 
 import android.app.Activity
 import android.content.Context
+import android.os.Build
+import android.provider.Settings
 import android.util.AtomicFile
 import com.kododake.aabrowser.BuildConfig
 import java.io.File
@@ -55,6 +57,7 @@ internal class SpotifySession private constructor(context: Context) {
     val connection = connected.asStateFlow()
 
     private val file = AtomicFile(File(context.noBackupFilesDir, "spotify-session.json"))
+    private val phoneName = Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL
     private val clientId = BuildConfig.SPOTIFY_CLIENT_ID
     private val mutex = Mutex()
     private val http = OkHttpClient.Builder().callTimeout(14, TimeUnit.SECONDS)
@@ -169,6 +172,17 @@ internal class SpotifySession private constructor(context: Context) {
 
     suspend fun request(path: String, play: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
         mutex.withLock { requestLocked(path, play) }
+    }
+
+    /** In the car the sound comes from this phone, even if a PC was the last active Spotify device. */
+    suspend fun playOnPhone(body: JSONObject): JSONObject {
+        // An older login may lack access to the device list. Then play on the active device, as before.
+        val devices = try { request("/me/player/devices") }
+            catch (e: MusicError) { if (e.status == 403) JSONObject() else throw e }
+        val device = phoneDevice(devices, phoneName)
+        // Spotify leaves out a sleeping phone. Say so instead of starting the music on the PC at home.
+        if (device == null && playsElsewhere(devices)) throw MusicError(404, "Start Spotify på telefonen og prøv igjen.")
+        return request("/me/player/play" + (device?.let { "?device_id=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""), body)
     }
 
     suspend fun replaceQueue(uris: List<String>, playback: () -> QueuePlayback) = withContext(Dispatchers.IO) {

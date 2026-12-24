@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { spotifyFetch } from '../spotify/api'
 import { hasLibraryAccess, login } from '../spotify/auth'
-import { genres, mixPage, parseMusic, playBody, searchPath, type MusicItem, type MusicPage } from '../spotify/music'
+import { genres, mixPage, parseMusic, pinnedPage, playBody, searchPath, type MusicItem, type MusicPage } from '../spotify/music'
 import './playlist.css'
 import './music.css'
 
@@ -84,13 +84,13 @@ export function Music({ device, close }: { device?: string | null; close: () => 
     if (!allowed || !path) return
     const controller = new AbortController()
     const signal = controller.signal
-    async function read(route: string): Promise<MusicPage> {
+    async function read(route: string, from = mix ? 0 : offset): Promise<MusicPage> {
       const url = route + (route.includes('?') ? '&' : '?') + (route.startsWith('/me/player/recently') ? 'limit=50' :
-        'limit=' + (route.startsWith('/search') ? 10 : 50) + '&offset=' + (mix ? 0 : offset))
+        'limit=' + (route.startsWith('/search') ? 10 : 50) + '&offset=' + from)
       const cached = cache.current.get(url)
       if (cached) return cached
       const res = await call(url, {signal})
-      const result = parseMusic(await res.json(), offset)
+      const result = parseMusic(await res.json(), from)
       signal.throwIfAborted()
       if (cache.current.size >= 20) cache.current.delete(cache.current.keys().next().value!)
       cache.current.set(url, result)
@@ -98,7 +98,8 @@ export function Music({ device, close }: { device?: string | null; close: () => 
     }
     setBusy(true)
     setError('')
-    const load = mix ? mixPage(genre, ratio, source, read) : read(path)
+    const load = mix ? mixPage(genre, ratio, source, read) :
+      path === '/me/playlists' && !offset ? pinnedPage(readPins(), from => read(path, from)) : read(path)
     load.then(next => {
       if (!signal.aborted) setPage(old => offset ? { ...next, items: [...old.items, ...next.items] } : next)
     }).catch(e => {

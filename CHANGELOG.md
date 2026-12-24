@@ -3,7 +3,12 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
-## Ikke publisert
+## Bilnett 3.3 (307) — 24. desember 2026
+
+- Festede spillelister vises øverst også når de ligger etter de 50 første i Spotify (Android og web).
+- Når du velger musikk på bilskjermen, spiller den på telefonen selv om Rave på PC-en sist var aktiv enhet i Spotify. Finner ikke Spotify telefonen, får du beskjed om å starte Spotify der.
+
+## Bilnett 3.3 (306) — 24. desember 2026
 
 - I Standard på bilskjermen beholder coveret størrelsen og plasseringen når sangteksten overtar høyre kolonne. Tittel og artist vises mens teksten lastes, før første og etter siste tekstlinje og når teksten mangler.
 - Avspillingsknappene og tidslinjen står i ro når teksten kommer. Lange titler tilpasser seg plassen over artistnavnet, og «Neste» får mer luft.

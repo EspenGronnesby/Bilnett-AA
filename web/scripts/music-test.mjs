@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseMusic, playBody, searchPath, mixPage } from '../src/spotify/music.ts'
+import { parseMusic, playBody, searchPath, mixPage, pinnedPage } from '../src/spotify/music.ts'
 
 const track = id => ({ name:id, type:'track', id })
 test('beholder sangens plass og bruker rå sidelengde etter filtrering', () => {
@@ -23,6 +23,25 @@ test('siste synlige låt fortsetter i Spotify-listen fra riktig forekomst på si
     {context_uri:'spotify:playlist:list', offset:{position:53}})
   assert.deepEqual(playBody(playlist, page.items, playlist), {context_uri:'spotify:playlist:list'})
   assert.deepEqual(playBody(page.items[1], page.items, null), {uris:['spotify:track:same']})
+})
+test('festede lister etter side én blir funnet, uten unødige kall', async () => {
+  const calls = []
+  const read = failAt => async from => {
+    calls.push(from)
+    if (from === failAt) throw Error('offline')
+    return { items:Array.from({length:50}, (_,i) => ({type:'playlist',id:'p'+(from+i)})), next:from+50 }
+  }
+  const page = await pinnedPage(['p3','p120'], read())
+  assert.deepEqual(calls.splice(0),[0,50,100])
+  assert.equal(page.items.length,150)
+  assert.equal(page.next,150)
+  await pinnedPage([], read())
+  assert.deepEqual(calls.splice(0),[0])
+  await pinnedPage(['slettet'], read())
+  assert.equal(calls.splice(0).length,10)
+  const partial = await pinnedPage(['p120'], read(50))
+  assert.equal(partial.items.length,50)
+  assert.equal(partial.next,50)
 })
 test('felles Kotlin-kjerne velger én ny per fire fra grunnlisten', async () => {
   const page = await mixPage('Hardstyle',20,{id:'list'}, async url => {
