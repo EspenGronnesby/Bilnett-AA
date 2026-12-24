@@ -5,6 +5,22 @@ export type MusicPage = { items: MusicItem[]; next?: number }
 export const genres: Record<string, string> = {
   Hardstyle: 'hardstyle', EDM: 'edm', Rap: 'hip hop', Pop: 'pop', Rock: 'rock', Techno: 'techno', Reggaeton: 'reggaeton', Reggae: 'reggae',
 }
+/** A problem with a text that can be shown as it is. */
+export class MusicProblem extends Error {}
+export const NEEDS_ACCESS = 'Spotify sa nei. Prøv «Oppdater tilgang». Hjelper det ikke, er dette sperret for kontoen din.'
+
+/** What the user can do after a 403. A new login cannot open a single list that Spotify keeps closed. */
+export const deniedText = (path: string, put: boolean) => put ? 'Sjekk Spotify Premium og avspillingsenheten.' :
+  path.startsWith('/playlists/') ? 'Spotify gir ikke tilgang til låtene i denne listen.' :
+  path.startsWith('/search') ? 'Spotify tillater ikke søk for denne kontoen.' : NEEDS_ACCESS
+
+/** Never show internal or browser error texts, which are in English. */
+export function problemText(e: unknown): string {
+  if (e instanceof MusicProblem) return e.message
+  if (e instanceof Error && e.message === 'logged out') return 'Du er logget ut av Spotify. Logg inn igjen.'
+  return 'Får ikke kontakt med Spotify. Sjekk nettet.'
+}
+
 type Image = { url: string }
 type Raw = {
   item?: Raw; track?: Raw; type?: MusicItem['type']; id?: string; name?: string; artists?: { name: string }[]

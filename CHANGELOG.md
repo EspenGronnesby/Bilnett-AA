@@ -3,6 +3,11 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
+## Bilnett 3.3 (308) — 24. desember 2026
+
+- Feil i «Min musikk» på web vises på norsk, også når innloggingen eller nettet svikter.
+- Mangler Rave tilgang til biblioteket ditt, får du beskjed om å oppdatere tilgangen. På web er det en egen knapp for det.
+
 ## Bilnett 3.3 (307) — 24. desember 2026
 
 - Festede spillelister vises øverst også når de ligger etter de 50 første i Spotify (Android og web).

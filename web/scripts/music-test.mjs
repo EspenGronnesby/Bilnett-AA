@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parseMusic, playBody, searchPath, mixPage, pinnedPage } from '../src/spotify/music.ts'
+import { parseMusic, playBody, searchPath, mixPage, pinnedPage, deniedText, problemText, MusicProblem, NEEDS_ACCESS } from '../src/spotify/music.ts'
 
 const track = id => ({ name:id, type:'track', id })
 test('beholder sangens plass og bruker rå sidelengde etter filtrering', () => {
@@ -42,6 +42,16 @@ test('festede lister etter side én blir funnet, uten unødige kall', async () =
   const partial = await pinnedPage(['p120'], read(50))
   assert.equal(partial.items.length,50)
   assert.equal(partial.next,50)
+})
+test('feil vises på norsk og sier hva du kan gjøre', () => {
+  assert.equal(problemText(new MusicProblem('Prøv igjen.')),'Prøv igjen.')
+  assert.match(problemText(Error('logged out')),/logget ut/)
+  for (const e of [Error('token renewal failed'), new TypeError('Failed to fetch'), new DOMException('signal timed out','TimeoutError')])
+    assert.match(problemText(e),/Sjekk nettet/)
+  assert.equal(deniedText('/me/playlists?limit=50',false),NEEDS_ACCESS)
+  assert.notEqual(deniedText('/playlists/a/items',false),NEEDS_ACCESS)
+  assert.match(deniedText('/search?type=track&q=a',false),/søk/)
+  assert.match(deniedText('/me/player/play',true),/Premium/)
 })
 test('felles Kotlin-kjerne velger én ny per fire fra grunnlisten', async () => {
   const page = await mixPage('Hardstyle',20,{id:'list'}, async url => {

@@ -68,8 +68,9 @@ Sangkartene deles mellom Espens enheter gjennom `web/api/sangkart.ts` (Vercel Bl
   `versionCode` = antall commits (`git rev-list --count HEAD`).
 - **Legge ut ny app:** på `main`, committet og pushet: `tools/app-utgivelse.sh` (stopper hvis appfila har en `AIza`-nøkkel).
   Kabel (`adb install -r`) virker fortsatt for utvikling.
-- **YouTube-søket går via serveren** (`web/api/youtube.ts`, krever enhetskoden): nøkkelen ligger bare i Vercel (`YOUTUBE_API_KEY`),
-  aldri i appen, fordi appfila er offentlig. Uten sangkart-kobling på telefonen: ingen YouTube-videoer (iTunes virker).
+- **YouTube er slått av i appen** (`YOUTUBE_ON = false` i `rave/SpotifyVideoLookup.kt`: spilleren viste sitt eget grensesnitt og var ustabil).
+  Musikkvideoer kommer fra iTunes. Slås det på igjen: **søket går via serveren** (`web/api/youtube.ts`, krever enhetskoden): nøkkelen ligger bare i Vercel (`YOUTUBE_API_KEY`),
+  aldri i appen, fordi appfila er offentlig. Uten sangkart-kobling på telefonen: ingen YouTube-videoer.
 
 ## Når Espen sier «analyser» (eller «tren appen», «se på rapporten»)
 

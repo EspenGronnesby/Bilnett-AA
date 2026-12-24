@@ -34,6 +34,14 @@ internal data class QueuePlayback(val positionMs: Long, val paused: Boolean)
 
 internal class MusicError(val status: Int, message: String) : IOException(message)
 
+/** What the user can do after a 403. A new login cannot open a single list that Spotify keeps closed. */
+internal fun spotifyDenied(path: String, play: Boolean) = when {
+    play -> "Avspilling ble avvist. Sjekk Spotify Premium og enheten."
+    path.startsWith("/playlists/") -> "Spotify gir ikke tilgang til låtene i denne listen."
+    path.startsWith("/search") -> "Spotify tillater ikke søk for denne kontoen."
+    else -> "Oppdater tilgang under Min musikk → Spotify-konto på telefonen."
+}
+
 internal fun spotifyChallenge(verifier: String): String =
     Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
 
@@ -218,11 +226,7 @@ internal class SpotifySession private constructor(context: Context) {
             http.newCall(request.build()).execute().use { response ->
                 when (response.code) {
                     401 -> renew = true
-                    403 -> throw MusicError(403, when {
-                        path == "/me/player/queue" -> "Oppdater tilgang under Min musikk → Spotify-konto på telefonen."
-                        play != null -> "Avspilling ble avvist. Sjekk Spotify Premium og enheten."
-                        else -> "Spotify gir ikke tilgang til dette innholdet."
-                    })
+                    403 -> throw MusicError(403, spotifyDenied(path, play != null))
                     404 -> throw MusicError(404, if (play != null) "Start Spotify på telefonen og prøv igjen." else "Spotify deler ikke låtene i denne listen.")
                     429 -> {
                         blockedUntil = System.nanoTime() + TimeUnit.SECONDS.toNanos(response.header("Retry-After")?.toLongOrNull() ?: 30L)

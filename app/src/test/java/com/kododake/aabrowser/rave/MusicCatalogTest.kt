@@ -134,6 +134,14 @@ class MusicCatalogTest {
         assertFalse(playsElsewhere(JSONObject()))
     }
 
+    @Test fun deniedAccessTellsWhatToDo() {
+        for (path in listOf("/me/playlists?limit=50&offset=0", "/me/tracks?limit=50&offset=0", "/me/player/queue"))
+            assertTrue(path, "Oppdater tilgang" in spotifyDenied(path, false))
+        assertFalse("Oppdater tilgang" in spotifyDenied("/playlists/abc/items?limit=50&offset=0", false))
+        assertFalse("Oppdater tilgang" in spotifyDenied(musicSearch("a", "track"), false))
+        assertTrue("Premium" in spotifyDenied("/me/player/play", true))
+    }
+
     @Test fun searchAndGenre() = runBlocking {
         val requests = mutableListOf<String>()
         val catalog = MusicCatalog { path ->

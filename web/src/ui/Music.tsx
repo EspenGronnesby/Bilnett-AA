@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { spotifyFetch } from '../spotify/api'
 import { hasLibraryAccess, login } from '../spotify/auth'
-import { genres, mixPage, parseMusic, pinnedPage, playBody, searchPath, type MusicItem, type MusicPage } from '../spotify/music'
+import { deniedText, genres, mixPage, MusicProblem, NEEDS_ACCESS, parseMusic, pinnedPage, problemText, playBody, searchPath, type MusicItem, type MusicPage } from '../spotify/music'
 import './playlist.css'
 import './music.css'
 
@@ -25,15 +25,15 @@ function readPins(): string[] {
 
 let waitUntil = 0
 async function call(path: string, init: RequestInit) {
-  if (Date.now() < waitUntil) throw Error('Spotify ber oss vente. Prøv igjen senere.')
+  if (Date.now() < waitUntil) throw new MusicProblem('Spotify ber oss vente. Prøv igjen senere.')
   const res = await spotifyFetch(path, init)
   if (res.status === 429) {
     waitUntil = Date.now() + (Number(res.headers.get('Retry-After')) || 30) * 1000
-    throw Error('Spotify ber oss vente. Prøv igjen senere.')
+    throw new MusicProblem('Spotify ber oss vente. Prøv igjen senere.')
   }
-  if (res.status === 404) throw Error(init.method === 'PUT' ? 'Start Spotify på en enhet først.' : 'Spotify deler ikke låtene i denne listen.')
-  if (res.status === 403) throw Error(init.method === 'PUT' ? 'Sjekk Spotify Premium og avspillingsenheten.' : 'Spotify gir ikke tilgang til dette innholdet.')
-  if (!res.ok) throw Error('Spotify kunne ikke fullføre. Prøv igjen.')
+  if (res.status === 404) throw new MusicProblem(init.method === 'PUT' ? 'Start Spotify på en enhet først.' : 'Spotify deler ikke låtene i denne listen.')
+  if (res.status === 403) throw new MusicProblem(deniedText(path, init.method === 'PUT'))
+  if (!res.ok) throw new MusicProblem('Spotify kunne ikke fullføre. Prøv igjen.')
   return res
 }
 
@@ -103,7 +103,7 @@ export function Music({ device, close }: { device?: string | null; close: () => 
     load.then(next => {
       if (!signal.aborted) setPage(old => offset ? { ...next, items: [...old.items, ...next.items] } : next)
     }).catch(e => {
-      if (!signal.aborted) setError(e instanceof TypeError ? 'Sjekk nettforbindelsen.' : e.message)
+      if (!signal.aborted) setError(problemText(e))
     }).finally(() => { if (!signal.aborted) setBusy(false) })
     return () => controller.abort()
   }, [allowed, path, mix, genre, ratio, source, offset, retry])
@@ -120,7 +120,7 @@ export function Music({ device, close }: { device?: string | null; close: () => 
       await call('/me/player/play' + (device ? '?device_id=' + encodeURIComponent(device) : ''),
         { method:'PUT', body:JSON.stringify(playBody(item, page.items, list)) })
       close()
-    } catch (e) { setPlayError(e instanceof Error && !(e instanceof TypeError) ? e.message : 'Sjekk nettforbindelsen.') }
+    } catch (e) { setPlayError(problemText(e)) }
     finally { setSending(false) }
   }
   const rows = path === '/me/playlists' ? [...page.items].sort((a,b) => Number(pins.includes(b.id)) - Number(pins.includes(a.id))) : page.items
@@ -162,7 +162,7 @@ export function Music({ device, close }: { device?: string | null; close: () => 
             {source ? source.name + ' · Fjern' : (genre ? 'Sjangersøk' : 'Topplåter fra 4 uker') + ' · Velg liste'}</button>}
           {list && <button className="music-source" onClick={() => void play(list)}>Spill hele listen</button>}
           {playError && <p role="alert">{playError}</p>}
-          {error && <div className="pl-message" role="alert">{error}<button onClick={() => setRetry(n => n + 1)}>Prøv igjen</button></div>}
+          {error && <div className="pl-message" role="alert">{error}{error === NEEDS_ACCESS && <button onClick={() => void login(true)}>Oppdater tilgang</button>}<button onClick={() => setRetry(n => n + 1)}>Prøv igjen</button></div>}
           {!!path && !rows.length && !error && !page.next && <p className="pl-empty">{busy ? 'Henter fra Spotify …' :
             mix ? 'For få ulike låter. Prøv en annen liste eller andel.' : 'Ingen treff.'}</p>}
           <ol className="pl-rows" key={path + ratio}>{rows.map((song,i) =>
