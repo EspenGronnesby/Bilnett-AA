@@ -3,6 +3,11 @@
 Bilnett er en modifisert versjon av [AABrowser](https://github.com/kododake/AABrowser) av kododake (GPL-3.0).
 Endringer under er gjort i Bilnett fra november 2026.
 
+## Bilnett 3.3 (309) — 28. desember 2026
+
+- «Ord for ord», «Karaoke-fyll», «Én stor linje» og «Bass-puls» tilpasser skriftstørrelsen til plassen på bilskjermen. Lange linjer kan bruke mer enn tre rader. Når det blir trangt, skjules forhåndsvisningen av neste linje.
+- «Karaoke-fyll» viser fremdriften med farge alene når teksten går over flere rader, så prikken ikke dekker ordene over. «Bass-puls» beholder gløden uten å riste teksten i bilen.
+
 ## Bilnett 3.3 (308) — 24. desember 2026
 
 - Feil i «Min musikk» på web vises på norsk, også når innloggingen eller nettet svikter.

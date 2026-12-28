@@ -174,7 +174,7 @@ web/                       # Rave-nettsiden (Vite/React, https://rave-espen.verc
 | Lysstøv, lysbølger, nordlysskjær, snare-glød | `rave-core/…/FestivalShow.kt` (`DUST_*`, `WAVE_*`, `HALO_*`, `EDGE_*`) | Bølger kun i drop, ≥ 400 ms mellom, når `bass > .72 && grit > .35` |
 | Risting | `FestivalShow.kt` (`SHAKE_*`, `shakeHit`) | Kun i drop, kun på `heavy`, **bare på slaget fra taktklokka** (aldri rått kick), maks `SHAKE_MAX_DP` |
 | Lav / Middels / Høy | `rave-core/…/PartySettings.kt` (`PartyLevel`) | Hvert nivå: 8 `PartyFx`-tall + `motion` (hvor mye alt beveger seg), `reach` (auraens tak), `floor` (følsomhet). Gamle lagrede tall oppgraderes (`PartyLevel.upgrade`) |
-| Strobe, blink | `RaveActivity.kt` (bakgrunns-Canvas) | Strobe fra 85 % volum + heavy kick (urørt i aura-ombyggingen) |
+| Strobe, blink | `RaveActivity.kt` (bakgrunns-Canvas) | Bare i drop. Hardstyle fra 70 % volum, ellers fra 85 %, + heavy kick (`strobeFrom`) |
 
 Terskler er kvalifiserte gjetninger, ikke målt — juster etter Espens tilbakemelding.
 Appen og nettsiden leser de samme tallene fra kjernen: juster ett sted, kjør `syncWebCore`.

@@ -31,3 +31,15 @@ internal fun lyricPauseAt(lines: List<LyricLine>, index: Int, heardMs: Long, tim
     if (next != null && next.startMs - heardMs <= PAUSE_BEFORE_NEXT_MS) return false
     return current.words.isEmpty() || heardMs > current.endMs + lyricGraceMs(timing)
 }
+
+/** Largest whole sp size that fits. Fall back to normal line wrapping if none do. */
+internal inline fun fittingWordSize(minSp: Int, maxSp: Int, fits: (Int) -> Boolean): Int? {
+    if (fits(maxSp)) return maxSp
+    var low = minSp
+    var high = maxSp - 1
+    while (low <= high) {
+        val mid = (low + high) / 2
+        if (fits(mid)) low = mid + 1 else high = mid - 1
+    }
+    return high.takeIf { it >= minSp }
+}

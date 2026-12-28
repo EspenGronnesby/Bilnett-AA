@@ -100,7 +100,7 @@ Alt annet, som nettleseren, startsiden, fanene og Material 3-designet, kommer fr
 
 Appfila ligger under [Releases](https://github.com/EspenGronnesby/Bilnett-AA/releases) (`rave.apk`). Den er laget for
 Espens telefon og oppdaterer seg selv fra «Oppdater appen» i Rave-innstillingene. Android godtar bare oppdateringer signert
-med samme nøkkel, så vil du ha din egen versjon (egen YouTube-nøkkel, egen server), bygger du appen selv.
+med samme nøkkel, så vil du ha din egen versjon (egen Spotify-app, egen server), bygger du appen selv.
 
 Kort versjon, hvis du har gjort dette før (krever JDK 21, Android SDK og `adb`):
 

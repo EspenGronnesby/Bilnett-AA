@@ -56,4 +56,16 @@ class LyricPlaybackTest {
         assertTrue(lyricPauseAt(lines, 1, 9000, LyricsTiming.ENHANCED))
         assertTrue(lyricPauseAt(listOf(LyricLine(0, 10000, "♪", emptyList())), 0, 1, null))
     }
+
+    @Test fun choosesLargestFittingWordSizeAndFallsBackForOversizedWords() {
+        for (maximum in listOf(32, 42, 63)) for (limit in 0..70) {
+            var probes = 0
+            val actual = fittingWordSize(16, maximum) { size ->
+                probes++
+                size <= limit
+            }
+            assertEquals((16..maximum).lastOrNull { it <= limit }, actual)
+            assertTrue("Too many layout passes: $probes", probes <= 7)
+        }
+    }
 }

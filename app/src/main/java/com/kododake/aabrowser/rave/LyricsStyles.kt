@@ -66,8 +66,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -98,7 +100,7 @@ internal fun StyledLyrics(
     align: Alignment.Horizontal,
     accent: Color,
     pulse: () -> Float,
-    sizeModifier: Modifier,
+    modifier: Modifier,
     heardMs: () -> Long
 ) {
     val current by remember(lines, heardMs) { derivedStateOf { lyricIndexAt(lines, heardMs()) } }
@@ -107,7 +109,7 @@ internal fun StyledLyrics(
     }
     val idx = current.coerceAtLeast(0)
     val ta = if (align == Alignment.CenterHorizontally) TextAlign.Center else TextAlign.Start
-    Box(sizeModifier, contentAlignment = if (ta == TextAlign.Center) Alignment.Center else Alignment.CenterStart) {
+    Box(modifier, contentAlignment = if (ta == TextAlign.Center) Alignment.Center else Alignment.CenterStart) {
         // The scrolling list keeps context during pauses, but waits for the first voice.
         val showPause = if (style == LyricsStyle.SCROLL) current < 0 else pause
         AnimatedContent(showPause, transitionSpec = { fadeIn(tween(400)) togetherWith fadeOut(tween(300)) }, label = "pause") { p ->
@@ -115,7 +117,7 @@ internal fun StyledLyrics(
             else when (style) {
                 LyricsStyle.SCROLL -> ScrollLyrics(lines, idx, align, ta)
                 LyricsStyle.WORDS -> WordLyrics(lines, idx, heardMs(), align, ta, accent, pulse)
-                LyricsStyle.KARAOKE -> KaraokeLyrics(lines, idx, heardMs(), align, ta, accent)
+                LyricsStyle.KARAOKE -> KaraokeLyrics(lines, idx, heardMs, align, ta, accent)
                 LyricsStyle.BIG -> BigLineLyrics(lines, idx, align, ta)
                 LyricsStyle.BASS -> BassLyrics(lines, idx, accent, pulse)
             }
@@ -175,7 +177,7 @@ private fun ScrollLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Hori
                     // Keep adjacent previews on one row, leaving the full height to the sung line.
                     maxLines = if (car && d > 0) 1 else Int.MAX_VALUE,
                     overflow = if (car) TextOverflow.Ellipsis else TextOverflow.Clip,
-                    autoSize = if (car) TextAutoSize.StepBased(minFontSize = 16.us, maxFontSize = 30.us) else null,
+                    autoSize = lyricFit(30),
                     fontFamily = FontFamily.Default, textAlign = ta,
                     style = TextStyle(shadow = TextShadow),
                     modifier = Modifier.fillMaxWidth().padding(vertical = padding)
@@ -205,6 +207,61 @@ private fun ScrollLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Hori
     }
 }
 
+/** In the car the column can be low (buttons under it): the sung line shrinks instead of being cut off. */
+@Composable
+private fun lyricFit(size: Int): TextAutoSize? =
+    if (LocalCarScreen.current) TextAutoSize.StepBased(minFontSize = minOf(16.us.value, 16f).sp, maxFontSize = size.us) else null
+
+/** The sung line gets the height that is left. On a low car panel the next line gives way to it. */
+@Composable
+private fun FittedLyrics(align: Alignment.Horizontal, modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.(fit: Modifier, showNext: Boolean) -> Unit) {
+    val car = LocalCarScreen.current
+    BoxWithConstraints(modifier) {
+        val showNext = !car || maxHeight >= 220.u
+        Column(horizontalAlignment = align) {
+            content(if (car) Modifier.weight(1f, fill = false) else Modifier, showNext)
+        }
+    }
+}
+
+/** Largest word size where every word fits the car panel. Separate words cannot use auto size. */
+@Composable
+private fun wordSize(words: List<String>, width: Dp, height: Dp, gap: Dp): Float? {
+    val scale = LocalRaveScale.current
+    if (!LocalCarScreen.current) return 42 * scale
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(words, width, height, density, scale, measurer) {
+        // Match FlowRow's integer pixel padding, including the gap after the last word.
+        val gapPx = with(density) { gap.roundToPx() }
+        val w = with(density) { width.roundToPx() }
+        val h = with(density) { height.roundToPx() }
+        // Keep the minimum readable size independent of extra zoom.
+        fittingWordSize(minOf(16f, 16 * scale).toInt(), (42 * scale).toInt()) { sp ->
+            val style = TextStyle(fontSize = sp.sp, letterSpacing = 0.sp, lineHeight = 1.15.em,
+                fontWeight = FontWeight.Black, fontFamily = FontFamily.Default)
+            var x = 0
+            var y = 0
+            var row = 0
+            for (word in words) {
+                val m = measurer.measure(word, style, softWrap = false).size
+                val item = m.width + gapPx
+                if (item > w) return@fittingWordSize false
+                if (x + item > w) {
+                    y += row
+                    x = 0
+                    row = 0
+                }
+                row = maxOf(row, m.height)
+                if (y + row > h) return@fittingWordSize false
+                x += item
+            }
+            true
+        }?.toFloat()
+    }
+}
+
 /**
  * TikTok-like: words pop in one by one; the longest word gets the cover colour.
  * A word that lands on a hard hit in the music (louder than usual) grows a little.
@@ -213,12 +270,23 @@ private fun ScrollLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Hori
 @Composable
 private fun WordLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: Alignment.Horizontal, ta: TextAlign, accent: Color, pulse: () -> Float) {
     val timed = remember(idx, lines) { lines.getOrNull(idx)?.words.orEmpty() }
-    val words = remember(timed) { timed.map { it.text }.ifEmpty { listOf("") } }
+    val car = LocalCarScreen.current
+    val words = remember(timed) { timed.map { it.text } }
     val longest = words.maxOfOrNull { it.length } ?: 0
     // Loudness when each word appeared (-1 = not yet), and a slow average so «hard» is relative to the song.
     val hit = remember(idx, lines) { FloatArray(words.size) { -1f } }
     val avg = remember { floatArrayOf(.4f) }
-    Column(horizontalAlignment = align) {
+    BoxWithConstraints(contentAlignment = if (ta == TextAlign.Center) Alignment.Center else Alignment.CenterStart) {
+        val gap = if (car) minOf(10.u, 10.dp) else 10.u
+        val size = wordSize(words, maxWidth, maxHeight, gap)
+        if (size == null || words.isEmpty()) {
+            // A whole line can wrap long words and has no trailing padding per word.
+            Text(lineText(lines, idx).orEmpty(), color = Bright, fontSize = 42.us,
+                lineHeight = 1.15.em, autoSize = lyricFit(42), fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Default, textAlign = ta, overflow = TextOverflow.Ellipsis,
+                style = TextStyle(shadow = TextShadow))
+            return@BoxWithConstraints
+        }
         key(idx) {
             FlowRow(horizontalArrangement = if (ta == TextAlign.Center) Arrangement.Center else Arrangement.Start) {
                 words.forEachIndexed { k, w ->
@@ -237,10 +305,17 @@ private fun WordLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: Ali
                     val s by animateFloatAsState(if (shown) 1f + extra else .3f, spring(dampingRatio = .42f, stiffness = 500f), label = "w")
                     val a by animateFloatAsState(if (shown) 1f else 0f, tween(120), label = "wa")
                     Text(
-                        w, fontSize = 42.us, lineHeight = 48.us, fontWeight = FontWeight.Black, fontFamily = FontFamily.Default,
+                        w, fontSize = size.sp, letterSpacing = 0.sp, lineHeight = 1.15.em, fontWeight = FontWeight.Black, fontFamily = FontFamily.Default,
                         color = if (holding || (w.length == longest && words.size > 1)) accent else Bright,
                         style = TextStyle(shadow = TextShadow),
-                        modifier = Modifier.padding(end = 10.u).graphicsLayer { scaleX = s; scaleY = s; alpha = a; translationY = (1f - s) * 20f }
+                        modifier = Modifier.padding(end = gap).graphicsLayer {
+                            // A spring overshoot at the left edge would crop the first letter.
+                            val zoom = if (car) s.coerceIn(0f, 1f) else s
+                            scaleX = zoom
+                            scaleY = zoom
+                            alpha = a
+                            translationY = (1f - zoom) * 20f
+                        }
                     )
                 }
             }
@@ -255,7 +330,7 @@ private fun WordLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: Ali
  * one just before that word begins, like karaoke videos.
  */
 @Composable
-private fun KaraokeLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: Alignment.Horizontal, ta: TextAlign, accent: Color) {
+private fun KaraokeLyrics(lines: List<LyricLine>, idx: Int, heardMs: () -> Long, align: Alignment.Horizontal, ta: TextAlign, accent: Color) {
     val cur = lines.getOrNull(idx)
     val line = lineText(lines, idx).orEmpty()
     val words = cur?.words.orEmpty()
@@ -265,30 +340,42 @@ private fun KaraokeLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: 
         words.map { w -> c.also { c += w.text.length + 1 } }
     }
     // Characters filled: whole finished words + the sung part of the current word.
-    val done = if (words.isEmpty()) 0 else {
-        val k = words.indexOfLast { it.startMs <= nowMs }
-        if (k < 0) 0 else {
-            val w = words[k]
-            val f = ((nowMs - w.startMs).toFloat() / (w.endMs - w.startMs).coerceAtLeast(1L)).coerceIn(0f, 1f)
-            (starts[k] + (w.text.length * f).toInt()).coerceAtMost(line.length)
+    val done by remember(cur, heardMs) {
+        derivedStateOf {
+            val nowMs = heardMs()
+            val k = words.indexOfLast { it.startMs <= nowMs }
+            if (k < 0) 0 else {
+                val w = words[k]
+                val f = ((nowMs - w.startMs).toFloat() / (w.endMs - w.startMs).coerceAtLeast(1L)).coerceIn(0f, 1f)
+                (starts[k] + (w.text.length * f).toInt()).coerceAtMost(line.length)
+            }
         }
     }
+    val filled = remember(line, done) {
+        buildAnnotatedString {
+            withStyle(SpanStyle(color = Bright)) { append(line.take(done)) }
+            withStyle(SpanStyle(color = Color(0x52F5F2EC))) { append(line.drop(done)) }
+        }
+    }
+    val car = LocalCarScreen.current
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
-    val ballR = with(LocalDensity.current) { 7.u.toPx() }
-    val jump = with(LocalDensity.current) { 22.u.toPx() }
-    Column(horizontalAlignment = align) {
+    val ballR = with(LocalDensity.current) { if (car) minOf(7.u, 7.dp).toPx() else 7.u.toPx() }
+    val headroom = if (car) minOf(30.u, 30.dp) else 30.u
+    val jump = with(LocalDensity.current) {
+        if (car) (headroom.toPx() - 2.25f * ballR - 2f).coerceAtLeast(0f) else 22.u.toPx()
+    }
+    FittedLyrics(align) { fit, showNext ->
         Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = Bright)) { append(line.take(done)) }
-                withStyle(SpanStyle(color = Color(0x52F5F2EC))) { append(line.drop(done)) }
-            },
-            fontSize = 36.us, lineHeight = 42.us, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Default,
-            textAlign = ta, maxLines = 3, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow),
+            filled,
+            fontSize = 36.us, lineHeight = 1.17.em, autoSize = lyricFit(36), fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Default,
+            textAlign = ta, maxLines = if (car) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = TextShadow),
             onTextLayout = { layout = it },
-            modifier = Modifier.padding(top = 30.u).drawWithContent {
+            modifier = fit.padding(top = headroom).drawWithContent {
                 drawContent()
                 val l = layout ?: return@drawWithContent
-                if (words.isEmpty()) return@drawWithContent
+                // On a wrapped line the ball would paint over the previous row. Keep the fill.
+                if (words.isEmpty() || (car && l.lineCount > 1)) return@drawWithContent
+                val nowMs = heardMs()
                 val len = l.layoutInput.text.length
                 if (len == 0) return@drawWithContent
                 // Word centre (x) and top of its text line (y).
@@ -309,15 +396,17 @@ private fun KaraokeLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: 
                 }
                 val to = if (next != null) spot(k + 1) else from
                 // Arc: lands on each word (t = 0), highest halfway to the next one.
-                val x = from.x + (to.x - from.x) * t
+                val x = (from.x + (to.x - from.x) * t).let {
+                    if (car && size.width >= 2 * ballR) it.coerceIn(ballR, size.width - ballR) else it
+                }
                 val base = from.y + (to.y - from.y) * t - ballR - 2f
                 val y = base - jump * 4f * t * (1f - t)
                 drawCircle(Color.Black.copy(alpha = .35f), ballR * 1.25f, Offset(x, y + 2f))
                 drawCircle(accent, ballR, Offset(x, y))
             }
         )
-        Spacer(Modifier.height(30.u))
-        Text(lineText(lines, idx + 1).orEmpty(), color = Dim, fontSize = 22.us, fontWeight = FontWeight.SemiBold,
+        if (showNext) Spacer(Modifier.height(30.u))
+        if (showNext) Text(lineText(lines, idx + 1).orEmpty(), color = if (car) Color(0x99F5F2EC) else Dim, fontSize = 22.us, fontWeight = FontWeight.SemiBold,
             textAlign = ta, maxLines = 2, overflow = TextOverflow.Ellipsis, fontFamily = FontFamily.Default)
     }
 }
@@ -325,21 +414,22 @@ private fun KaraokeLyrics(lines: List<LyricLine>, idx: Int, nowMs: Long, align: 
 /** Only the line being sung, big; it glides in from below. Easiest to read from the driver's seat. */
 @Composable
 private fun BigLineLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Horizontal, ta: TextAlign) {
-    Column(horizontalAlignment = align) {
+    val car = LocalCarScreen.current
+    FittedLyrics(align) { fit, showNext ->
         AnimatedContent(
-            idx,
+            idx, fit,
             transitionSpec = {
                 (slideInVertically(tween(420)) { it / 3 } + fadeIn(tween(420))) togetherWith
                     (slideOutVertically(tween(260)) { -it / 4 } + fadeOut(tween(260)))
             },
             label = "big"
         ) { i ->
-            Text(lineText(lines, i).orEmpty(), color = Bright, fontSize = 48.us, lineHeight = 52.us, fontWeight = FontWeight.Black,
-                fontFamily = FontFamily.Default, textAlign = ta, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            Text(lineText(lines, i).orEmpty(), color = Bright, fontSize = 48.us, lineHeight = 1.08.em, autoSize = lyricFit(48), fontWeight = FontWeight.Black,
+                fontFamily = FontFamily.Default, textAlign = ta, maxLines = if (car) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
                 style = TextStyle(shadow = TextShadow), modifier = Modifier.fillMaxWidth())
         }
-        Spacer(Modifier.height(30.u))
-        Text(lineText(lines, idx + 1).orEmpty(), color = Faint, fontSize = 20.us, fontWeight = FontWeight.SemiBold,
+        if (showNext) Spacer(Modifier.height(30.u))
+        if (showNext) Text(lineText(lines, idx + 1).orEmpty(), color = if (car) Color(0x99F5F2EC) else Faint, fontSize = 20.us, autoSize = lyricFit(20), fontWeight = FontWeight.SemiBold,
             textAlign = ta, maxLines = 1, overflow = TextOverflow.Ellipsis, fontFamily = FontFamily.Default)
     }
 }
@@ -347,37 +437,44 @@ private fun BigLineLyrics(lines: List<LyricLine>, idx: Int, align: Alignment.Hor
 /** Trap Nation-like: big capitals in the middle that glow, grow and shake with the bass. */
 @Composable
 private fun BassLyrics(lines: List<LyricLine>, idx: Int, accent: Color, pulse: () -> Float) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        BassLine(lineText(lines, idx).orEmpty().uppercase(), accent, pulse)
-        Spacer(Modifier.height(30.u))
-        Text(lineText(lines, idx + 1).orEmpty().uppercase(), color = Color(0x8CFFFFFF), fontSize = 15.us,
-            fontWeight = FontWeight.Bold, letterSpacing = androidx.compose.ui.unit.TextUnit(4f, androidx.compose.ui.unit.TextUnitType.Sp),
+    // In the car the panel ends right at the text: leave room for the bass to push it.
+    val car = LocalCarScreen.current
+    val panel = if (car) Modifier.fillMaxWidth().padding(horizontal = 14.u, vertical = 5.u) else Modifier.fillMaxWidth()
+    FittedLyrics(Alignment.CenterHorizontally, panel) { fit, showNext ->
+        BassLine(lineText(lines, idx).orEmpty().uppercase(), accent, pulse, fit)
+        if (showNext) Spacer(Modifier.height(30.u))
+        if (showNext) Text(lineText(lines, idx + 1).orEmpty().uppercase(), color = Color(0x8CFFFFFF), fontSize = 15.us,
+            fontWeight = FontWeight.Bold, letterSpacing = if (car) 1.sp else 4.sp,
             textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, fontFamily = FontFamily.Default)
     }
 }
 
 /** Own composable so only this text redraws on every beat. */
 @Composable
-private fun BassLine(text: String, accent: Color, pulse: () -> Float) {
+private fun BassLine(text: String, accent: Color, pulse: () -> Float, modifier: Modifier) {
     val glow = remember(accent) { lerpToWhite(accent, .25f) }
+    val car = LocalCarScreen.current
     // The pulse is read only inside graphicsLayer, so a beat redraws without re-measuring the text.
-    Box(Modifier.fillMaxWidth().graphicsLayer {
+    Box(modifier.fillMaxWidth().graphicsLayer {
         val k = pulse().coerceIn(0f, 1f)
-        val s = 1f + k * .07f
-        scaleX = s; scaleY = s
-        translationX = (Random.nextFloat() - .5f) * k * 14f
-        translationY = (Random.nextFloat() - .5f) * k * 14f
+        val s = 1f + k * (if (car) .045f else .07f)
+        scaleX = s
+        scaleY = s
+        if (!car) {
+            translationX = (Random.nextFloat() - .5f) * k * 14f
+            translationY = (Random.nextFloat() - .5f) * k * 14f
+        }
     }) {
         // Strong glow layer that fades in on the beat, on top of a steady soft glow.
         Text(
-            text, color = Color.White, fontSize = 44.us, lineHeight = 46.us, fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Default, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            text, color = Color.White, fontSize = 44.us, lineHeight = 1.05.em, autoSize = lyricFit(44), fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Default, textAlign = TextAlign.Center, maxLines = if (car) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
             style = TextStyle(shadow = Shadow(glow, Offset.Zero, 50f)),
             modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = pulse().coerceIn(0f, 1f) }
         )
         Text(
-            text, color = Color.White, fontSize = 44.us, lineHeight = 46.us, fontWeight = FontWeight.Black,
-            fontFamily = FontFamily.Default, textAlign = TextAlign.Center, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            text, color = Color.White, fontSize = 44.us, lineHeight = 1.05.em, autoSize = lyricFit(44), fontWeight = FontWeight.Black,
+            fontFamily = FontFamily.Default, textAlign = TextAlign.Center, maxLines = if (car) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
             style = TextStyle(shadow = Shadow(glow, Offset.Zero, 12f)),
             modifier = Modifier.fillMaxWidth()
         )

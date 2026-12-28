@@ -57,6 +57,39 @@ class CarScreenTest {
         return bounds
     }
 
+    /** Only the sung line must be complete. Its preview and the clock can be abbreviated. */
+    private fun lyricIssue(case: String, expected: List<String>): String? {
+        val missing = expected.toMutableList()
+        val cut = mutableListOf<String>()
+        fun visit(node: SemanticsNode) {
+            val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }
+            if (text in expected) {
+                missing.remove(text)
+                val seen = node.boundsInRoot
+                val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                node.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(layouts)
+                // A fractional pixel can be lost rounding the paragraph to the layout node.
+                val clipped = seen.isEmpty || seen.width + 1 < node.size.width || seen.height + 1 < node.size.height
+                if (clipped) cut += "$text ($seen av ${node.size})"
+                if (layouts.isEmpty()) cut += "$text (ingen tekstmåling)"
+                for (layout in layouts) {
+                    val paragraph = layout.multiParagraph
+                    // Compose rebuilds plain text semantics with the full available width.
+                    // Measure the glyph lines, not that paragraph box, against the word's node.
+                    val truncated = (0 until layout.lineCount).any { line ->
+                        layout.isLineEllipsized(line) ||
+                            layout.getLineRight(line) - layout.getLineLeft(line) > layout.size.width + 1
+                    }
+                    if (truncated || paragraph.didExceedMaxLines || paragraph.height > layout.size.height + 1)
+                        cut += "$text (${layout.size}, linjer=${layout.lineCount})"
+                }
+            }
+            node.children.forEach(::visit)
+        }
+        instrumentation.runOnMainSync { visit(composeRoot.semanticsOwner.unmergedRootSemanticsNode) }
+        return if (missing.isEmpty() && cut.isEmpty()) null else "$case: mangler $missing, avkuttet $cut"
+    }
+
     @Test fun landscape() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("screens") == "true")
         val shortcuts = InstrumentationRegistry.getArguments().getString("shortcuts") == "true"
@@ -71,6 +104,7 @@ class CarScreenTest {
         val activity = instrumentation.startActivitySync(intent) as RaveActivity
         val handler = Handler(Looper.getMainLooper())
         try {
+            val issues = mutableListOf<String>()
             val sizes = listOf(720 to 480, 800 to 480, 960 to 360, 640 to 360)
             for ((width, height) in if (shortcuts) sizes + listOf(390 to 844, 320 to 640) else sizes) {
                 val car = width > height
@@ -229,7 +263,10 @@ class CarScreenTest {
                 shot("lyrics")
                 assertEquals("Plain text at $width", controlsCover, coverBounds())
                 assertEquals("Plain text moved controls at $width", previousButton, boundsOf("Forrige"))
-                instrumentation.runOnMainSync {
+                fun syncedFixture() = instrumentation.runOnMainSync {
+                    show("LyricsStyle", LyricsStyle.SCROLL)
+                    show("LyricsScale", 100)
+                    show("LyricsGlass", false)
                     val lines = listOf("Ute ved havet", "Under en åpen himmel", "Og en stille by i blått",
                         "Vi kan se det første toget", "Gjennom disen der vi står")
                     val extended = lines + List(24) { "På vei mot lyset" } +
@@ -243,9 +280,46 @@ class CarScreenTest {
                         .setState(android.media.session.PlaybackState.STATE_PAUSED, 11000L, 0f).build())
                     show("Controls", RaveControls(media = false, touchedAt = SystemClock.elapsedRealtime()))
                 }
+                syncedFixture()
                 shot("synced")
                 assertEquals("Synced text and controls at $width", controlsCover, coverBounds())
                 assertEquals("Synced text moved controls at $width", previousButton, boundsOf("Forrige"))
+                if (InstrumentationRegistry.getArguments().getString("styles") == "true") {
+                    // A long line must fit the column, with and without the buttons under it.
+                    val phrase = "Når natten faller over fjorden, ser vi alle lysene fra byen"
+                    val cases = listOf(true to false, false to false, true to true)
+                    for (style in LyricsStyle.entries - LyricsStyle.SCROLL) for ((buttons, glass) in cases) {
+                        // More than three rows even at the minimum font size on the narrowest display.
+                        val text = if (width == 640 && !buttons)
+                            "$phrase og speilbildet av fjellene langs vannkanten under den mørkeblå desemberhimmelen"
+                        else phrase
+                        val tokens = text.split(" ")
+                        val step = 3300L / tokens.size
+                        val words = tokens.mapIndexed { n, w -> LyricWord(w, 10000L + n * step, 10000L + (n + 1) * step, 1) }
+                        instrumentation.runOnMainSync {
+                            show("LyricsStyle", style)
+                            show("LyricsScale", if (glass) LYRICS_SCALE_MAX else 100)
+                            show("LyricsGlass", glass)
+                            show("Lyrics", listOf(LyricLine(10000L, 14500L, text, words),
+                                LyricLine(15000L, 18000L, "Gjennom disen der vi står", emptyList())))
+                            show("LastState", android.media.session.PlaybackState.Builder()
+                                .setState(android.media.session.PlaybackState.STATE_PAUSED, 13500L, 0f).build())
+                            show("Controls", RaveControls(transport = buttons, media = false, touchedAt = SystemClock.elapsedRealtime()))
+                        }
+                        val mode = if (glass) "glass-large" else if (buttons) "buttons" else "rest"
+                        val name = "style-${style.name.lowercase()}-$mode"
+                        shot(name)
+                        val expected = when (style) {
+                            LyricsStyle.WORDS -> words.map { it.text }
+                            LyricsStyle.BASS -> listOf(text.uppercase())
+                            else -> listOf(text)
+                        }
+                        lyricIssue("$width $name", expected)?.let(issues::add)
+                        assertEquals(name, if (buttons) controlsCover else restingCover, coverBounds())
+                        if (buttons) assertEquals(name, previousButton, boundsOf("Forrige"))
+                    }
+                    syncedFixture()
+                }
                 // Seek far outside the lazy list while paused. The new wrapped line must be centred
                 // without waiting for playback to resume or for a guessed row height.
                 instrumentation.runOnMainSync {
@@ -380,6 +454,7 @@ class CarScreenTest {
                 instrumentation.runOnMainSync { show("SettingsPage", SettingsPage.VIEW) }
                 shot("view")
             }
+            assertTrue(issues.joinToString("\n"), issues.isEmpty())
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
             if (shortcuts) fixture.delete()
